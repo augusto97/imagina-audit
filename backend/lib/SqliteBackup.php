@@ -234,10 +234,10 @@ final class SqliteBackup
             if (str_ends_with($file, '.down.sql')) continue;
             $sql = (string) file_get_contents($file);
             $sql = preg_replace('/--\{mysql\}.*?--\{\/mysql\}/s', '', $sql) ?? $sql;
-            preg_match_all('/^CREATE (?:UNIQUE )?INDEX IF NOT EXISTS [^;]+/mi', $sql, $m);
+            preg_match_all('/^CREATE (?:UNIQUE )?INDEX [^;]+/mi', $sql, $m);
             foreach ($m[0] as $create) {
-                // La tabla o la columna puede ser de una versión posterior a la
-                // copia; esa migración se aplicará después y creará su índice.
+                // Puede existir ya, o ser de una versión posterior a la copia: en
+                // ese caso su migración se aplicará después y lo creará.
                 try { $pdo->exec($create); } catch (PDOException $e) {}
             }
         }

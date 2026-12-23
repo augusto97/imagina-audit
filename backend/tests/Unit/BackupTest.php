@@ -196,15 +196,15 @@ final class BackupTest extends TestCase
     public function an_older_schema_is_migrated_after_restoring(): void
     {
         $old = $this->work . '/backups/20250101-000000-sqlite.sql.gz';
-        // Copia de una versión sin el laboratorio de rendimiento ni lo posterior.
-        $this->db->execute('DROP TABLE perf_runs');
-        $this->db->execute('DELETE FROM schema_migrations WHERE version >= 4');
+        BackupFixtures::oldSchema($this->db, $this->work, 3);
+        $this->db->execute("INSERT INTO audits (id, url, domain, result_json) VALUES ('viejo', 'https://v.test', 'v.test', 'x')");
         BackupFixtures::legacySqliteDump($this->db, $old);
 
         Backup::restore($this->db, $old);
 
         $this->assertContains('perf_runs', BackupFixtures::tables($this->db));
         $this->assertSame([], (new Migrator($this->db))->status()['pending']);
+        $this->assertSame('v.test', $this->db->scalar("SELECT domain FROM audits WHERE id = 'viejo'"));
     }
 
     #[Test]

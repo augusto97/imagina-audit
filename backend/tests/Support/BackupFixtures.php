@@ -107,6 +107,22 @@ final class BackupFixtures
         gzclose($f);
     }
 
+    /**
+     * Deja la base vacía con el esquema de una versión anterior: solo las
+     * migraciones hasta $upTo.
+     */
+    public static function oldSchema(Database $db, string $work, int $upTo): void
+    {
+        $db->getPdo()->exec($db->driver() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS = 0' : 'PRAGMA foreign_keys = OFF');
+        foreach (self::tables($db) as $t) $db->execute("DROP TABLE `$t`");
+        $db->getPdo()->exec($db->driver() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS = 1' : 'PRAGMA foreign_keys = ON');
+        mkdir("$work/migraciones");
+        foreach (glob(dirname(__DIR__, 2) . '/database/migrations/*.sql') ?: [] as $f) {
+            if ((int) basename($f) <= $upTo) copy($f, "$work/migraciones/" . basename($f));
+        }
+        (new Migrator($db, "$work/migraciones"))->up();
+    }
+
     /** Estropea la base activa para comprobar que la restauración la repone. */
     public static function wreck(Database $db): void
     {

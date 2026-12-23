@@ -16,8 +16,6 @@ if (!function_exists('env')) {
     }
 }
 
-// Va por delante del autoload de Composer: su mapa de clases apunta a la copia
-// donde se instaló vendor/, que puede ser otra (p. ej. con git worktree).
 spl_autoload_register(function (string $class) {
     $paths = [
         __DIR__ . '/../lib/' . $class . '.php',

@@ -139,12 +139,13 @@ final class MysqlBackupTest extends TestCase
     #[Test]
     public function an_older_schema_is_migrated_after_restoring(): void
     {
-        $this->db->execute('DROP TABLE perf_runs');
-        $this->db->execute('DELETE FROM schema_migrations WHERE version = 4');
+        BackupFixtures::oldSchema($this->db, $this->work, 3);
+        $this->db->execute("INSERT INTO audits (id, url, domain, result_json) VALUES ('viejo', 'https://v.test', 'v.test', 'x')");
         $path = Backup::create($this->db);
         $this->db->initSchema();
 
         Backup::restore($this->db, $path);
+        $this->assertSame('v.test', $this->db->scalar("SELECT domain FROM audits WHERE id = 'viejo'"));
         $this->assertContains('perf_runs', BackupFixtures::tables($this->db));
         $this->assertSame([], (new Migrator($this->db))->status()['pending']);
     }
