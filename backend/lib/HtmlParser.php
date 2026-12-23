@@ -24,6 +24,11 @@ class HtmlParser {
         return $this;
     }
 
+    /** Documento ya interpretado, para consultas XPath. */
+    public function dom(): DOMDocument {
+        return $this->dom ??= new DOMDocument();
+    }
+
     /**
      * Obtiene contenido de una meta tag por name o property
      */

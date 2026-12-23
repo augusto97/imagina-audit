@@ -513,7 +513,7 @@ class Fetcher {
 
         $host = $parsed['host'];
         $port = $parsed['port'] ?? ($scheme === 'https' ? 443 : 80);
-        $resolvedIp = self::publicIp($host);
+        $resolvedIp = self::hostIp($host);
         if ($resolvedIp === null) return null;
 
         return [
@@ -525,7 +525,7 @@ class Fetcher {
     }
 
     /** IP pública del host (él mismo si ya es una IP), o null si no se permite. */
-    private static function publicIp(string $host): ?string {
+    public static function hostIp(string $host): ?string {
         $key = strtolower($host);
         if (isset(self::$dnsCache[$key])) return self::$dnsCache[$key];
 
@@ -696,7 +696,7 @@ class Fetcher {
 
     /** Conexión TLS a la IP ya validada, sin comprobar la cadena. */
     private static function openTls(string $host, array $sslOptions, int $timeout = 5) {
-        $ip = self::publicIp($host);
+        $ip = self::hostIp($host);
         if ($ip === null) return null;
         $context = stream_context_create(['ssl' => $sslOptions + [
             'verify_peer' => false,
