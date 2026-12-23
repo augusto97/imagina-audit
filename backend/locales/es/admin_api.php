@@ -4,6 +4,7 @@ return [
     'common.audit_id_required' => 'audit_id requerido',
     'common.id_required'       => 'El parámetro id es obligatorio.',
     'common.audit_not_found'   => 'Auditoría no encontrada',
+    'common.unknown_action'    => 'Acción desconocida.',
 
     // ——— /admin/ai-translate.php ————————————————————————————————
     'ai_translate.lang_same'          => 'El idioma origen y destino no pueden ser iguales',
@@ -11,6 +12,24 @@ return [
     'ai_translate.provider_invalid'   => 'Provider inválido',
     'ai_translate.items_required'     => 'items es obligatorio',
     'ai_translate.namespace_required' => 'namespace es obligatorio',
+
+    // ——— /admin/backup.php ——————————————————————————————————————
+    'backup.not_found'             => 'No se encontró el respaldo.',
+    'backup.create_failed'         => 'No se pudo crear el respaldo: {{reason}}',
+    'backup.restore_failed'        => 'No se pudo restaurar el respaldo: {{reason}}',
+    'backup.busy'                  => 'Ya hay un respaldo o una restauración en curso. Espera a que termine.',
+    'backup.dir_not_writable'      => 'La carpeta storage/backups no permite escribir. Revisa sus permisos.',
+    'backup.no_space'              => 'No hay espacio suficiente en el disco para crear el respaldo.',
+    'backup.write_failed'          => 'No se pudo escribir el archivo de respaldo. Revisa el espacio en disco y los permisos.',
+    'backup.unreadable'            => 'No se pudo leer el archivo de respaldo.',
+    'backup.no_zlib'               => 'El servidor no tiene la extensión zlib de PHP, necesaria para abrir este respaldo.',
+    'backup.verify_failed'         => 'El respaldo no pasó la comprobación y se descartó.',
+    'backup.corrupt'               => 'El archivo de respaldo está dañado. La base de datos no se modificó.',
+    'backup.incomplete'            => 'El respaldo está incompleto: se cortó antes de terminar. La base de datos no se modificó.',
+    'backup.unknown_format'        => 'El archivo no es un respaldo de esta aplicación.',
+    'backup.wrong_driver'          => 'El respaldo es de {{backup}} y esta instalación usa {{current}}.',
+    'backup.missing_tables'        => 'El respaldo no contiene las tablas necesarias: {{tables}}.',
+    'backup.unexpected_statement'  => 'El respaldo contiene instrucciones que esta aplicación no genera, así que no se restauró.',
 
     // ——— /admin/checklist.php ———————————————————————————————————
     'checklist.audit_and_metric_required' => 'auditId y metricId requeridos',
