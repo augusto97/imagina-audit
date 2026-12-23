@@ -91,28 +91,8 @@ class WordPressDetector {
 
     private function versionMetric(): array {
         $version = $this->wpVersion;
-        $latest = WpCoreVersion::latest();
-        $vars = ['version' => $version ?? '', 'latest' => $latest ?? ''];
-
-        if ($version === null || $latest === null) {
-            $state = $version === null ? 'unknown' : 'no_reference';
-            $score = null;
-        } elseif (version_compare($version, $latest, '>=')) {
-            [$state, $score] = ['current', 100];
-        } else {
-            // Una rama anterior que recibe parches de seguridad no es lo mismo
-            // que una instalación sin parches.
-            $patch = WpCoreVersion::latestInBranch($version);
-            $patched = $patch !== null && version_compare($version, $patch, '>=');
-            [$latestMajor, $major] = [(float) WpCoreVersion::branch($latest), (float) WpCoreVersion::branch($version)];
-            $behind = (int) round(($latestMajor - $major) * 10);
-            $vars['patch'] = $patch ?? $latest;
-            if ($patched) {
-                [$state, $score] = ['old_branch', $behind <= 1 ? 80 : ($behind <= 3 ? 72 : 60)];
-            } else {
-                [$state, $score] = ['outdated', $behind <= 0 ? 70 : ($behind <= 3 ? 60 : 50)];
-            }
-        }
+        ['state' => $state, 'score' => $score, 'latest' => $latest, 'patch' => $patch] = WpCoreVersion::assess($version);
+        $vars = ['version' => $version ?? '', 'latest' => $latest ?? '', 'patch' => $patch ?? $latest ?? ''];
 
         return Scoring::createMetric(
             'wp_version',

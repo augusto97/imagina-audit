@@ -18,5 +18,4 @@ return [
 
     // Textos comunes a varias métricas
     'unverifiable'      => 'No verificable',
-    'soft404'           => 'El servidor responde "encontrado" a cualquier dirección, así que no se puede comprobar desde fuera.',
 ];
