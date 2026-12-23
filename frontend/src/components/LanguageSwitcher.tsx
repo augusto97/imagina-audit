@@ -71,7 +71,8 @@ export function LanguageSwitcher({
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        aria-label={t('languages.change_aria')}
+        aria-label={`${current.toUpperCase()} · ${t('languages.change_aria')}`}
+        aria-expanded={open}
         className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]`}
       >
         {variant === 'full' && <Languages className="h-3.5 w-3.5" strokeWidth={1.5} />}

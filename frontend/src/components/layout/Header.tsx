@@ -35,25 +35,25 @@ export default function Header() {
 
         <nav className="flex items-center gap-1">
           <LanguageSwitcher variant="compact" align="right" />
-          <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><Link to="/compare">
+          <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><Link to="/compare" aria-label={header?.compareText || t('public.header_compare')}>
               <GitCompareArrows className="h-4 w-4" strokeWidth={1.5} />
               <span className="hidden sm:inline">{header?.compareText || t('public.header_compare')}</span>
             </Link></Button>
           {header?.externalUrl && (
-            <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><a href={header.externalUrl} target="_blank" rel="noopener noreferrer">
+            <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><a href={header.externalUrl} aria-label={header.externalText || header.externalUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span className="hidden sm:inline">{header.externalText || header.externalUrl}</span>
               </a></Button>
           )}
           {isAuthenticated && user ? (
-            <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><Link to="/account">
+            <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><Link to="/account" aria-label={user.name || user.email}>
                 <UserCircle className="h-4 w-4" strokeWidth={1.5} />
                 <span className="hidden sm:inline max-w-[160px] truncate">
                   {user.name || user.email}
                 </span>
               </Link></Button>
           ) : (
-            <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><Link to="/login">
+            <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><Link to="/login" aria-label={t('nav.sign_in')}>
                 <LogIn className="h-4 w-4" strokeWidth={1.5} />
                 <span className="hidden sm:inline">{t('nav.sign_in')}</span>
               </Link></Button>

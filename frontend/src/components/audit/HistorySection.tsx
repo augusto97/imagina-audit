@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TrendingUp, TrendingDown, Minus, History } from 'lucide-react'
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import ScoreTrend from './ScoreTrend'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import api from '@/lib/api'
@@ -77,19 +77,7 @@ export default function HistorySection({ domain }: HistorySectionProps) {
           </div>
         </CardHeader>
         <CardContent>
-          {/* Gráfico */}
-          <ResponsiveContainer width="100%" height={180}>
-            <LineChart data={chartData} margin={{ top: 10, right: 10, bottom: 0, left: -20 }}>
-              <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }} axisLine={false} tickLine={false} />
-              <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ background: 'white', border: 'none', borderRadius: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.08)', fontSize: '13px' }} />
-              <Line
-                type="monotone" dataKey="score" stroke={trend.color} strokeWidth={2.5}
-                dot={{ r: 4, fill: 'white', stroke: trend.color, strokeWidth: 2 }}
-                activeDot={{ r: 6, fill: trend.color }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <ScoreTrend points={chartData} color={trend.color} label={t('public.history_title', { domain })} />
 
           {/* Resumen */}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">

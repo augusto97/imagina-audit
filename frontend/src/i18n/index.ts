@@ -105,7 +105,7 @@ export async function changeLanguageSafe(lang: string): Promise<void> {
   if (loaders[lang]) void loadLanguageBundle(lang)
 }
 
-const ready = i18n
+export const i18nReady = i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
@@ -134,7 +134,7 @@ i18n.on('languageChanged', syncHtmlLang)
 
 /** Arranque: textos públicos del idioma detectado, antes del primer render. */
 export async function bootLocale(): Promise<void> {
-  await ready
+  await i18nReady
   const lang = shortCode(i18n.language)
   syncHtmlLang(lang)
   await ensureLocale('core')

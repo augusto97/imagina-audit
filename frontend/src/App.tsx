@@ -4,7 +4,6 @@ import { Toaster } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import HomePage from './pages/HomePage'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { useConfigStore } from './store/configStore'
 import { ensureLocale, type LocalePart } from './i18n'
 import api from './lib/api'
 
@@ -39,12 +38,6 @@ function PageLoader() {
 }
 
 function App() {
-  const reloadConfig = useConfigStore((s) => s.reload)
-
-  // Carga inicial del config público (color, logos, textos del home, SEO).
-  // Al mismo tiempo aplica el color primario al CSS y el favicon al DOM.
-  useEffect(() => { reloadConfig() }, [reloadConfig])
-
   return (
     <SetupGate>
       <ErrorBoundary>
@@ -84,7 +77,7 @@ function App() {
 }
 
 /**
- * SetupGate — bloquea las rutas reales hasta que la app está instalada.
+ * SetupGate — lleva a /setup mientras la app no esté instalada.
  * Si /api/setup/status indica installed=false y la ruta actual no es
  * /setup, redirige a /setup. Una vez instalado, el componente es un
  * pass-through.
@@ -128,9 +121,8 @@ function SetupGate({ children }: { children: React.ReactNode }) {
     }
   }, [checking, installed, location.pathname, navigate])
 
-  if (checking) {
-    return <PageLoader />
-  }
+  // La página se pinta sin esperar la respuesta: solo una app sin instalar
+  // tiene que irse a /setup, y eso ocurre una única vez.
   return <>{children}</>
 }
 

@@ -2,7 +2,8 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
-import { bootLocale } from './i18n'
+import { bootLocale, i18nReady } from './i18n'
+import { useConfigStore } from './store/configStore'
 import './index.css'
 
 // Tras una actualización los chunks con hash de la versión anterior ya no
@@ -18,9 +19,10 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload()
 })
 
-// Los textos del idioma activo se cargan antes del primer render. Si fallan
-// (red caída) se pinta igual: i18next muestra las claves, no una página vacía.
-bootLocale().catch(() => {}).then(() => {
+// Textos y configuración pública antes del primer render, para que nada salte
+// de sitio al llegar. Si algo falla o tarda, se pinta igual con lo que haya.
+const config = Promise.race([i18nReady.then(() => useConfigStore.getState().reload()), new Promise((done) => setTimeout(done, 2500))])
+Promise.all([bootLocale().catch(() => {}), config]).then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <BrowserRouter>

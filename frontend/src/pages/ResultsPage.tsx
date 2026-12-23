@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, LinkIcon, Plus, RefreshCw, Share2 } from 'lucide-react'
@@ -13,6 +13,7 @@ import CtaSection from '@/components/audit/CtaSection'
 import ContactButtons from '@/components/audit/ContactButtons'
 import PdfReport from '@/components/audit/PdfReport'
 import TechStackSection from '@/components/audit/TechStackSection'
+import HistorySection from '@/components/audit/HistorySection'
 import LeadGate from '@/components/audit/LeadGate'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -21,9 +22,6 @@ import { useConfigStore } from '@/store/configStore'
 import { useAudit } from '@/hooks/useAudit'
 import { getAuditResult } from '@/lib/api'
 import type { AuditResult } from '@/types/audit'
-
-// El historial arrastra la librería de gráficos: se descarga aparte.
-const HistorySection = lazy(() => import('@/components/audit/HistorySection'))
 
 /** Genera mensaje de WhatsApp con resumen del informe */
 function buildWhatsAppMessage(
@@ -71,6 +69,10 @@ export default function ResultsPage() {
 
   const [result, setResult] = useState<AuditResult | null>(storeResult)
   const [error, setError] = useState<string | null>(null)
+
+  // La nota se pinta primero; el detalle, en una tarea aparte que no bloquea.
+  const [showDetail, setShowDetail] = useState(false)
+  useEffect(() => { if (result) startTransition(() => setShowDetail(true)) }, [result])
 
   const load = useCallback(async () => {
     if (!auditId) return
@@ -194,14 +196,14 @@ export default function ResultsPage() {
               />
             </div>
           </div>
-        ) : (
+        ) : showDetail && (
           <>
             <PriorityList result={result} />
             <EconomicImpact impact={result.economicImpact} />
             {modules.map((module) => <ModuleCard key={module.id} module={module} />)}
             <SolutionMapping solutions={result.solutionMap} />
             <CtaSection result={result} />
-            <Suspense fallback={null}><HistorySection domain={result.domain} /></Suspense>
+            <HistorySection domain={result.domain} />
             {result.techStack && <TechStackSection techStack={result.techStack} />}
           </>
         )}

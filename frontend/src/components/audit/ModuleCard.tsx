@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Shield, Gauge, Search, Blocks, Smartphone, Server, BarChart3, Database, Activity, HardDrive, ChevronDown,
+  HeartPulse,
 } from 'lucide-react'
-import { Accordion, AccordionContent, AccordionRadixItem, AccordionTrigger } from '@/components/ui/accordion'
 import SemaphoreIcon from './SemaphoreIcon'
 import ScoreGauge from './ScoreGauge'
 import { useConfigStore } from '@/store/configStore'
@@ -11,7 +11,7 @@ import type { MetricResult, ModuleResult } from '@/types/audit'
 
 const iconMap: Record<string, React.ElementType> = {
   shield: Shield, gauge: Gauge, search: Search, blocks: Blocks, smartphone: Smartphone,
-  server: Server, 'bar-chart-3': BarChart3, database: Database, activity: Activity, 'hard-drive': HardDrive,
+  server: Server, 'bar-chart-3': BarChart3, database: Database, activity: Activity, 'heart-pulse': HeartPulse, 'hard-drive': HardDrive,
 }
 
 const isProblem = (m: MetricResult) => m.score !== null && (m.level === 'critical' || m.level === 'warning')
@@ -21,10 +21,11 @@ function MetricList({ metrics }: { metrics: MetricResult[] }) {
   const { t } = useTranslation()
   const company = useConfigStore((s) => s.config.companyName)
   return (
-    <Accordion type="multiple" className="w-full">
+    <div className="divide-y divide-[var(--border-default)]">
       {metrics.map((m) => (
-        <AccordionRadixItem key={m.id} value={m.id}>
-          <AccordionTrigger className="gap-2 py-3">
+        // <details> nativo: son decenas por informe y no hace falta más.
+        <details key={m.id} className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-3 text-left text-sm hover:text-[var(--accent-strong)] [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 flex-1 flex-col gap-x-3 gap-y-0.5 pr-2 sm:flex-row sm:items-center">
               <span className="flex min-w-0 flex-1 items-start gap-2.5 font-medium">
                 <span className="mt-0.5"><SemaphoreIcon level={m.level} /></span>
@@ -34,8 +35,9 @@ function MetricList({ metrics }: { metrics: MetricResult[] }) {
                 {m.displayValue}
               </span>
             </span>
-          </AccordionTrigger>
-          <AccordionContent>
+            <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-tertiary)] transition-transform group-open:rotate-180" strokeWidth={1.75} aria-hidden="true" />
+          </summary>
+          <div className="pb-4">
             <div className="space-y-3 pl-[1.625rem] text-sm leading-relaxed text-[var(--text-secondary)]">
               <p className="break-words">{m.description}</p>
               {m.recommendation && (
@@ -51,10 +53,10 @@ function MetricList({ metrics }: { metrics: MetricResult[] }) {
                 </div>
               )}
             </div>
-          </AccordionContent>
-        </AccordionRadixItem>
+          </div>
+        </details>
       ))}
-    </Accordion>
+    </div>
   )
 }
 

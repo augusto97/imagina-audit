@@ -268,7 +268,7 @@
       // así el admin lo ve desde el formulario inicial.
       '.ia-style-gradient .ia-card{background:var(--ia-card);color:var(--ia-fg);border-radius:18px;overflow:hidden;border:1px solid var(--ia-border);box-shadow:var(--ia-shadow)}',
       '.ia-style-gradient .ia-hd{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 22px 20px;background:linear-gradient(135deg,var(--ia-accent) 0%,var(--ia-accent-2) 100%);color:#fff;border-bottom:none}',
-      '.ia-style-gradient .ia-hd h3{color:#fff}',
+      '.ia-style-gradient .ia-hd h2{color:#fff}',
       '.ia-style-gradient .ia-hd .ia-dom{color:rgba(255,255,255,.85)}',
       '.ia-style-gradient .ia-hd .ia-x{color:rgba(255,255,255,.78)}',
       '.ia-style-gradient .ia-hd .ia-x:hover{color:#fff;background:rgba(255,255,255,.16)}',
@@ -288,7 +288,7 @@
 
       // ─── Cuerpo común ────────────────────────────────────────────
       '.ia-card{color:var(--ia-fg)}',
-      '.ia-hd h3{margin:0;font-size:14.5px;font-weight:700;letter-spacing:.2px;line-height:1.2}',
+      '.ia-hd h2{margin:0;font-size:14.5px;font-weight:700;letter-spacing:.2px;line-height:1.2}',
       '.ia-hd .ia-dom{font-size:12.5px;color:var(--ia-muted);font-weight:500;margin-top:3px}',
       '.ia-x{background:none;border:none;cursor:pointer;color:var(--ia-faint);font-size:24px;line-height:1;min-width:36px;min-height:36px;margin:-6px -8px 0 0;border-radius:8px}',
       '.ia-x:hover{color:var(--ia-fg);background:var(--ia-soft)}',
@@ -348,7 +348,7 @@
 
       // Gate
       '.ia-gate{margin-top:22px;padding-top:20px;border-top:1px solid var(--ia-border)}',
-      '.ia-gate h4{margin:0 0 6px;font-size:17px;font-weight:700;text-align:center;color:var(--ia-fg)}',
+      '.ia-gate h3{margin:0 0 6px;font-size:17px;font-weight:700;text-align:center;color:var(--ia-fg)}',
       '.ia-gate-sub{margin:0 0 16px;font-size:13px;color:var(--ia-muted);text-align:center;line-height:1.5}',
       '.ia-priv{display:block;text-align:center;margin-top:11px;font-size:11px;color:var(--ia-faint)}',
       '.ia-err{color:' + (THEME === 'dark' ? '#FCA5A5' : '#B91C1C') + ';font-size:12.5px;margin:8px 0 0;text-align:center}',
@@ -357,7 +357,7 @@
       '.ia-sent{text-align:center;padding:6px 0 2px}',
       '.ia-sent-ico{width:60px;height:60px;margin:0 auto 14px;border-radius:50%;background:color-mix(in srgb,#10B981 16%,transparent);display:flex;align-items:center;justify-content:center;color:#10B981}',
       '.ia-sent-ico svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.5}',
-      '.ia-sent h4{margin:0 0 6px;font-size:18px;font-weight:700}',
+      '.ia-sent h3{margin:0 0 6px;font-size:18px;font-weight:700}',
       '.ia-sent p{margin:0 0 18px;font-size:13.5px;color:var(--ia-muted);line-height:1.5}'
     ].join('\n');
     document.head.appendChild(st);
@@ -426,7 +426,7 @@
     function head(title, dom, closable) {
       var x = (closable && opts.onClose) ? '<button class="ia-x" data-act="close" aria-label="' + esc(L.close) + '">&times;</button>' : '';
       var sub = dom ? '<div class="ia-dom">' + esc(dom) + '</div>' : '';
-      return '<div class="ia-hd"><div><h3>' + esc(title) + '</h3>' + sub + '</div>' + x + '</div>';
+      return '<div class="ia-hd"><div><h2>' + esc(title) + '</h2>' + sub + '</div>' + x + '</div>';
     }
 
     function renderForm() {
@@ -511,7 +511,7 @@
           scWrap +
           issues +
           '<div class="ia-gate">' +
-            '<h4>' + esc(L.gateTitle) + '</h4>' +
+            '<h3>' + esc(L.gateTitle) + '</h3>' +
             '<p class="ia-gate-sub">' + esc(L.gateSubtitle) + '</p>' +
             fields +
             '<button class="ia-bt" data-act="capture">' + ICON.lock + esc(L.btnUnlock) + '</button>' +
@@ -555,7 +555,7 @@
         head(L.sentTitle, '', true) +
         '<div class="ia-bd"><div class="ia-sent">' +
           '<div class="ia-sent-ico">' + ICON.check + '</div>' +
-          '<h4>' + esc(L.sentTitle) + '</h4>' +
+          '<h3>' + esc(L.sentTitle) + '</h3>' +
           '<p>' + tpl(L.sentSubtitle, { email: '<b>' + esc(email) + '</b>' }) + '</p>' +
           '<a href="' + fullUrl + '" target="_blank" rel="noopener" class="ia-bt">' + esc(L.btnFull) + ICON.arrow + '</a>' +
           wa +
