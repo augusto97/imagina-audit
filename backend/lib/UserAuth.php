@@ -115,7 +115,9 @@ class UserAuth {
     }
 
     public static function requireAuth(): void {
-        if (!self::checkAuth()) {
+        // currentUser() y no solo la sesión: una cuenta desactivada o borrada
+        // sigue teniendo la suya hasta que se comprueba en la base.
+        if (self::currentUser() === null) {
             Response::error(Translator::t('user_api.not_authenticated'), 401);
         }
         self::verifyCsrf();
