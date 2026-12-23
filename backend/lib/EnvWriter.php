@@ -84,8 +84,14 @@ class EnvWriter
         // Escritura atómica: tmp file + rename. Si el hosting no permite
         // rename atómico, caemos a un write directo (igual el archivo no
         // tiene otros lectores concurrentes durante setup).
+        // El temporal lleva las claves de la base: se crea ya privado (umask), no
+        // se cierra después de escribirlo.
         $tmp = $target . '.tmp.' . bin2hex(random_bytes(4));
-        if (file_put_contents($tmp, $finalContents) === false) {
+        $umask = umask(0077);
+        $wrote = @file_put_contents($tmp, $finalContents) === strlen($finalContents);
+        umask($umask);
+        if (!$wrote) {
+            @unlink($tmp);
             // Fallback: write directo
             if (file_put_contents($target, $finalContents) === false) return false;
             @chmod($target, 0600);

@@ -85,7 +85,9 @@ Response::success([
     'hasEnv' => $hasEnv,
     'dbDriver' => $dbDriver,
     'dbConnected' => $dbConnected,
-    'dbConnectError' => $dbError,
+    // Ruta pública: en una instalación hecha, el mensaje de la base (usuario,
+    // servidor, rutas) no se enseña a cualquiera.
+    'dbConnectError' => $dbError !== null && $flagExists ? 'Database connection failed' : $dbError,
     'hasAdmin' => $hasAdmin,
     'migrationsApplied' => $migrationsApplied,
     'migrationsPending' => $migrationsPending,

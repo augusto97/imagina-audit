@@ -118,10 +118,12 @@ try {
         if ($name === '' || $user === '') {
             Response::error('DB name and user are required for MySQL', 400);
         }
-        new PDO("mysql:host=$host;port=$port;dbname=$name;charset=$charset", $user, $pass, [
+        new PDO(Database::mysqlDsn(compact('host', 'port', 'name', 'charset')), $user, $pass, [
             PDO::ATTR_TIMEOUT => 5,
         ]);
     }
+} catch (InvalidArgumentException $e) {
+    Response::error($e->getMessage(), 400);
 } catch (PDOException $e) {
     Response::error('DB connection failed: ' . $e->getMessage(), 400);
 }
