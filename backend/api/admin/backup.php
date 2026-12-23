@@ -76,8 +76,15 @@ if ($action === 'restore') {
     if ($path === null) Response::error(Translator::t('admin_api.backup.not_found'), 404);
 
     set_time_limit(0);
+    $startedAt = date('Y-m-d H:i:s');
     try {
         $result = Backup::restore($db, $path);
+        try {
+            QueueManager::dropJobsBefore($startedAt);
+        } catch (Throwable $e) {
+            // Un respaldo antiguo puede no tener la cola: no es un fallo.
+            Logger::warning('Tras restaurar no se pudo limpiar la cola: ' . $e->getMessage());
+        }
         Logger::info(sprintf(
             'Backup restored: %s (tables=%d rows=%d, previous state in %s)',
             basename($path), $result['tables'], $result['rows'], $result['safetyBackup']

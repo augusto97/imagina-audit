@@ -364,6 +364,20 @@ trait LeadPrivacyCases
     }
 
     #[Test]
+    public function restored_queue_does_not_block_new_visitors(): void
+    {
+        $this->db->setting('audit_max_concurrent', '1');
+        [$old, $new] = [AuditOrchestrator::generateUuid(), AuditOrchestrator::generateUuid()];
+        $this->assertTrue(QueueManager::reserveSlot($old, 'https://a.test', [], '203.0.113.7'));
+        $this->db->execute('UPDATE audit_jobs SET created_at = ?', [date('Y-m-d H:i:s', time() - 60)]);
+        QueueManager::enqueue($new, 'https://a.test', [], '203.0.113.7');
+        $this->assertNull(QueueManager::dequeueNext());
+        $this->assertSame(1, QueueManager::dropJobsBefore(date('Y-m-d H:i:s', time() - 30)));
+        $this->assertSame($new, QueueManager::dequeueNext()['audit_id']);
+        $this->assertNull(QueueManager::findRecentFailure('https://a.test'), 'no cuenta como fallo del sitio');
+    }
+
+    #[Test]
     public function saved_reports_keep_their_language(): void
     {
         $id = AuditOrchestrator::generateUuid();

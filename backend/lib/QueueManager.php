@@ -378,6 +378,20 @@ class QueueManager {
     }
 
     /**
+     * Tras restaurar un respaldo: los trabajos que estaban a medias cuando se
+     * hizo ya no los procesa nadie. Los "running" bloqueaban la cola hasta
+     * caducar y los "queued" repetían análisis pedidos hace días.
+     */
+    public static function dropJobsBefore(string $utc): int {
+        $db = Database::getInstance();
+        return $db->execute(
+            "UPDATE audit_jobs SET status = 'failed', completed_at = ?, error_message = 'Abandonado tras restaurar un respaldo.'
+             WHERE status IN ('queued', 'running') AND created_at < ?",
+            [date('Y-m-d H:i:s'), $utc]
+        );
+    }
+
+    /**
      * Cuántos jobs hay encolados ahora mismo.
      */
     public static function queuedCount(): int {
