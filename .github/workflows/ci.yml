@@ -30,3 +30,41 @@ jobs:
         run: |
           npm install --legacy-peer-deps --no-audit --no-fund
           ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json
+      - name: Pruebas del frontend
+        working-directory: frontend
+        run: npm test
+
+  # Migraciones, copias de seguridad y permisos contra MariaDB real.
+  mariadb:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root
+          MARIADB_DATABASE: ia_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: '3306'
+      TEST_DB_NAME: ia_test
+      TEST_DB_USER: root
+      TEST_DB_PASSWORD: ci-root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: zip, pdo_mysql, pdo_sqlite, sqlite3, curl, mbstring, openssl
+          tools: composer
+      # Sin mysqldump se omitiría la mitad de las pruebas de copias.
+      - name: Cliente de MySQL
+        run: which mysqldump || (sudo apt-get update && sudo apt-get install -y mariadb-client)
+      - name: PHPUnit con MariaDB
+        working-directory: backend
+        run: |
+          composer install --no-interaction --no-progress
+          ./vendor/bin/phpunit --testsuite MySQL --fail-on-skipped
