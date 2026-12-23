@@ -132,8 +132,12 @@ try {
         []
     );
 } catch (Throwable $e) {
+    // Página pública: el mensaje del driver trae usuario, servidor y rutas.
+    // El código basta para saber qué pasa; el detalle queda en el registro.
+    Logger::error('diag: ' . $e->getMessage());
+    $code = preg_match('/\[(\d{4})\]/', $e->getMessage(), $m) ? $m[1] : (string) $e->getCode();
     addCheck($checks, 'db_connection', 'Base de datos', 'fail',
-        'Error: ' . $e->getMessage(),
+        "No se pudo usar la base de datos (código $code). El detalle está en logs/.",
         []
     );
 }
@@ -243,7 +247,7 @@ try {
     // Cualquier cosa que haya roto el flujo normal — la reportamos en el JSON
     // en vez de dejar que PHP devuelva 500. El admin puede verlo en la UI.
     addCheck($checks, 'diag_internal_error', 'Error interno del diagnóstico', 'fail',
-        'Diag abortó prematuramente: ' . $globalError->getMessage(),
+        'El diagnóstico se interrumpió: ' . get_class($globalError),
         ['file' => basename($globalError->getFile()), 'line' => $globalError->getLine()]
     );
 }

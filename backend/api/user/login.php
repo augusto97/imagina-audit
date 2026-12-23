@@ -17,12 +17,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $body = Response::getJsonBody();
-$email = strtolower(trim((string) ($body['email'] ?? '')));
-$password = (string) ($body['password'] ?? '');
+$email = is_string($body['email'] ?? null) ? strtolower(trim($body['email'])) : '';
+$password = is_string($body['password'] ?? null) ? $body['password'] : '';
 
 // Honeypot — los bots llenan campos invisibles para el humano
-$honeypot = ($body['website'] ?? '') . ($body['phone_number'] ?? '');
-if ($honeypot !== '') {
+if (!empty($body['website']) || !empty($body['phone_number'])) {
     usleep(random_int(500_000, 1_500_000));
     Response::error(Translator::t('user_api.login.invalid_credentials'), 401);
 }
@@ -31,56 +30,29 @@ if ($email === '' || $password === '') {
     Response::error(Translator::t('user_api.login.credentials_required'), 400);
 }
 
-$ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-$windowMinutes = 15;
-$backoffSchedule = [0, 0, 2, 5, 15, 60, 300];
-
-$db = Database::getInstance();
+$throttle = new LoginThrottle(Database::getInstance(), 'user_login_attempts', RateLimiter::ip(), $email);
 try {
-    $db->execute("DELETE FROM user_login_attempts WHERE attempted_at < ?", [$db->nowMinus($windowMinutes * 60)]);
-    $attempts = (int) $db->scalar("SELECT COUNT(*) FROM user_login_attempts WHERE ip_address = ?", [$ip]);
-    $lastIso = $db->scalar("SELECT MAX(attempted_at) FROM user_login_attempts WHERE ip_address = ?", [$ip]);
-
-    $requiredDelay = $backoffSchedule[min($attempts, count($backoffSchedule) - 1)] ?? 300;
-    if ($requiredDelay > 0 && $lastIso) {
-        $secSinceLast = time() - strtotime((string) $lastIso);
-        if ($secSinceLast < $requiredDelay) {
-            $waitSec = $requiredDelay - $secSinceLast;
-            header("Retry-After: $waitSec");
-            Response::error(Translator::t('user_api.login.backoff', ['seconds' => $waitSec]), 429);
-        }
-    }
-    if ($attempts >= 15) {
-        header('Retry-After: ' . ($windowMinutes * 60));
-        Response::error(Translator::t('user_api.login.ip_blocked', ['minutes' => $windowMinutes]), 429);
-    }
+    $limit = $throttle->begin();
 } catch (Throwable $e) {
-    Logger::error('user/login rate limit check falló: ' . $e->getMessage());
+    Logger::error('user/login: no se pudieron contar los intentos: ' . $e->getMessage());
+    Response::error(Translator::t('api.common.internal_error'), 500);
+}
+if ($limit['wait'] > 0) {
+    header("Retry-After: {$limit['wait']}");
+    Response::error($limit['blocked']
+        ? Translator::t('user_api.login.ip_blocked', ['minutes' => LoginThrottle::WINDOW / 60])
+        : Translator::t('user_api.login.backoff', ['seconds' => $limit['wait']]), 429);
 }
 
-// Verificar cuenta activa ANTES de la password — para distinguir entre
-// credenciales malas y cuenta deshabilitada.
-try {
-    $row = $db->queryOne("SELECT id, is_active FROM users WHERE email = ?", [$email]);
-    if ($row && (int) $row['is_active'] !== 1) {
-        // Misma latencia que un fallo de password real para no leakear info
-        usleep(random_int(200_000, 600_000));
-        Response::error(Translator::t('user_api.login.account_disabled'), 403);
-    }
-} catch (Throwable $e) { /* continuar al login normal */ }
-
-$user = UserAuth::login($email, $password);
+// "Cuenta desactivada" solo se dice a quien acertó la contraseña: decirlo
+// antes revelaba qué correos tienen cuenta.
+$user = UserAuth::login($email, $password, $disabled);
 if (!$user) {
-    try {
-        $db->execute("INSERT INTO user_login_attempts (ip_address, email) VALUES (?, ?)", [$ip, $email]);
-    } catch (Throwable $e) { /* no crítico */ }
+    if ($disabled) Response::error(Translator::t('user_api.login.account_disabled'), 403);
     Response::error(Translator::t('user_api.login.invalid_credentials'), 401);
 }
 
-// Login OK — limpiar intentos de esa IP
-try {
-    $db->execute("DELETE FROM user_login_attempts WHERE ip_address = ?", [$ip]);
-} catch (Throwable $e) { /* no crítico */ }
+try { $throttle->succeed(); } catch (Throwable $e) { /* no crítico */ }
 
 // Devolver user + plan completo
 $current = UserAuth::currentUser();

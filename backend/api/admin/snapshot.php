@@ -165,7 +165,6 @@ if ($method === 'POST') {
             ];
             $waterfallJson = JsonStore::encode($perfData);
 
-            try { $db->execute("ALTER TABLE audits ADD COLUMN waterfall_json TEXT"); } catch (Throwable $e) {}
 
             $db->execute(
                 "UPDATE audits SET global_score = ?, global_level = ?, scan_duration_ms = ?, result_json = ?, waterfall_json = ? WHERE id = ?",

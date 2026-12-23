@@ -15,4 +15,10 @@ return [
                      . "Name: {{name}}\nEmail: {{email}}\n"
                      . "WhatsApp: {{whatsapp}}\n"
                      . "Company: {{company}}\nDate: {{date}}\n",
+
+    // ——— Aviso al admin: contraseña correcta y códigos 2FA fallidos ———
+    'two_factor_alert.subject' => 'Security notice: attempts to access the admin panel',
+    'two_factor_alert.body'    => "Someone entered the correct password for the Imagina Audit panel and is trying verification codes.\n\n"
+                                . "If it was not you, change the password as soon as possible: panel → General settings → Password.\n\n"
+                                . "We have slowed the attempts down meanwhile. You can still sign in from browsers where you had already signed in, or with a recovery code.\n",
 ];

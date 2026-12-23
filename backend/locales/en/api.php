@@ -20,6 +20,7 @@ return [
     // ——— /api/compare.php ——————————————————————————————————————
     'compare.urls_required' => 'Both URLs are required.',
     'compare.rate_limit'    => 'You have reached the hourly comparison limit.',
+    'compare.busy'          => 'There are many scans running right now. Please try again in a minute.',
     'compare.runtime_error' => 'Error analyzing the sites: {{details}}',
 
     // ——— /api/history.php ——————————————————————————————————————
@@ -35,5 +36,7 @@ return [
     'lead.email_invalid'     => 'The email is not valid.',
     'lead.name_required'     => 'Name is required.',
     'lead.whatsapp_required' => 'WhatsApp is required.',
+    'lead.contact_required'  => 'Leave us an email or a WhatsApp number to send you the report.',
+    'lead.rate_limit'        => 'Too many attempts. Wait a few minutes and try again.',
     'lead.capture_error'     => 'Could not save your details. Please try again.',
 ];

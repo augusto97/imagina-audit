@@ -70,4 +70,30 @@ return false;');
         $this->assertSame([], $r['exposed']);
         $this->assertSame([], glob("{$this->root}/*/imagina-probe-*"));
     }
+
+    #[Test]
+    public function data_folder_next_to_a_subfolder_install_is_checked(): void
+    {
+        // Sitio en $root, app en $root/audit: ../imagina_audit_data sigue siendo público.
+        $app = "{$this->root}/audit";
+        $data = "{$this->root}/imagina_audit_data";
+        mkdir($app);
+        mkdir("$data/backups", 0755, true);
+        $base = "http://127.0.0.1:{$this->port}/audit";
+        $this->assertSame("http://127.0.0.1:{$this->port}/imagina_audit_data/audit.db", ExposureCheck::urlFor("$data/audit.db", $app, $base));
+        $this->assertNull(ExposureCheck::urlFor('/srv/fuera/audit.db', $app, $base), 'fuera de la web no hay nada que probar');
+        $this->assertNull(ExposureCheck::urlFor("$data/audit.db", $app, "http://127.0.0.1:{$this->port}"), 'app en la raíz del dominio: la carpeta de al lado no es pública');
+
+        $r = ExposureCheck::run($app, $base, null, true, [$data => ['.db'], "$data/backups" => ['.db.gz', '.sql.gz']]);
+        $this->assertContains('imagina_audit_data', $r['exposed']);
+        $this->assertContains('imagina_audit_data/backups', $r['exposed']);
+        $this->assertStringContainsString('location ^~ /imagina_audit_data/ {', (string) $r['nginxSnippet']);
+        $this->assertStringContainsString('location ^~ /audit/lib/ {', (string) $r['nginxSnippet']);
+        $this->assertSame([], glob("$data/{,*/}imagina-probe-*", GLOB_BRACE));
+
+        ExposureCheck::protect("$data/backups", $app);
+        $this->assertStringContainsString('denied', (string) file_get_contents("$data/.htaccess"));
+        ExposureCheck::protect("{$this->root}/lib", $app);
+        $this->assertFileDoesNotExist("{$this->root}/lib/.htaccess", 'solo toca la carpeta de datos de la app');
+    }
 }

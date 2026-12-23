@@ -922,15 +922,8 @@ class UpdateManager
             if (!self::autoInstallEnabled() || ($rel['manifest']['autoInstall'] ?? true) === false) return;
             if ($um->isBusy() || $um->autoAttempted($rel['version'])) return;
 
-            $token = QueueManager::ensureCronToken();
-            if ($token === '') return;
-            $ch = curl_init(QueueManager::appBaseUrl() . '/api/update-auto.php?token=' . urlencode($token));
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT_MS => 2000, CURLOPT_TIMEOUT_MS => 2500,
-                CURLOPT_NOSIGNAL => true, CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0,
-            ]);
-            @curl_exec($ch);
-            @curl_close($ch);
+            // Con un pase temporal: el token de los cron no sale de aquí.
+            SelfCall::get('/api/update-auto.php', 'update-auto', [], 2500, 2000);
         } catch (Throwable $e) {
             if (class_exists('Logger')) Logger::warning('Updater cronTick: ' . $e->getMessage());
         }

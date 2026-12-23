@@ -75,13 +75,9 @@ class CrossDbMigrator
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
 
-        $host = $targetMysql['host'] ?? 'localhost';
-        $port = $targetMysql['port'] ?? '3306';
-        $name = $targetMysql['name'] ?? '';
         $user = $targetMysql['user'] ?? '';
         $pass = $targetMysql['password'] ?? '';
-        $charset = $targetMysql['charset'] ?? 'utf8mb4';
-        $dsn = "mysql:host=$host;port=$port;dbname=$name;charset=$charset";
+        $dsn = Database::mysqlDsn($targetMysql);
         $target = new PDO($dsn, $user, $pass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

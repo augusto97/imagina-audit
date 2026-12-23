@@ -29,8 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 ini_set('memory_limit', '128M');
 
 $body = Response::getJsonBody();
-$url = trim($body['url'] ?? '');
-if (empty($url)) {
+$url = is_string($body['url'] ?? null) ? trim($body['url']) : '';
+if ($url === '') {
     Response::error(Translator::t('api.audit.url_required'));
 }
 try {
@@ -42,13 +42,17 @@ try {
 // Idioma activo — determina las traducciones del resultado. Se guarda en
 // `audits.lang` para que el cache respete el idioma (pedir la misma URL en
 // otro idioma dispara un audit nuevo).
-$lang = strtolower(substr(trim($body['lang'] ?? ''), 0, 2));
+$lang = is_string($body['lang'] ?? null) ? strtolower(substr(trim($body['lang']), 0, 2)) : '';
 if (!in_array($lang, Translator::supported(), true)) {
     $lang = Translator::DEFAULT_LANG;
 }
 Translator::setLang($lang);
 
-$ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+$ip = RateLimiter::ip();
+$lead = LeadCapture::clean($body);
+if ($lead['leadEmail'] !== '' && !LeadCapture::validEmail($lead['leadEmail'])) {
+    Response::error(Translator::t('api.lead.email_invalid'), 400);
+}
 
 // Detectar quién dispara el audit: admin, user logged-in, o anónimo.
 // Cada uno tiene su propia regla de throttle (abajo).
@@ -90,12 +94,6 @@ if ($authUser) {
     $projectId = Project::findMatchingProject(Database::getInstance(), (int) $authUser['id'], $url);
 }
 
-// Housekeeping del rate limits, sin aplicar throttle todavía.
-try {
-    $db = Database::getInstance();
-    $db->execute("DELETE FROM rate_limits WHERE request_time < ?", [$db->nowMinus(3600)]);
-} catch (Throwable $e) { /* no crítico */ }
-
 // Cache lookup
 $forceRefresh = !empty($body['forceRefresh']);
 $cacheTtl = (int) env('CACHE_TTL_SECONDS', '86400');
@@ -104,95 +102,71 @@ try {
     if ($row && is_numeric($row['value'])) $cacheTtl = (int) $row['value'];
 } catch (Throwable $e) {}
 
+$userId = $authUser ? (int) $authUser['id'] : null;
+$cached = null;
+$result = null;
 try {
     if (!$forceRefresh) {
         $db = Database::getInstance();
-        // Cache scope:
-        //   - Admin: cualquier audit (útil para QA / testing de features).
-        //   - User autenticado: solo audits propios o anónimos (NULL user_id).
-        //     Nunca devolvemos al user A un audit que hizo el user B — evita
-        //     leak de lead_email y otros datos sensibles entre cuentas.
-        //   - Anónimo: solo audits anónimos. Los que tienen dueño no se
-        //     sirven desde cache al público.
-        $cacheThreshold = $db->nowMinus($cacheTtl);
-        if ($isAdmin) {
-            $cached = $db->queryOne(
-                "SELECT * FROM audits
-                 WHERE url = ? AND lang = ?
-                   AND created_at > ? AND is_deleted = 0
-                 ORDER BY created_at DESC LIMIT 1",
-                [$url, $lang, $cacheThreshold]
-            );
-        } elseif ($authUser) {
-            $cached = $db->queryOne(
-                "SELECT * FROM audits
-                 WHERE url = ? AND lang = ?
-                   AND created_at > ? AND is_deleted = 0
-                   AND (user_id = ? OR user_id IS NULL)
-                 ORDER BY created_at DESC LIMIT 1",
-                [$url, $lang, $cacheThreshold, (int) $authUser['id']]
-            );
-        } else {
-            $cached = $db->queryOne(
-                "SELECT * FROM audits
-                 WHERE url = ? AND lang = ?
-                   AND created_at > ? AND is_deleted = 0
-                   AND user_id IS NULL
-                 ORDER BY created_at DESC LIMIT 1",
-                [$url, $lang, $cacheThreshold]
-            );
-        }
-
-        if ($cached) {
-            $result = JsonStore::decode($cached['result_json']);
-
-            $leadName = trim($body['leadName'] ?? '');
-            $leadEmail = trim($body['leadEmail'] ?? '');
-            $leadWhatsapp = trim($body['leadWhatsapp'] ?? '');
-            $leadCompany = trim($body['leadCompany'] ?? '');
-            if ($leadName || $leadEmail || $leadWhatsapp || $leadCompany) {
-                $db->execute(
-                    "UPDATE audits SET lead_name = COALESCE(NULLIF(?, ''), lead_name), lead_email = COALESCE(NULLIF(?, ''), lead_email), lead_whatsapp = COALESCE(NULLIF(?, ''), lead_whatsapp), lead_company = COALESCE(NULLIF(?, ''), lead_company) WHERE id = ?",
-                    [$leadName, $leadEmail, $leadWhatsapp, $leadCompany, $cached['id']]
-                );
-            }
-
-            // Atribuir cache hit al user actual y al proyecto si corresponde.
-            // Reclamamos audits anónimos (user_id era NULL) para que queden en
-            // el histórico del user, y seteamos project_id si el proyecto
-            // existía ahora pero no cuando se cacheó el audit.
-            if ($authUser) {
-                $cachedUserId = $cached['user_id'] !== null ? (int) $cached['user_id'] : null;
-                $cachedProjectId = $cached['project_id'] !== null ? (int) $cached['project_id'] : null;
-                $needsUserId = $cachedUserId === null;
-                $needsProjectId = $projectId !== null && $cachedProjectId === null;
-                if ($needsUserId || $needsProjectId) {
-                    $db->execute(
-                        "UPDATE audits SET user_id = COALESCE(user_id, ?), project_id = COALESCE(project_id, ?) WHERE id = ?",
-                        [(int) $authUser['id'], $projectId, $cached['id']]
-                    );
-                    // Si acabamos de atar el audit a un proyecto, reconciliamos
-                    // el checklist vivo para que el user lo vea actualizado al
-                    // volver al proyecto.
-                    if ($needsProjectId && $projectId !== null && is_array($result)) {
-                        try {
-                            Project::reconcileChecklist($db, $projectId, Project::flattenMetrics($result));
-                        } catch (Throwable $e) {
-                            Logger::warning('reconcileChecklist post-cache falló: ' . $e->getMessage());
-                        }
-                    }
-                }
-            }
-
-            Response::success([
-                'cached' => true,
-                'auditId' => $cached['id'],
-                'result' => $result,
-            ]);
-        }
+        $cached = AuditCache::find($db, $url, $lang, $cacheTtl, $isAdmin, $userId);
+        $result = $cached ? JsonStore::decode($cached['result_json']) : null;
     }
 } catch (Throwable $e) {
     Logger::error('Error consultando cache: ' . $e->getMessage());
+    $cached = null;
+}
+
+if ($cached && is_array($result)) {
+    try {
+        $row = AuditCache::ownRow($db, $cached, $lead, $isAdmin, $userId, $ip);
+        $newLead = false;
+        if ($row === null) {
+            // Copiar es barato pero escribe en la base: también tiene límite.
+            if (!$isAdmin && $userId === null && !RateLimiter::allow('audit-copy', $ip, max(20, $maxPerHour * 2))) {
+                Response::error(Translator::t('api.audit.rate_limit'), 429);
+            }
+            $auditId = AuditCache::copy($db, $cached, $result, $lead, $userId, $projectId, $ip);
+            $newLead = LeadCapture::hasData($lead);
+        } else {
+            $auditId = $row['id'];
+            if (LeadCapture::hasData($lead)) $newLead = LeadCapture::store($db, $auditId, $lead);
+        }
+
+        // Informe de un usuario: queda en su proyecto, con la lista de tareas al día.
+        if ($userId !== null && $projectId !== null && ($row === null || $row['project_id'] === null)) {
+            $db->execute("UPDATE audits SET project_id = ? WHERE id = ? AND user_id = ?", [$projectId, $auditId, $userId]);
+            try {
+                Project::reconcileChecklist($db, $projectId, Project::flattenMetrics($result));
+            } catch (Throwable $e) {
+                Logger::warning('reconcileChecklist post-cache falló: ' . $e->getMessage());
+            }
+        }
+
+        $contact = $db->queryOne("SELECT lead_name, lead_email, lead_whatsapp, global_score, global_level FROM audits WHERE id = ?", [$auditId]) ?? [];
+        $result['id'] = $auditId;
+        Response::sendAndContinue([
+            'cached' => true,
+            'auditId' => $auditId,
+            'result' => PublicReport::forViewer(
+                Scoring::recalculate(PublicReport::strip($result)),
+                $contact,
+                $isAdmin || $userId !== null
+            ),
+        ]);
+    } catch (Throwable $e) {
+        Logger::error('Error sirviendo un informe de la caché: ' . $e->getMessage());
+        Response::error(Translator::t('api.audit.fetch_error'), 500);
+    }
+
+    if ($newLead) {
+        QueueManager::notifyLead([
+            'domain' => $cached['domain'],
+            'url' => $cached['url'],
+            'globalScore' => $contact['global_score'] ?? $cached['global_score'],
+            'globalLevel' => $contact['global_level'] ?? $cached['global_level'],
+        ], $lead);
+    }
+    exit;
 }
 
 // A partir de acá, sabemos que es cache miss y vamos a correr scan fresco.
@@ -210,16 +184,8 @@ try {
                 'limit' => $quota['limit'],
             ]), 429);
         }
-    } elseif (!$isAdmin) {
-        $db = Database::getInstance();
-        $count = (int) $db->scalar(
-            "SELECT COUNT(*) FROM rate_limits WHERE ip_address = ? AND endpoint = 'audit'",
-            [$ip]
-        );
-        if ($count >= $maxPerHour) {
-            Response::error(Translator::t('api.audit.rate_limit'), 429);
-        }
-        $db->execute("INSERT INTO rate_limits (ip_address, endpoint) VALUES (?, 'audit')", [$ip]);
+    } elseif (!$isAdmin && !RateLimiter::allow('audit', $ip, $maxPerHour)) {
+        Response::error(Translator::t('api.audit.rate_limit'), 429);
     }
 } catch (Throwable $e) {
     Logger::error('Error aplicando throttle: ' . $e->getMessage());
@@ -239,10 +205,7 @@ $auditId = AuditOrchestrator::generateUuid();
 // flujo cacheado también pudiera atar el audit al proyecto.
 
 $leadData = [
-    'leadName' => $body['leadName'] ?? '',
-    'leadEmail' => $body['leadEmail'] ?? '',
-    'leadWhatsapp' => $body['leadWhatsapp'] ?? '',
-    'leadCompany' => $body['leadCompany'] ?? '',
+    ...$lead,
     // userId y projectId se persisten en audits.* para que el histórico,
     // cuota mensual y timeline del proyecto sean exactos tanto si el audit
     // corre inline como si fue procesado por el drain worker.
@@ -268,30 +231,13 @@ $leadData = [
 $slot = QueueManager::enqueue($auditId, $url, $leadData, $ip);
 AuditProgress::queued($auditId, $slot['position'], QueueManager::queuedCount());
 
-$responseBody = json_encode([
-    'success' => true,
-    'data' => [
-        'cached' => false,
-        'auditId' => $auditId,
-        'queued' => true,
-        'position' => $slot['position'],
-        'totalInQueue' => QueueManager::queuedCount(),
-    ],
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-http_response_code(202);
-header('Content-Type: application/json; charset=utf-8');
-header('Content-Length: ' . strlen($responseBody));
-header('Connection: close');
-echo $responseBody;
-
-if (function_exists('fastcgi_finish_request')) {
-    fastcgi_finish_request();
-} else {
-    ignore_user_abort(true);
-    @ob_end_flush();
-    @flush();
-}
+Response::sendAndContinue([
+    'cached' => false,
+    'auditId' => $auditId,
+    'queued' => true,
+    'position' => $slot['position'],
+    'totalInQueue' => QueueManager::queuedCount(),
+], 202);
 
 // Kick async al drain — fire-and-forget. Si shell_exec está disponible
 // arranca un PHP CLI en background; si no, hace un curl HTTP con timeout

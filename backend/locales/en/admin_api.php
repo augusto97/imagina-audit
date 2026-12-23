@@ -4,6 +4,7 @@ return [
     'common.audit_id_required' => 'audit_id is required',
     'common.id_required'       => 'The id parameter is required.',
     'common.audit_not_found'   => 'Audit not found',
+    'common.unknown_action'    => 'Unknown action.',
 
     // ——— /admin/ai-translate.php ————————————————————————————————
     'ai_translate.lang_same'          => 'Source and target languages cannot be the same',
@@ -11,6 +12,24 @@ return [
     'ai_translate.provider_invalid'   => 'Invalid provider',
     'ai_translate.items_required'     => 'items is required',
     'ai_translate.namespace_required' => 'namespace is required',
+
+    // ——— /admin/backup.php ——————————————————————————————————————
+    'backup.not_found'             => 'Backup not found.',
+    'backup.create_failed'         => 'The backup could not be created: {{reason}}',
+    'backup.restore_failed'        => 'The backup could not be restored: {{reason}}',
+    'backup.busy'                  => 'A backup or restore is already running. Wait for it to finish.',
+    'backup.dir_not_writable'      => 'The storage/backups folder is not writable. Check its permissions.',
+    'backup.no_space'              => 'There is not enough disk space to create the backup.',
+    'backup.write_failed'          => 'The backup file could not be written. Check disk space and permissions.',
+    'backup.unreadable'            => 'The backup file could not be read.',
+    'backup.no_zlib'               => "The server is missing PHP's zlib extension, which is needed to open this backup.",
+    'backup.verify_failed'         => 'The backup did not pass verification and was discarded.',
+    'backup.corrupt'               => 'The backup file is damaged. The database was not changed.',
+    'backup.incomplete'            => 'The backup is incomplete: it was cut off before finishing. The database was not changed.',
+    'backup.unknown_format'        => 'This file is not a backup of this application.',
+    'backup.wrong_driver'          => 'The backup is from {{backup}} and this installation uses {{current}}.',
+    'backup.missing_tables'        => 'The backup does not contain the required tables: {{tables}}.',
+    'backup.unexpected_statement'  => 'The backup contains statements this application never writes, so it was not restored.',
 
     // ——— /admin/checklist.php ———————————————————————————————————
     'checklist.audit_and_metric_required' => 'auditId and metricId are required',

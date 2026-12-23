@@ -1,268 +1,399 @@
 <?php
 /**
- * Backup — produce/aplica dumps de la base de datos.
+ * Backup — crea, comprueba y restaura copias de la base de datos.
  *
- * Estrategia por driver:
+ * Reparto de trabajo:
+ *   - Backup (esta clase): archivos, compresión, verificación, rotación y
+ *     bloqueo para que no corran dos operaciones a la vez.
+ *   - SqliteBackup: copia el archivo completo de la base (`.db.gz`) y lo
+ *     repone en una sola transacción. También lee los `.sql.gz` antiguos.
+ *   - MysqlBackup: volcado SQL (`.sql.gz`) y restauración en tablas
+ *     temporales que se intercambian de golpe.
  *
- *   SQLite:
- *     - Backup = copy del archivo .db (single-file, atomic-ish con WAL).
- *     - Restore = sobrescribir el archivo (apaga conexiones primero).
+ * Garantías:
+ *   - Una copia solo recibe su nombre definitivo después de comprobarla.
+ *   - Al restaurar, la base activa no se toca hasta que el contenido está
+ *     cargado y validado aparte, y antes se guarda una copia `pre-restore-…`.
  *
- *   MySQL:
- *     - Backup: si shell_exec está habilitado, usa `mysqldump
- *       --single-transaction` (consistente, sin lock). Fallback: dump
- *       PHP nativo (SELECT * por tabla → INSERT statements).
- *     - Restore: si shell_exec, usa `mysql ... < file.sql`. Fallback:
- *       parsea statements y los ejecuta por PDO.
+ * Los archivos viven en backend/storage/backups/:
+ *   YYYYMMDD-HHMMSS-sqlite.db.gz | YYYYMMDD-HHMMSS-mysql.sql.gz
+ *   pre-restore-…  (copia automática previa a una restauración)
+ *   pre-update-…   (la crea el actualizador, que también las poda)
  *
- * Los archivos viven en backend/storage/backups/ con nombre
- * YYYYMMDD-HHMMSS-<driver>.sql.gz. Retención: las últimas N (env
- * BACKUP_RETENTION_COUNT, default 10) se conservan, las más viejas se
- * borran al crear una nueva.
+ * Retención: las últimas N copias normales (env BACKUP_RETENTION_COUNT,
+ * default 10) y las últimas 3 `pre-restore-…`.
  */
 class Backup
 {
+    private const NAME_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._+-]*\.(?:sql|db)(?:\.gz)?$/';
+    private const PRE_RESTORE_KEEP = 3;
+    private const STALE_TEMP_SECONDS = 21600;
+
+    private static ?string $dirOverride = null;
+
     public static function dir(): string
     {
-        $dir = dirname(__DIR__) . '/storage/backups';
+        $dir = self::$dirOverride ?? dirname(__DIR__) . '/storage/backups';
         if (!is_dir($dir)) @mkdir($dir, 0755, true);
         return $dir;
     }
 
-    /** Listado de backups existentes, ordenados del más nuevo al más viejo. */
+    /** Para pruebas: usar otra carpeta (null = la normal). */
+    public static function useDir(?string $dir): void
+    {
+        self::$dirOverride = $dir;
+    }
+
+    /** Listado de copias existentes, de la más nueva a la más vieja. */
     public static function list(): array
     {
-        $files = glob(self::dir() . '/*.sql*') ?: [];
-        usort($files, fn($a, $b) => filemtime($b) <=> filemtime($a));
         return array_map(fn($f) => [
             'filename' => basename($f),
-            'sizeBytes' => filesize($f),
-            'createdAt' => date('c', filemtime($f)),
-        ], $files);
+            'sizeBytes' => (int) filesize($f),
+            'createdAt' => date('c', (int) filemtime($f)),
+            'kind' => self::kind(basename($f)),
+        ], self::files());
     }
 
     /**
-     * Crea un backup del estado actual. Retorna el path absoluto del
-     * archivo generado.
+     * Ruta absoluta de una copia por su nombre, o null si no existe o el
+     * nombre no es el de una copia (evita servir o borrar otros archivos).
+     */
+    public static function resolve(string $filename): ?string
+    {
+        if (!preg_match(self::NAME_PATTERN, $filename)) return null;
+        $path = self::dir() . '/' . $filename;
+        return is_file($path) ? $path : null;
+    }
+
+    /**
+     * Crea y comprueba una copia del estado actual.
+     *
+     * @return string ruta absoluta del archivo, que existe y ya fue verificado
      */
     public static function create(Database $db): string
     {
-        $driver = $db->driver();
-        $stamp = date('Ymd-His');
-        $filename = "$stamp-$driver.sql";
-        $path = self::dir() . "/$filename";
-
-        if ($driver === 'sqlite') {
-            self::dumpSqlite($db, $path);
-        } else {
-            self::dumpMysql($db, $path);
-        }
-
-        // Comprimir con gzip si está disponible — reduce el archivo
-        // mucho y los backups grandes no se llevan tanto disco.
-        if (function_exists('gzopen')) {
-            $gzPath = $path . '.gz';
-            $in = fopen($path, 'rb');
-            $out = gzopen($gzPath, 'wb6');
-            if ($in && $out) {
-                while (!feof($in)) gzwrite($out, fread($in, 8192));
-                fclose($in); gzclose($out);
-                @unlink($path);
-                $path = $gzPath;
-            }
-        }
-
-        self::rotate();
-        return $path;
+        return self::exclusive(function () use ($db) {
+            $path = self::produce($db, '');
+            self::rotate([$path]);
+            return $path;
+        });
     }
 
     /**
-     * Aplica un dump al estado actual. El archivo puede estar comprimido
-     * (.gz) o no. Atención: opera sobre la DB activa, los datos previos
-     * pueden perderse — el caller decide si confirma antes.
+     * Restaura una copia. La base activa no cambia hasta que el contenido del
+     * archivo está cargado y validado aparte; si algo falla, queda como estaba.
+     *
+     * @return array{statementsExecuted:int,tables:int,rows:int,safetyBackup:string,format:string}
      */
     public static function restore(Database $db, string $path): array
     {
-        if (!is_file($path)) throw new RuntimeException("Backup not found: $path");
-        $driver = $db->driver();
+        if (!is_file($path)) throw new RuntimeException(self::msg('not_found'));
 
-        $sqlPath = $path;
-        $decompressed = null;
-        if (str_ends_with($path, '.gz')) {
-            $decompressed = tempnam(sys_get_temp_dir(), 'imagina_restore_');
-            $in = gzopen($path, 'rb');
-            $out = fopen($decompressed, 'wb');
-            if (!$in || !$out) throw new RuntimeException('Failed to decompress backup');
-            while (!gzeof($in)) fwrite($out, gzread($in, 8192));
-            fclose($out); gzclose($in);
-            $sqlPath = $decompressed;
-        }
+        return self::exclusive(function () use ($db, $path) {
+            if (self::isGzip($path)) self::assertGzipIntact($path);
 
-        try {
-            if ($driver === 'sqlite') {
-                return self::restoreSqlite($db, $sqlPath);
+            $format = self::detectFormat($path);
+            $driver = $db->driver();
+            if ($format['driver'] !== $driver) {
+                throw new RuntimeException(self::msg('wrong_driver', ['backup' => $format['driver'], 'current' => $driver]));
             }
-            return self::restoreMysql($db, $sqlPath);
-        } finally {
-            if ($decompressed && is_file($decompressed)) @unlink($decompressed);
-        }
+
+            $safety = '';
+            // Se llama cuando el contenido ya está validado, justo antes de
+            // cambiar la base activa.
+            $beforeSwap = function () use ($db, $path, &$safety): void {
+                $safety = self::produce($db, 'pre-restore-');
+                self::rotate([$path, $safety]);
+            };
+
+            if ($driver === 'sqlite') {
+                $tmp = self::tempPath('db');
+                try {
+                    if ($format['type'] === 'sqlite-file') {
+                        self::decompress($path, $tmp);
+                        $statements = 0;
+                    } else {
+                        $statements = SqliteBackup::importSql($path, $tmp);
+                    }
+                    $result = SqliteBackup::swapIn($db, $tmp, $beforeSwap);
+                    $result['statementsExecuted'] = $statements ?: $result['rows'];
+                } finally {
+                    self::removeSqliteFiles($tmp);
+                }
+            } else {
+                $result = MysqlBackup::restore($db, $path, $beforeSwap);
+            }
+
+            // Una copia antigua puede venir de una versión anterior del esquema.
+            $db->initSchema();
+
+            return [
+                ...$result,
+                'safetyBackup' => basename($safety),
+                'format' => $format['type'],
+            ];
+        });
     }
 
     public static function delete(string $filename): bool
     {
-        $path = self::dir() . '/' . basename($filename);
-        if (!is_file($path)) return false;
-        return @unlink($path);
+        $path = self::resolve(basename($filename));
+        return $path !== null && @unlink($path);
     }
 
-    /** Rotación: mantener solo los N más recientes. */
-    public static function rotate(): void
+    /**
+     * Mantiene solo las copias más recientes. Las `pre-update-…` las poda el
+     * actualizador, que sabe cuáles necesita para volver atrás.
+     *
+     * @param string[] $protect rutas que no se pueden borrar
+     */
+    public static function rotate(array $protect = []): void
     {
         $keep = function_exists('env') ? (int) env('BACKUP_RETENTION_COUNT', '10') : 10;
-        if ($keep <= 0) return;
-        $files = glob(self::dir() . '/*.sql*') ?: [];
-        usort($files, fn($a, $b) => filemtime($b) <=> filemtime($a));
-        foreach (array_slice($files, $keep) as $old) {
-            @unlink($old);
+        $protect = array_map(fn($p) => basename($p), $protect);
+        $groups = ['manual' => [], 'pre-restore' => []];
+        foreach (self::files() as $file) {
+            $kind = self::kind(basename($file));
+            if (isset($groups[$kind])) $groups[$kind][] = $file;
+        }
+        $old = array_slice($groups['pre-restore'], self::PRE_RESTORE_KEEP);
+        if ($keep > 0) $old = array_merge($old, array_slice($groups['manual'], $keep));
+        foreach ($old as $file) {
+            if (!in_array(basename($file), $protect, true)) @unlink($file);
         }
     }
 
-    // ─── SQLite ───────────────────────────────────────────────────────
+    // ─── Creación ─────────────────────────────────────────────────────
 
-    /**
-     * Dump SQLite a SQL portable. Usa `.dump` style: cada tabla con su
-     * CREATE + INSERTs. Así el restore funciona en cualquier driver,
-     * no solo SQLite-a-SQLite.
-     */
-    private static function dumpSqlite(Database $db, string $path): void
+    /** Vuelca, comprueba, comprime, vuelve a comprobar y publica el archivo. */
+    private static function produce(Database $db, string $prefix): string
     {
-        $f = fopen($path, 'w');
-        if (!$f) throw new RuntimeException("Cannot write to $path");
-        fwrite($f, "-- Imagina Audit backup\n");
-        fwrite($f, "-- driver: sqlite\n");
-        fwrite($f, "-- created: " . date('c') . "\n\n");
-
-        $tables = $db->query("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
-        foreach ($tables as $tbl) {
-            $name = $tbl['name'];
-            fwrite($f, "-- ─── $name ───\n");
-            fwrite($f, "DROP TABLE IF EXISTS `$name`;\n");
-            fwrite($f, $tbl['sql'] . ";\n");
-            // Rows
-            $rows = $db->query("SELECT * FROM `$name`");
-            foreach ($rows as $row) {
-                $cols = array_keys($row);
-                $vals = array_map(fn($v) => $v === null ? 'NULL' : "'" . str_replace("'", "''", (string) $v) . "'", array_values($row));
-                fwrite($f, "INSERT INTO `$name` (`" . implode('`,`', $cols) . "`) VALUES (" . implode(',', $vals) . ");\n");
-            }
-            fwrite($f, "\n");
-        }
-        fclose($f);
-    }
-
-    private static function restoreSqlite(Database $db, string $sqlPath): array
-    {
-        $pdo = $db->getPdo();
-        $sql = file_get_contents($sqlPath);
-        if ($sql === false) throw new RuntimeException("Cannot read $sqlPath");
-        // Quitar comentarios de línea completa
-        $sql = preg_replace('/^\s*--.*$/m', '', $sql) ?? $sql;
-        $statements = preg_split('/;\s*\n/', $sql) ?: [];
-        $executed = 0;
-        foreach ($statements as $stmt) {
-            $stmt = trim(rtrim(trim($stmt), ';'));
-            if ($stmt === '') continue;
-            $pdo->exec($stmt);
-            $executed++;
-        }
-        return ['statementsExecuted' => $executed];
-    }
-
-    // ─── MySQL ────────────────────────────────────────────────────────
-
-    private static function dumpMysql(Database $db, string $path): void
-    {
-        if (self::canShellExec()) {
-            $host = function_exists('env') ? env('DB_HOST', 'localhost') : 'localhost';
-            $port = function_exists('env') ? env('DB_PORT', '3306') : '3306';
-            $name = function_exists('env') ? env('DB_NAME', '') : '';
-            $user = function_exists('env') ? env('DB_USER', '') : '';
-            $pass = function_exists('env') ? env('DB_PASSWORD', '') : '';
-            $cmd = sprintf(
-                "mysqldump --single-transaction --quick --no-tablespaces -h%s -P%s -u%s %s %s > %s 2>&1",
-                escapeshellarg($host), escapeshellarg($port), escapeshellarg($user),
-                $pass !== '' ? '-p' . escapeshellarg($pass) : '',
-                escapeshellarg($name), escapeshellarg($path)
-            );
-            $output = [];
-            $code = 0;
-            exec($cmd, $output, $code);
-            if ($code === 0 && is_file($path) && filesize($path) > 0) {
-                return; // dump nativo OK
-            }
-            // Caer al fallback PHP
-        }
-        self::dumpMysqlPhp($db, $path);
-    }
-
-    /**
-     * Fallback nativo PHP — más lento pero funciona en cualquier hosting,
-     * incluso sin permisos para shell_exec.
-     */
-    private static function dumpMysqlPhp(Database $db, string $path): void
-    {
-        $f = fopen($path, 'w');
-        if (!$f) throw new RuntimeException("Cannot write to $path");
-        fwrite($f, "-- Imagina Audit backup\n-- driver: mysql\n-- created: " . date('c') . "\n");
-        fwrite($f, "SET FOREIGN_KEY_CHECKS = 0;\n\n");
-
-        $tables = $db->query("SHOW TABLES");
-        foreach ($tables as $row) {
-            $name = reset($row);
-            $createRow = $db->queryOne("SHOW CREATE TABLE `$name`");
-            $create = $createRow['Create Table'] ?? '';
-            fwrite($f, "DROP TABLE IF EXISTS `$name`;\n");
-            fwrite($f, "$create;\n");
-            $rows = $db->query("SELECT * FROM `$name`");
-            foreach ($rows as $r) {
-                $cols = array_keys($r);
-                $vals = array_map(fn($v) => $v === null ? 'NULL' : "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], (string) $v) . "'", array_values($r));
-                fwrite($f, "INSERT INTO `$name` (`" . implode('`,`', $cols) . "`) VALUES (" . implode(',', $vals) . ");\n");
-            }
-            fwrite($f, "\n");
-        }
-        fwrite($f, "SET FOREIGN_KEY_CHECKS = 1;\n");
-        fclose($f);
-    }
-
-    private static function restoreMysql(Database $db, string $sqlPath): array
-    {
-        $pdo = $db->getPdo();
-        $sql = file_get_contents($sqlPath);
-        if ($sql === false) throw new RuntimeException("Cannot read $sqlPath");
-        $sql = preg_replace('/^\s*--.*$/m', '', $sql) ?? $sql;
-        $statements = preg_split('/;\s*\n/', $sql) ?: [];
-
-        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        self::cleanStaleTemps();
+        $driver = $db->driver();
+        $ext = $driver === 'sqlite' ? 'db' : 'sql';
+        $raw = self::tempPath($ext);
+        $gz = $raw . '.gz';
+        $umask = umask(0077); // la copia lleva datos de contacto y hashes
         try {
-            $executed = 0;
-            foreach ($statements as $stmt) {
-                $stmt = trim(rtrim(trim($stmt), ';'));
-                if ($stmt === '') continue;
-                $pdo->exec($stmt);
-                $executed++;
+            if ($driver === 'sqlite') {
+                self::assertFreeSpace(SqliteBackup::sizeBytes($db));
+                SqliteBackup::dump($db, $raw);
+            } else {
+                self::assertFreeSpace(MysqlBackup::sizeBytes($db));
+                MysqlBackup::dump($db, $raw);
+            }
+
+            $useGz = function_exists('gzopen');
+            if ($useGz) {
+                self::compress($raw, $gz);
+                if (self::contentHash($gz) !== hash_file('sha256', $raw)) {
+                    throw new RuntimeException(self::msg('verify_failed'));
+                }
+            }
+
+            $base = self::dir() . '/' . $prefix . date('Ymd-His') . "-$driver";
+            $suffix = $useGz ? ".$ext.gz" : ".$ext";
+            $final = $base . $suffix;
+            for ($n = 2; file_exists($final); $n++) $final = "$base-$n$suffix";
+            if (!@rename($useGz ? $gz : $raw, $final)) {
+                throw new RuntimeException(self::msg('write_failed'));
+            }
+            return $final;
+        } finally {
+            umask($umask);
+            @unlink($gz);
+            self::removeSqliteFiles($raw);
+        }
+    }
+
+    private static function compress(string $src, string $dst): void
+    {
+        $in = fopen($src, 'rb');
+        // Nivel 1: casi todo son informes ya comprimidos; subirlo triplica el
+        // tiempo y apenas ahorra un 2 %.
+        $out = gzopen($dst, 'wb1');
+        if (!$in || !$out) throw new RuntimeException(self::msg('write_failed'));
+        try {
+            while (!feof($in)) {
+                $chunk = fread($in, 262144);
+                if ($chunk === false) throw new RuntimeException(self::msg('write_failed'));
+                if ($chunk !== '' && gzwrite($out, $chunk) !== strlen($chunk)) {
+                    throw new RuntimeException(self::msg('write_failed'));
+                }
             }
         } finally {
-            $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+            fclose($in);
+            $closed = gzclose($out);
         }
-        return ['statementsExecuted' => $executed];
+        if (!$closed) throw new RuntimeException(self::msg('write_failed'));
     }
 
-    private static function canShellExec(): bool
+    // ─── Lectura y comprobación ───────────────────────────────────────
+
+    private static function decompress(string $src, string $dst): void
     {
-        if (!function_exists('exec')) return false;
-        $disabled = explode(',', (string) ini_get('disable_functions'));
-        $disabled = array_map('trim', $disabled);
-        return !in_array('exec', $disabled, true);
+        $in = self::isGzip($src) ? gzopen($src, 'rb') : fopen($src, 'rb');
+        $umask = umask(0077);
+        $out = fopen($dst, 'wb');
+        umask($umask);
+        if (!$in || !$out) throw new RuntimeException(self::msg('unreadable'));
+        try {
+            while (!feof($in)) {
+                $chunk = fread($in, 262144);
+                if ($chunk === false) throw new RuntimeException(self::msg('unreadable'));
+                if ($chunk !== '' && fwrite($out, $chunk) !== strlen($chunk)) {
+                    throw new RuntimeException(self::msg('write_failed'));
+                }
+            }
+            if (!fflush($out)) throw new RuntimeException(self::msg('write_failed'));
+        } finally {
+            fclose($in);
+            fclose($out);
+        }
+    }
+
+    private static function contentHash(string $gz): string
+    {
+        $in = gzopen($gz, 'rb');
+        if (!$in) throw new RuntimeException(self::msg('unreadable'));
+        $ctx = hash_init('sha256');
+        while (!feof($in)) {
+            $chunk = fread($in, 262144);
+            if ($chunk === false) break;
+            hash_update($ctx, $chunk);
+        }
+        fclose($in);
+        return hash_final($ctx);
+    }
+
+    /** Un .gz cortado o alterado se lee "sin error": se compara su CRC y tamaño. */
+    private static function assertGzipIntact(string $path): void
+    {
+        if (!function_exists('gzopen')) throw new RuntimeException(self::msg('no_zlib'));
+        $fh = fopen($path, 'rb');
+        if (!$fh || fseek($fh, -8, SEEK_END) !== 0) throw new RuntimeException(self::msg('corrupt'));
+        $tail = fread($fh, 8);
+        fclose($fh);
+        $expected = unpack('Vcrc/Vsize', (string) $tail);
+
+        $in = gzopen($path, 'rb');
+        $ctx = hash_init('crc32b');
+        $size = 0;
+        while ($in && !feof($in)) {
+            $chunk = @fread($in, 262144);
+            if ($chunk === false || $chunk === '') break;
+            hash_update($ctx, $chunk);
+            $size += strlen($chunk);
+        }
+        if ($in) fclose($in);
+        $crc = hexdec(hash_final($ctx));
+        if (!$expected || $crc !== $expected['crc'] || ($size & 0xFFFFFFFF) !== $expected['size']) {
+            throw new RuntimeException(self::msg('corrupt'));
+        }
+    }
+
+    private static function isGzip(string $path): bool
+    {
+        $fh = fopen($path, 'rb');
+        $magic = $fh ? fread($fh, 2) : '';
+        if ($fh) fclose($fh);
+        return $magic === "\x1f\x8b";
+    }
+
+    /**
+     * Mira el contenido, no el nombre: un archivo renombrado sigue sirviendo.
+     *
+     * @return array{type:string,driver:string}
+     */
+    private static function detectFormat(string $path): array
+    {
+        $in = self::isGzip($path) ? gzopen($path, 'rb') : fopen($path, 'rb');
+        $head = $in ? (string) fread($in, 4096) : '';
+        if ($in) fclose($in);
+
+        if (str_starts_with($head, "SQLite format 3\0")) return ['type' => 'sqlite-file', 'driver' => 'sqlite'];
+        if (preg_match('/^-- driver: (sqlite|mysql)\s*$/m', $head, $m)) return ['type' => 'sql', 'driver' => $m[1]];
+        if (preg_match('/^-- (?:MySQL|MariaDB) dump /m', $head)) return ['type' => 'sql', 'driver' => 'mysql'];
+        throw new RuntimeException(self::msg('unknown_format'));
+    }
+
+    // ─── Archivos ─────────────────────────────────────────────────────
+
+    /** @return string[] rutas de las copias, de la más nueva a la más vieja */
+    private static function files(): array
+    {
+        $dir = self::dir();
+        $out = [];
+        foreach (@scandir($dir) ?: [] as $name) {
+            if (preg_match(self::NAME_PATTERN, $name) && is_file("$dir/$name")) $out[] = "$dir/$name";
+        }
+        usort($out, fn($a, $b) => (filemtime($b) <=> filemtime($a)) ?: strcmp(basename($b), basename($a)));
+        return $out;
+    }
+
+    private static function kind(string $name): string
+    {
+        if (str_starts_with($name, 'pre-update-')) return 'pre-update';
+        if (str_starts_with($name, 'pre-restore-')) return 'pre-restore';
+        return 'manual';
+    }
+
+    private static function tempPath(string $ext): string
+    {
+        return self::dir() . '/.tmp-' . bin2hex(random_bytes(6)) . ".$ext";
+    }
+
+    private static function removeSqliteFiles(string $path): void
+    {
+        foreach (['', '-wal', '-shm', '-journal'] as $suffix) {
+            if (is_file($path . $suffix)) @unlink($path . $suffix);
+        }
+    }
+
+    /** Restos de un proceso que murió a medias (p. ej. límite de tiempo de PHP). */
+    private static function cleanStaleTemps(): void
+    {
+        foreach (@scandir(self::dir()) ?: [] as $name) {
+            if (!str_starts_with($name, '.tmp-')) continue;
+            $path = self::dir() . '/' . $name;
+            if (time() - (int) @filemtime($path) > self::STALE_TEMP_SECONDS) @unlink($path);
+        }
+    }
+
+    private static function assertFreeSpace(int $needed): void
+    {
+        $free = function_exists('disk_free_space') ? @disk_free_space(self::dir()) : false;
+        // Copia sin comprimir + comprimida + margen.
+        if ($free !== false && $free < $needed * 1.6 + 5 * 1048576) {
+            throw new RuntimeException(self::msg('no_space'));
+        }
+    }
+
+    /** Evita que dos copias o restauraciones corran a la vez. */
+    private static function exclusive(callable $fn): mixed
+    {
+        $dir = self::dir();
+        if (!is_writable($dir)) throw new RuntimeException(self::msg('dir_not_writable'));
+        $lock = @fopen("$dir/.lock", 'c');
+        if (!$lock) throw new RuntimeException(self::msg('dir_not_writable'));
+        if (!flock($lock, LOCK_EX | LOCK_NB)) {
+            fclose($lock);
+            throw new RuntimeException(self::msg('busy'));
+        }
+        // Cerrar la pestaña no debe dejar el trabajo a medias.
+        $abort = ignore_user_abort(true);
+        try {
+            return $fn();
+        } finally {
+            ignore_user_abort((bool) $abort);
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    public static function msg(string $key, array $params = []): string
+    {
+        return Translator::t("admin_api.backup.$key", $params);
     }
 }

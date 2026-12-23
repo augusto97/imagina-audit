@@ -128,7 +128,7 @@ cat > "$DEPLOY_DIR/.htaccess" << 'EOF'
 </IfModule>
 
 # Bloquear acceso directo a archivos sensibles
-<FilesMatch "\.(env|db|sqlite|log|sql)$">
+<FilesMatch "\.(env|db|sqlite|log|sql)(\.gz)?$">
     Require all denied
 </FilesMatch>
 

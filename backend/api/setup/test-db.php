@@ -81,7 +81,7 @@ try {
         if ($name === '' || $user === '') {
             Response::error('DB name and user are required for MySQL.', 400);
         }
-        $dsn = "mysql:host=$host;port=$port;dbname=$name;charset=$charset";
+        $dsn = Database::mysqlDsn(compact('host', 'port', 'name', 'charset'));
         $pdo = new PDO($dsn, $user, $pass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -96,6 +96,8 @@ try {
             'database' => $name,
         ]);
     }
+} catch (InvalidArgumentException $e) {
+    Response::error($e->getMessage(), 400);
 } catch (PDOException $e) {
     // Mensaje user-friendly que no filtra credenciales.
     $msg = $e->getMessage();

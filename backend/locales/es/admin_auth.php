@@ -9,7 +9,7 @@ return [
     // ——— /api/admin/login-2fa.php ——————————————————————————————
     'login2fa.no_pending'      => 'No hay login pendiente de 2FA. Ingresa tu contraseña primero.',
     'login2fa.session_expired' => 'La sesión 2FA expiró. Vuelve a ingresar tu contraseña.',
-    'login2fa.too_many'        => 'Demasiados códigos incorrectos. Vuelve a ingresar tu contraseña.',
+    'login2fa.blocked'         => 'Demasiados códigos incorrectos. Espera {{minutes}} minutos o entra con un código de recuperación.',
     'login2fa.code_required'   => 'Código requerido',
     'login2fa.invalid_code'    => 'Código inválido. Revisa la hora de tu dispositivo o usa un recovery code.',
 

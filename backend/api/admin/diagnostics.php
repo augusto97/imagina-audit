@@ -221,52 +221,20 @@ $run('Fetcher → HTTP externo (example.com)', function () {
 
 // ─── 9. Self-kick HTTP (lo que falló en v2.3.x) ─────────────────────
 $run('Self-kick HTTP a /cron/drain-queue.php', function () {
-    $token = QueueManager::ensureCronToken();
-    if ($token === '') {
-        return ['status' => 'fail', 'detail' => 'ensureCronToken devolvió vacío'];
-    }
-    // Resolver URL base igual que kickDrain
-    $base = '';
-    try {
-        $base = (string) Database::getInstance()->scalar("SELECT value FROM settings WHERE `key` = 'app_url'");
-        $base = trim($base);
-        if ($base !== '' && !preg_match('#^https?://#i', $base)) $base = '';
-    } catch (Throwable $e) {}
-    $usedSource = 'app_url setting';
-    if ($base === '') {
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? 'localhost';
-        $base = rtrim("$scheme://$host", '/');
-        $usedSource = isset($_SERVER['HTTP_HOST']) ? 'HTTP_HOST' : 'SERVER_NAME';
-    }
-    $url = "$base/cron/drain-queue.php?token=" . urlencode($token) . '&dryrun=1';
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 5,
-        CURLOPT_CONNECTTIMEOUT => 3,
-        CURLOPT_SSL_VERIFYPEER => false,
-        CURLOPT_SSL_VERIFYHOST => 0,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS => 2,
-    ]);
-    $body = curl_exec($ch);
-    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $err = curl_error($ch);
-    curl_close($ch);
+    $r = SelfCall::get('/cron/drain-queue.php', 'drain', ['dryrun' => 1], 5000, 3000);
+    $code = $r['code'];
     $detail = [
-        'urlTried' => preg_replace('/token=[^&]+/', 'token=***', $url),
-        'baseSource' => $usedSource,
+        'urlTried' => $r['url'], // sin el pase temporal
+        'baseSource' => $r['source'],
         'statusCode' => $code,
-        'curlError' => $err ?: null,
-        'bodySnippet' => substr((string) $body, 0, 200),
+        'curlError' => $r['error'] ?: null,
+        'bodySnippet' => substr($r['body'], 0, 200),
     ];
-    $status = ($code === 200 || $code === 403) ? 'ok' : 'fail';
-    // 403 = el server respondió, solo que el token no validó.
-    // En este check el token sí debería validar (ensureCronToken da el bueno).
+    $status = $code === 200 ? 'ok' : ($code === 403 || ($code >= 300 && $code < 400) ? 'warn' : 'fail');
     if ($code === 403) {
-        $detail['note'] = 'Server respondió 403 — el HOST se alcanza, pero el token no validó. Verifica CRON_SECRET_TOKEN.';
-        $status = 'warn';
+        $detail['note'] = 'El servidor responde, pero rechaza la llamada interna: algún firewall o regla bloquea /cron/.';
+    } elseif ($code >= 300 && $code < 400) {
+        $detail['note'] = 'El servidor redirige a otra dirección. Escribe la URL definitiva (con https y con o sin www) en Configuración → URL de la aplicación.';
     }
     if ($code === 0) {
         $detail['note'] = 'No se pudo alcanzar el host. Algunos hosts compartidos bloquean self-calls — configura el cron del sistema en /admin/queue.';
@@ -358,7 +326,7 @@ $run('Actualizador (GitHub Releases)', function () {
 
 // ─── Carpetas internas expuestas a internet ─────────────────────────
 $run('Carpetas internas protegidas (descarga real por HTTP)', function () {
-    $r = ExposureCheck::run(dirname(__DIR__, 2), QueueManager::appBaseUrl(), null, true);
+    $r = ExposureCheck::run(dirname(__DIR__, 2), QueueManager::appBaseUrl(), null, true, ExposureCheck::dataTargets(dirname(__DIR__, 2)));
     $bad = $r['exposed'] || $r['envExposed'];
     return [
         'status' => !$r['reachable'] ? 'skip' : ($bad ? 'fail' : 'ok'),

@@ -11,6 +11,10 @@
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
         </testsuite>
+        <!-- Se omite si no hay TEST_DB_NAME (ver tests/Support/MysqlTestDb.php) -->
+        <testsuite name="MySQL">
+            <directory>tests/Mysql</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
