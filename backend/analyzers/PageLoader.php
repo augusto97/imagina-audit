@@ -50,7 +50,22 @@ class PageLoader {
             throw new RuntimeException(Translator::t('scan.error.not_html', ['type' => $type !== '' ? $type : '?']));
         }
 
+        $page['body'] = self::toUtf8($page['body'], $page['headers']['content-type'] ?? '');
         return $page;
+    }
+
+    /**
+     * Pasa la página a UTF-8. Con otra codificación los acentos salían rotos en
+     * el informe y el resultado no se podía guardar como JSON.
+     */
+    private static function toUtf8(string $html, string $contentType): string {
+        if (mb_check_encoding($html, 'UTF-8')) return $html;
+        $declared = preg_match('/charset\s*=\s*["\']?([\w\-]+)/i', $contentType . ' ' . substr($html, 0, 4096), $m) ? $m[1] : '';
+        $known = array_map('strtolower', mb_list_encodings());
+        // ISO-8859-1 en la web es en la práctica Windows-1252.
+        $from = strcasecmp($declared, 'utf-8') === 0 ? 'UTF-8'
+            : (in_array(strtolower($declared), $known, true) && strcasecmp($declared, 'iso-8859-1') !== 0 ? $declared : 'Windows-1252');
+        return mb_convert_encoding($html, 'UTF-8', $from);
     }
 
     /** Descarga con dos segundas oportunidades: certificado inválido y error pasajero. */

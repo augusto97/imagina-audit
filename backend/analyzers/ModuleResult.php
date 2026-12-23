@@ -12,14 +12,13 @@ class ModuleResult {
         $defaults = require dirname(__DIR__) . '/config/defaults.php';
         $metrics = array_values(array_filter($metrics));
 
-        // Sin ninguna métrica puntuable el módulo no tiene nota: un 0 diría
-        // que todo está mal cuando en realidad no se pudo comprobar nada.
-        $scored = array_filter($metrics, fn($m) => $m['score'] !== null);
-        $score = $scored ? Scoring::calculateModuleScore($metrics, [], $id) : null;
+        // Sin nada que puntuar el módulo no tiene nota: un 0 diría que todo está
+        // mal cuando en realidad no se pudo comprobar nada.
+        $score = Scoring::calculateModuleScore($metrics, [], $id);
 
         if ($summary === '') {
             $summary = $score === null
-                ? Translator::t('scan.module.no_score')
+                ? Translator::t(!empty($defaults['scoring_base_metrics'][$id]) ? 'scoring.module.not_measured' : 'scoring.module.no_score')
                 : Translator::t("$id.summary", ['score' => $score]);
         }
         $sales = (string) ($defaults["sales_$id"] ?? '');
@@ -29,7 +28,7 @@ class ModuleResult {
             'name' => Translator::t("modules.$id.name"),
             'icon' => $icon,
             'score' => $score,
-            'level' => $score === null ? 'info' : Scoring::getLevel($score),
+            'level' => $score === null ? 'unknown' : Scoring::getLevel($score),
             'weight' => $defaults["weight_$id"] ?? 0.05,
             'metrics' => $metrics,
             'summary' => $summary,

@@ -16,8 +16,6 @@ return [
     'error.server'      => 'El sitio respondió con el código {{code}} (error del servidor). No se generó informe porque el sitio no está mostrando su página en este momento.',
     'error.status'      => 'El sitio respondió con el código {{code}} en vez de mostrar su página. No se generó informe.',
 
-    'module.no_score'   => 'En este módulo no hubo datos suficientes para calcular una nota.',
-
     // Textos comunes a varias métricas
     'unverifiable'      => 'No verificable',
     'soft404'           => 'El servidor responde "encontrado" a cualquier dirección, así que no se puede comprobar desde fuera.',

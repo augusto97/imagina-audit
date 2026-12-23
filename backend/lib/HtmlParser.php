@@ -30,6 +30,7 @@ class HtmlParser {
     public function getMeta(string $name): ?string {
         if ($this->dom === null) return null;
 
+        $empty = null;
         $metas = $this->dom->getElementsByTagName('meta');
         for ($i = 0; $i < $metas->length; $i++) {
             $meta = $metas->item($i);
@@ -44,10 +45,27 @@ class HtmlParser {
                 strtolower($metaProperty) === strtolower($name) ||
                 strtolower($metaHttpEquiv) === strtolower($name)
             ) {
-                return $meta->getAttribute('content');
+                // Si hay varias, vale la primera con contenido: un tema que deja
+                // la etiqueta vacía no anula la que escribe el plugin de SEO.
+                if (trim($meta->getAttribute('content')) !== '') return $meta->getAttribute('content');
+                $empty = '';
             }
         }
-        return null;
+        return $empty;
+    }
+
+    /** Todas las meta con ese name, property o http-equiv. */
+    public function getMetaAll(string $name): array {
+        $values = [];
+        foreach ($this->dom?->getElementsByTagName('meta') ?? [] as $meta) {
+            foreach (['name', 'property', 'http-equiv'] as $attribute) {
+                if (strcasecmp($meta->getAttribute($attribute), $name) === 0) {
+                    $values[] = $meta->getAttribute('content');
+                    break;
+                }
+            }
+        }
+        return $values;
     }
 
     /**
@@ -56,10 +74,12 @@ class HtmlParser {
     public function getTitle(): ?string {
         if ($this->dom === null) return null;
 
-        $titles = $this->dom->getElementsByTagName('title');
-        if ($titles->length > 0) {
-            $item = $titles->item(0);
-            return $item ? trim($item->textContent) : null;
+        foreach ($this->dom->getElementsByTagName('title') as $title) {
+            // Los iconos SVG también llevan <title>: no es el de la página.
+            for ($node = $title->parentNode; $node !== null; $node = $node->parentNode) {
+                if (strtolower($node->nodeName) === 'svg') continue 2;
+            }
+            return trim($title->textContent);
         }
         return null;
     }
@@ -70,18 +90,18 @@ class HtmlParser {
     public function getHeadings(): array {
         if ($this->dom === null) return [];
 
+        // En el orden del documento: agruparlos por nivel hacía imposible saber
+        // si la jerarquía salta de un h2 a un h4.
         $headings = [];
-        for ($level = 1; $level <= 6; $level++) {
-            $tags = $this->dom->getElementsByTagName("h$level");
-            for ($i = 0; $i < $tags->length; $i++) {
-                $item = $tags->item($i);
-                if ($item === null) continue;
-                $headings[] = [
-                    'level' => $level,
-                    'tag' => "h$level",
-                    'text' => trim($item->textContent),
-                ];
+        $nodes = (new DOMXPath($this->dom))->query('//h1|//h2|//h3|//h4|//h5|//h6');
+        foreach ($nodes ?: [] as $item) {
+            $tag = strtolower($item->nodeName);
+            $text = trim(preg_replace('/\s+/u', ' ', $item->textContent) ?? $item->textContent);
+            if ($text === '') {
+                // Un logo con alt dentro del h1 es un encabezado con texto.
+                foreach ($item->getElementsByTagName('img') as $img) $text = trim("$text " . $img->getAttribute('alt'));
             }
+            $headings[] = ['level' => (int) $tag[1], 'tag' => $tag, 'text' => $text];
         }
 
         return $headings;
@@ -94,14 +114,25 @@ class HtmlParser {
         if ($this->dom === null) return [];
 
         $images = [];
-        $tags = $this->dom->getElementsByTagName('img');
-        for ($i = 0; $i < $tags->length; $i++) {
-            $img = $tags->item($i);
-            if ($img === null) continue;
+        foreach ($this->dom->getElementsByTagName('img') as $img) {
+            $inNoscript = false;
+            for ($node = $img->parentNode; $node !== null; $node = $node->parentNode) {
+                if (strtolower($node->nodeName) === 'noscript') { $inNoscript = true; break; }
+            }
             $images[] = [
                 'src' => $img->getAttribute('src'),
                 'alt' => $img->getAttribute('alt'),
                 'loading' => $img->getAttribute('loading'),
+                'srcset' => $img->getAttribute('srcset') ?: $img->getAttribute('data-srcset'),
+                'dataSrc' => $img->getAttribute('data-src') ?: $img->getAttribute('data-lazy-src'),
+                'width' => $img->getAttribute('width'),
+                'height' => $img->getAttribute('height'),
+                // alt="" es correcto en imágenes decorativas; lo que falla es que no exista.
+                'hasAlt' => $img->hasAttribute('alt')
+                    || $img->getAttribute('aria-hidden') === 'true'
+                    || in_array($img->getAttribute('role'), ['presentation', 'none'], true)
+                    || $img->getAttribute('aria-label') !== '',
+                'inNoscript' => $inNoscript,
             ];
         }
 
@@ -166,7 +197,7 @@ class HtmlParser {
             $link = $tags->item($i);
             if ($link === null) continue;
             $rel = strtolower($link->getAttribute('rel'));
-            if ($rel === 'stylesheet') {
+            if (in_array('stylesheet', preg_split('/\s+/', $rel), true) && $link->getAttribute('href') !== '') {
                 $styles[] = [
                     'href' => $link->getAttribute('href'),
                 ];
@@ -186,7 +217,9 @@ class HtmlParser {
         for ($i = 0; $i < $tags->length; $i++) {
             $link = $tags->item($i);
             if ($link === null) continue;
-            if (strtolower($link->getAttribute('rel')) === strtolower($rel)) {
+            // rel admite varios valores: rel="shortcut icon", rel="preload stylesheet".
+            $value = strtolower(trim($link->getAttribute('rel')));
+            if ($value === strtolower($rel) || in_array(strtolower($rel), preg_split('/\s+/', $value), true)) {
                 return $link->getAttribute('href');
             }
         }
@@ -248,8 +281,8 @@ class HtmlParser {
         for ($i = 0; $i < $scripts->length; $i++) {
             $script = $scripts->item($i);
             if ($script === null) continue;
-            if (strtolower($script->getAttribute('type')) === 'application/ld+json') {
-                $data = json_decode(trim($script->textContent), true);
+            if (strtolower(trim($script->getAttribute('type'))) === 'application/ld+json') {
+                $data = json_decode(trim(preg_replace('/^\s*(?:<!--|\/\*<!\[CDATA\[\*\/)|(?:-->|\/\*\]\]>\*\/)\s*$/', '', $script->textContent) ?? ''), true);
                 if ($data !== null) {
                     $results[] = $data;
                 }
@@ -326,8 +359,12 @@ class HtmlParser {
      * Cuenta palabras de texto visible
      */
     public function getWordCount(): int {
-        $text = $this->getTextContent();
-        return str_word_count($text);
+        return self::countWords($this->getTextContent());
+    }
+
+    /** Palabras de un texto en cualquier idioma (str_word_count parte "información" en dos). */
+    public static function countWords(string $text): int {
+        return (int) preg_match_all("/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/u", $text);
     }
 
     /**

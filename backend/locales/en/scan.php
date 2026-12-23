@@ -16,8 +16,6 @@ return [
     'error.server'      => 'The site returned code {{code}} (server error). No report was created because the site is not showing its page right now.',
     'error.status'      => 'The site returned code {{code}} instead of showing its page. No report was created.',
 
-    'module.no_score'   => 'There was not enough data in this module to calculate a score.',
-
     // Texts shared by several metrics
     'unverifiable'      => 'Not verifiable',
     'soft404'           => 'The server answers "found" to any address, so this cannot be checked from outside.',
