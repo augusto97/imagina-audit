@@ -46,6 +46,7 @@ abstract class ScanTestCase extends TestCase
      */
     protected function serve(string $url, string|array|callable $response, int $status = 200, array $headers = []): void
     {
+        Fetcher::forgetUrl($url); // si cambia a mitad de la prueba, vale la nueva
         $this->responses[$url] = is_string($response)
             ? ['statusCode' => $status, 'body' => $response, 'headers' => $headers]
             : $response;
