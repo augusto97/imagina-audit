@@ -38,11 +38,12 @@ final class AuditDiff {
     }
 
     /**
-     * Solo cuentan las comprobaciones presentes en los dos análisis: una
-     * versión nueva de la app trae comprobaciones nuevas, y eso no significa
-     * que el sitio haya empeorado.
+     * Solo cuentan las comprobaciones medidas en los dos análisis: si antes no
+     * existía o no se pudo medir (PageSpeed no respondió), que ahora salga mal
+     * no significa que el sitio haya empeorado. `comparable` dice lo mismo de
+     * la nota: es falso si cambió la versión de la app o las áreas con nota.
      *
-     * @return array{scoreBefore:int, scoreAfter:int, resolved:array, improved:array, appeared:array, worsened:array, pending:array, modules:array, sameVersion:bool}
+     * @return array{scoreBefore:int, scoreAfter:int, resolved:array, improved:array, appeared:array, worsened:array, pending:array, modules:array, comparable:bool}
      */
     public static function between(array $before, array $after): array {
         $out = ['resolved' => [], 'improved' => [], 'appeared' => [], 'worsened' => [], 'pending' => []];
@@ -50,14 +51,14 @@ final class AuditDiff {
             $prev = $before['metrics'][$id] ?? null;
             $nowBad = $now['scored'] ? (self::BAD[$now['level']] ?? 0) : 0;
             $item = ['id' => $id, 'module' => $now['module'], 'name' => $now['name'], 'level' => $now['level'], 'value' => $now['value']];
-            if ($prev === null) {
+            if ($prev === null || !$prev['scored']) {
                 if ($nowBad) $out['pending'][] = $item;
                 continue;
             }
-            $prevBad = $prev['scored'] ? (self::BAD[$prev['level']] ?? 0) : 0;
+            $prevBad = self::BAD[$prev['level']] ?? 0;
             $item['before'] = ['level' => $prev['level'], 'value' => $prev['value']];
             if ($prevBad && !$nowBad && in_array($now['level'], self::OK, true)) $out['resolved'][] = $item;
-            elseif (!$prevBad && $nowBad && in_array($prev['level'], self::OK, true)) $out['appeared'][] = $item;
+            elseif (!$prevBad && $nowBad) $out['appeared'][] = $item;
             elseif ($nowBad > $prevBad) $out['worsened'][] = $item;
             elseif ($nowBad && $nowBad < $prevBad) $out['improved'][] = $item;
             elseif ($nowBad) $out['pending'][] = $item;
@@ -65,6 +66,7 @@ final class AuditDiff {
         foreach ($out as &$list) usort($list, fn($a, $b) => (self::BAD[$b['level']] ?? 0) <=> (self::BAD[$a['level']] ?? 0));
         unset($list);
 
+        $scored = fn(array $s) => array_keys(array_filter($s['modules'], fn($m) => $m['score'] !== null));
         $modules = [];
         foreach ($after['modules'] as $id => $m) {
             $modules[] = ['id' => $id, 'name' => $m['name'], 'before' => $before['modules'][$id]['score'] ?? null, 'after' => $m['score'], 'level' => $m['level']];
@@ -75,7 +77,7 @@ final class AuditDiff {
             'issuesBefore' => $before['issues'], 'issuesAfter' => $after['issues'],
         ] + $out + [
             'modules' => $modules,
-            'sameVersion' => ($before['app'] ?? '') === ($after['app'] ?? ''),
+            'comparable' => ($before['app'] ?? '') === ($after['app'] ?? '') && $scored($before) == $scored($after),
         ];
     }
 }

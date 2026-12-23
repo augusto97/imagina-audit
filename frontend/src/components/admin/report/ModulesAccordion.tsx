@@ -7,6 +7,7 @@ import { getLevelColor } from '@/lib/utils'
 import type { ModuleResult, MetricResult } from '@/types/audit'
 import { levelBg, levelDot } from './helpers'
 import { renderTechnicalDetails } from './MetricDetailRenderer'
+import { StepGuide } from './StepGuide'
 
 /**
  * Acordeón con todos los módulos del reporte técnico.
@@ -212,6 +213,7 @@ function MetricDetail({ metric }: { metric: MetricResult }) {
               <p className="text-sm text-[var(--text-primary)]">{metric.recommendation}</p>
             </div>
           )}
+          <StepGuide metricId={metric.id} />
         </div>
         <span className="shrink-0 rounded-lg bg-white/60 px-2 py-1 text-xs font-bold">{metric.score}/100</span>
       </div>

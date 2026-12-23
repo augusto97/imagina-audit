@@ -90,7 +90,8 @@
     "waterfall": "Solo waterfall",
     "monitoring": "Vigilancia",
     "site_audit": "Sitio completo",
-    "notices": "Avisos y correo"
+    "notices": "Avisos y correo",
+    "guides": "Guías de solución"
   },
   "admin_backups": {
     "title": "Backups",
@@ -701,7 +702,6 @@
     "plan_high_priority_other": "Prioridad Alta — {{count}} problemas críticos",
     "plan_medium_priority_one": "Prioridad Media — {{count}} mejora",
     "plan_medium_priority_other": "Prioridad Media — {{count}} mejoras",
-    "plan_how_to_fix": "Cómo corregir",
     "plan_filter_all": "Todos",
     "plan_filter_pending": "Pendientes",
     "plan_filter_done": "Completados",
@@ -1065,7 +1065,8 @@
     "md_domain_registrar": "Registrado en:",
     "md_domain_created": "Creado:",
     "md_domain_expires": "Vence:",
-    "md_vuln_exploited": "Se está usando en ataques reales"
+    "md_vuln_exploited": "Se está usando en ataques reales",
+    "guide_open": "Guía paso a paso"
   },
   "settings": {
     "save": "Guardar",
@@ -1769,7 +1770,25 @@
     "impact_enabled": "Mostrar la estimación en el informe",
     "impact_visits": "Visitas al mes",
     "impact_rate": "Tasa de conversión (%)",
-    "impact_ticket": "Valor medio de cada venta"
+    "impact_ticket": "Valor medio de cada venta",
+    "guides_title": "Guías de solución",
+    "guides_subtitle": "Explican, paso a paso, cómo arreglar cada problema. Se ven en el informe técnico, no en el informe del cliente. Puedes adaptarlas a tu forma de trabajar.",
+    "guides_search": "Buscar guía",
+    "guides_language": "Idioma de las guías",
+    "guides_none": "Ninguna guía coincide con la búsqueda.",
+    "guides_custom": "Editada",
+    "guides_hidden": "Oculta",
+    "guides_back": "Todas las guías",
+    "guides_also": "También sirve para: {{list}}",
+    "guides_edit": "Editar",
+    "guides_text": "Texto de la guía",
+    "guides_help": "Empieza los pasos con 1., 2., 3. Usa **negrita**, `código` y, para bloques de código, una línea con ``` antes y otra después. Si la dejas vacía, no se muestra en el informe.",
+    "guides_empty": "Vacía: no se muestra en el informe.",
+    "guides_restore": "Volver a la original",
+    "guides_restore_confirm": "Se perderán tus cambios en esta guía. ¿Volver a la original?",
+    "guides_restored": "Guía original restaurada",
+    "guides_discard": "Hay cambios sin guardar. ¿Salir de todos modos?",
+    "guides_load_error": "No se pudieron cargar las guías."
   },
   "public": {
     "header_compare": "Comparar",

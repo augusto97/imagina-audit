@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   LayoutDashboard, Users, Settings, MessageSquare,
-  CreditCard, SlidersHorizontal, ShieldAlert, Shield, ShieldCheck, Server, Archive, Activity, Palette, Home, Package, Languages, UserCog, Gauge, Folder, Globe2, Database, Stethoscope, Code2, FlaskConical, ChartGantt, Download, HardDriveDownload, ChevronDown, Eye, Files, Bell,
+  CreditCard, SlidersHorizontal, ShieldAlert, Shield, ShieldCheck, Server, Archive, Activity, Palette, Home, Package, Languages, UserCog, Gauge, Folder, Globe2, Database, Stethoscope, Code2, FlaskConical, ChartGantt, Download, HardDriveDownload, ChevronDown, Eye, Files, Bell, BookOpen,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -31,6 +31,7 @@ const NAV_SECTIONS = [
       { to: '/admin/scoring',   icon: SlidersHorizontal,  labelKey: 'nav.scoring' },
       { to: '/admin/plans',     icon: CreditCard,         labelKey: 'nav.plans' },
       { to: '/admin/messages',  icon: MessageSquare,      labelKey: 'nav.messages' },
+      { to: '/admin/guides',    icon: BookOpen,           labelKey: 'nav.guides' },
       { to: '/admin/vulnerabilities', icon: ShieldAlert, labelKey: 'nav.vulnerabilities' },
       { to: '/admin/plugin-vault',    icon: Package,     labelKey: 'nav.plugin_vault' },
     ],

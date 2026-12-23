@@ -77,22 +77,22 @@ final class LeadNotifier {
             'domain' => $report['domain'],
             'url' => $report['url'],
             'score' => $report['score'],
-            'top' => self::bullets($report['top']),
             'link' => ReportSummary::link("admin/leads/{$report['id']}") ?? '',
-        ], $lead, $report['id'], $report['level']);
+        ], $lead, $report);
     }
 
-    private static function toTeam(string $template, array $vars, array $lead, ?string $auditId = null, ?string $level = null): void {
+    private static function toTeam(string $template, array $vars, array $lead, ?array $report = null): void {
         $to = (string) ReportSummary::setting('lead_notification_email', '');
         if ($to === '') return;
-        ReportSummary::inLang(ReportSummary::adminLang(), function () use ($template, $vars, $lead, $to, $auditId, $level) {
+        ReportSummary::inLang(ReportSummary::adminLang(), function () use ($template, $vars, $lead, $to, $report) {
             $none = Translator::t('email.lead.fallback');
             $vars += [
-                'level' => $level === null ? '' : Translator::t("email.level.$level"),
+                'level' => $report ? Translator::t("email.level.{$report['level']}") : '',
+                'top' => $report ? self::bullets(ReportSummary::topNames($report)) : '',
                 'name' => $lead['leadName'] ?: $none, 'email' => $lead['leadEmail'] ?: $none,
                 'whatsapp' => $lead['leadWhatsapp'] ?: $none, 'company' => $lead['leadCompany'] ?: $none,
             ];
-            Outbox::email($to, Translator::t("email.$template.subject", $vars), self::tidy(Translator::t("email.$template.body", $vars)), $auditId);
+            Outbox::email($to, Translator::t("email.$template.subject", $vars), self::tidy(Translator::t("email.$template.body", $vars)), $report['id'] ?? null);
         });
     }
 
@@ -113,7 +113,7 @@ final class LeadNotifier {
                 'domain' => $report['domain'],
                 'score' => $report['score'],
                 'level' => Translator::t("email.level.{$report['level']}"),
-                'top' => $report['top'] ? Translator::t('email.prospect.top', ['list' => self::bullets(array_slice($report['top'], 0, 3))]) : '',
+                'top' => $report['top'] ? Translator::t('email.prospect.top', ['list' => self::bullets(ReportSummary::topNames($report, 3))]) : '',
                 'link' => $link,
                 'note' => trim((string) ReportSummary::setting('prospect_email_note', '')),
                 'whatsapp' => $whatsapp === '' ? '' : Translator::t('email.prospect.whatsapp', ['link' => "https://wa.me/$whatsapp"]),
@@ -158,7 +158,7 @@ final class LeadNotifier {
                 'level' => $report['level'] ?? null,
                 'criticalIssues' => $report['issues']['critical'] ?? null,
                 'warningIssues' => $report['issues']['warning'] ?? null,
-                'topIssues' => $report['top'] ?? null,
+                'topIssues' => isset($report['top']) ? ReportSummary::inLang(ReportSummary::adminLang(), fn() => ReportSummary::topNames($report)) : null,
                 'isWordPress' => $report['isWordPress'] ?? null,
                 'language' => $report['lang'] ?? null,
                 'reportUrl' => isset($report['id']) ? ReportSummary::link("results/{$report['id']}") : null,
@@ -171,7 +171,7 @@ final class LeadNotifier {
     /** Envío de prueba con datos de ejemplo claramente marcados. */
     public static function testWebhook(string $url): array {
         $id = Outbox::webhook($url, 'test', self::payload(
-            ['id' => null, 'url' => 'https://example.com', 'domain' => 'example.com', 'score' => 64, 'level' => 'warning', 'top' => ['Test'], 'lang' => Translator::getLang()],
+            ['id' => null, 'url' => 'https://example.com', 'domain' => 'example.com', 'score' => 64, 'level' => 'warning', 'top' => [['module' => 'security', 'metric' => 'https_redirect', 'name' => 'Test']], 'lang' => Translator::getLang()],
             ['leadName' => 'Test', 'leadEmail' => 'test@example.com', 'leadWhatsapp' => '', 'leadCompany' => '']
         ) + ['test' => true]);
         $res = Outbox::sendNow($id);

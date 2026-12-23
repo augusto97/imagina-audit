@@ -38,18 +38,18 @@ function _testDbAlreadyInstalled(string $installFlag): bool {
 }
 
 if (_testDbAlreadyInstalled($installFlag)) {
-    Response::error('Setup already completed', 403);
+    Response::error(Translator::t('setup.done'), 403);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    Response::error('Method not allowed', 405);
+    Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
 $body = Response::getJsonBody();
 $driver = strtolower((string) ($body['driver'] ?? ''));
 
 if (!in_array($driver, ['mysql', 'sqlite'], true)) {
-    Response::error('Invalid driver. Use mysql or sqlite.', 400);
+    Response::error(Translator::t('setup.driver'), 400);
 }
 
 try {
@@ -58,7 +58,7 @@ try {
         if ($path === '') $path = dirname(__DIR__, 3) . '/imagina_audit_data/audit.db';
         $dir = dirname($path);
         if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
-            Response::error("Cannot create SQLite directory: $dir", 400);
+            Response::error(Translator::t('setup.sqlite_dir', ['dir' => $dir]), 400);
         }
         $pdo = new PDO("sqlite:$path", null, null, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -79,7 +79,7 @@ try {
         $pass = (string) ($body['password'] ?? '');
         $charset = (string) ($body['charset'] ?? 'utf8mb4');
         if ($name === '' || $user === '') {
-            Response::error('DB name and user are required for MySQL.', 400);
+            Response::error(Translator::t('setup.mysql_required'), 400);
         }
         $dsn = Database::mysqlDsn(compact('host', 'port', 'name', 'charset'));
         $pdo = new PDO($dsn, $user, $pass, [
@@ -103,5 +103,5 @@ try {
     $msg = $e->getMessage();
     // Quitar el "SQLSTATE[HY000] [1045]" prefix
     $msg = preg_replace('/^SQLSTATE\[\w+\](?:\s*\[\d+\])?\s*/', '', $msg) ?? $msg;
-    Response::error("Connection failed: $msg", 400);
+    Response::error(Translator::t('setup.connection', ['details' => $msg]), 400);
 }

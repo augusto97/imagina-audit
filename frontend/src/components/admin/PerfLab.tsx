@@ -443,7 +443,7 @@ export default function PerfLab({ kind = 'full' }: { kind?: PerfRun['kind'] }) {
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <p className="mr-auto text-sm font-semibold text-[var(--text-primary)]">{t('perflab.history')}</p>
             <select aria-label={t('perflab.col_url')} value={filterUrl} onChange={(e) => setFilterUrl(e.target.value)}
-              className="h-8 max-w-[260px] rounded-md border border-[var(--border-default)] bg-white px-2 text-xs">
+              className="h-8 max-w-[260px] rounded-md border border-[var(--border-input)] bg-white px-2 text-xs">
               <option value="">{t('perflab.all_urls')}</option>
               {(list?.urls ?? []).map((u) => <option key={u.url} value={u.url}>{u.url} ({u.total})</option>)}
             </select>

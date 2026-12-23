@@ -186,7 +186,7 @@ export default function SettingsNotices() {
               <Field label={t('settings.general_smtp_password')} type="password" autoComplete="new-password" placeholder={t('settings.general_smtp_password_placeholder')} {...text('smtpPassword')} />
               <div className="space-y-1.5">
                 <label htmlFor="nt-enc" className="block text-sm font-medium">{t('settings.general_smtp_encryption')}</label>
-                <select id="nt-enc" value={form.smtpEncryption} onChange={(e) => setForm({ ...form, smtpEncryption: e.target.value })} className="h-9 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm">
+                <select id="nt-enc" value={form.smtpEncryption} onChange={(e) => setForm({ ...form, smtpEncryption: e.target.value })} className="h-9 w-full rounded-lg border border-[var(--border-input)] bg-white px-3 text-sm">
                   <option value="tls">{t('settings.general_smtp_encryption_tls')}</option>
                   <option value="ssl">{t('settings.general_smtp_encryption_ssl')}</option>
                   <option value="">{t('settings.general_smtp_encryption_none')}</option>

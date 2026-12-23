@@ -23,7 +23,7 @@ export interface Progress {
   worsened: ChangeItem[]
   pending: ChangeItem[]
   modules: { id: string; name: string; before: number | null; after: number | null; level: SemaphoreLevel }[]
-  sameVersion: boolean
+  comparable: boolean
 }
 
 export interface MonitorRun {

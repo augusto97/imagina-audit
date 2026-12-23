@@ -113,7 +113,7 @@ function TechnicalReport({ fetcher, basePath, backTo, readOnlyChecklist = false,
     api.put('/admin/checklist.php', { auditId: id, metricId, completed: !previousCompleted }).catch(() => {
       setChecklist(prev => ({ ...prev, [metricId]: { completed: previousCompleted, notes: prev[metricId]?.notes ?? null, completedAt: null } }))
     })
-  }, [id])
+  }, [id, readOnlyChecklist])
 
   const handleTogglePin = useCallback(async () => {
     if (!id) return
@@ -181,7 +181,7 @@ function TechnicalReport({ fetcher, basePath, backTo, readOnlyChecklist = false,
             <TechStackSummary techStack={result.techStack} scanDuration={result.scanDurationMs} />
           )}
           {result.isWordPress && id && (
-            <SnapshotAvailabilityBanner auditId={id} hasSnapshot={!!snapshotModule} />
+            <SnapshotAvailabilityBanner to={`${basePath ?? '/admin/leads'}/${id}/internal`} hasSnapshot={!!snapshotModule} />
           )}
           {totalPlanItems > 0 && (
             <Card className="cursor-pointer border-[var(--accent-primary)]/20 bg-[var(--accent-primary)]/5 transition-colors hover:bg-[var(--accent-primary)]/10" onClick={() => setActiveTab('plan')}>
@@ -225,7 +225,7 @@ function TechnicalReport({ fetcher, basePath, backTo, readOnlyChecklist = false,
 /**
  * Banner que invita a ir a la pestaña de análisis interno.
  */
-function SnapshotAvailabilityBanner({ auditId, hasSnapshot }: { auditId: string; hasSnapshot: boolean }) {
+function SnapshotAvailabilityBanner({ to, hasSnapshot }: { to: string; hasSnapshot: boolean }) {
   const { t } = useTranslation()
   return (
     <Card className={hasSnapshot ? 'border-emerald-200 bg-emerald-50/50' : 'border-blue-200 bg-blue-50/50'}>
@@ -240,7 +240,7 @@ function SnapshotAvailabilityBanner({ auditId, hasSnapshot }: { auditId: string;
           </p>
         </div>
         <Link
-          to={`/admin/leads/${auditId}/internal`}
+          to={to}
           className="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-sm hover:bg-[var(--bg-secondary)]"
         >
           {hasSnapshot ? t('report.snapshot_view_analysis') : t('report.snapshot_connect')} <ArrowRight className="h-3 w-3" />

@@ -10,7 +10,7 @@ import { apiError } from '@/lib/share'
 import api from '@/lib/api'
 import type { MonitorDetailData, MonitorRow } from '@/components/monitor/types'
 
-const selectCls = 'h-9 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm'
+const selectCls = 'h-9 w-full rounded-lg border border-[var(--border-input)] bg-white px-3 text-sm'
 
 /** Alta y edición de un sitio vigilado. */
 export default function MonitorForm({ monitor, onSaved, onCancel }: {

@@ -14,7 +14,7 @@ require_once dirname(__DIR__) . '/bootstrap.php';
 Auth::requireAuth();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    Response::error('Method not allowed', 405);
+    Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
 $body = Response::getJsonBody();
@@ -40,7 +40,7 @@ if ($action === 'drain-now') {
         ]);
     } catch (Throwable $e) {
         Logger::error('Manual drain falló: ' . $e->getMessage());
-        Response::error('Drain failed: ' . $e->getMessage(), 500);
+        Response::error(Translator::t('admin_api.common.failed', ['details' => $e->getMessage()]), 500);
     }
 }
 
@@ -57,7 +57,7 @@ if ($action === 'clear-failures') {
         Response::success(['deleted' => $deleted]);
     } catch (Throwable $e) {
         Logger::error('Clear failures falló: ' . $e->getMessage());
-        Response::error('Clear failed: ' . $e->getMessage(), 500);
+        Response::error(Translator::t('admin_api.common.failed', ['details' => $e->getMessage()]), 500);
     }
 }
 
@@ -75,20 +75,20 @@ if ($action === 'reset-running') {
         Logger::info("Reset $count stuck running jobs to queued");
         Response::success(['reset' => $count]);
     } catch (Throwable $e) {
-        Response::error('Reset failed: ' . $e->getMessage(), 500);
+        Response::error(Translator::t('admin_api.common.failed', ['details' => $e->getMessage()]), 500);
     }
 }
 
 if ($action === 'delete-job') {
     $auditId = trim((string) ($body['auditId'] ?? ''));
-    if ($auditId === '') Response::error('auditId required', 400);
+    if ($auditId === '') Response::error(Translator::t('admin_api.common.audit_id_required'), 400);
     try {
         $deleted = $db->execute("DELETE FROM audit_jobs WHERE audit_id = ?", [$auditId]);
         Logger::info("Manual delete-job: $auditId ($deleted rows)");
         Response::success(['deleted' => $deleted]);
     } catch (Throwable $e) {
-        Response::error('Delete failed: ' . $e->getMessage(), 500);
+        Response::error(Translator::t('admin_api.common.failed', ['details' => $e->getMessage()]), 500);
     }
 }
 
-Response::error('Unknown action', 400);
+Response::error(Translator::t('admin_api.common.unknown_action'), 400);

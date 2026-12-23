@@ -37,4 +37,12 @@ return [
     'lead.contact_required'  => 'Déjanos un email o un WhatsApp para enviarte el informe.',
     'lead.rate_limit'        => 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
     'lead.capture_error'     => 'No se pudieron guardar tus datos. Intenta nuevamente.',
+    'url.invalid'         => 'Esa dirección no es válida. Escríbela como tusitio.com o https://tusitio.com.',
+    'url.local'           => 'No se pueden analizar direcciones locales.',
+    'url.unresolved'      => 'No encontramos ese dominio. Revisa que esté bien escrito.',
+    'url.private'         => 'No se pueden analizar direcciones IP privadas.',
+    'common.csrf'         => 'Tu sesión cambió. Recarga la página y vuelve a intentarlo.',
+    'common.unauthorized' => 'Tu sesión terminó. Vuelve a entrar.',
+    'common.too_large'    => 'Los datos enviados son demasiado grandes.',
+    'common.bad_json'     => 'La petición no se entendió. Recarga la página y vuelve a intentarlo.',
 ];

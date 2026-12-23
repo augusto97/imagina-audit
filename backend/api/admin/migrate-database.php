@@ -55,13 +55,13 @@ if ($method === 'GET') {
 }
 
 if ($method !== 'POST') {
-    Response::error('Method not allowed', 405);
+    Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
 $body = Response::getJsonBody();
 $action = $body['action'] ?? '';
 foreach (['host', 'port', 'name', 'user', 'password', 'charset'] as $field) {
-    if (isset($body[$field]) && !is_scalar($body[$field])) Response::error("Invalid value for $field", 400);
+    if (isset($body[$field]) && !is_scalar($body[$field])) Response::error(Translator::t('admin_api.dbmigrate.invalid_field', ['field' => $field]), 400);
     if (isset($body[$field])) $body[$field] = (string) $body[$field];
 }
 
@@ -78,19 +78,19 @@ if ($action === 'test') {
         Response::error($e->getMessage(), 400);
     } catch (PDOException $e) {
         $msg = preg_replace('/^SQLSTATE\[\w+\](?:\s*\[\d+\])?\s*/', '', $e->getMessage()) ?? $e->getMessage();
-        Response::error("Connection failed: $msg", 400);
+        Response::error(Translator::t('admin_api.dbmigrate.connection', ['details' => $msg]), 400);
     }
 }
 
 // ─── POST run: ejecuta la migración ──────────────────────────────────
 if ($action === 'run') {
     if ($currentDriver !== 'sqlite') {
-        Response::error('You are already on MySQL. Migration is only available from a SQLite install.', 400);
+        Response::error(Translator::t('admin_api.dbmigrate.already'), 400);
     }
 
     $sqlitePath = (string) Database::sqlitePath();
     if (!is_file($sqlitePath)) {
-        Response::error("SQLite source not found at $sqlitePath", 400);
+        Response::error(Translator::t('admin_api.dbmigrate.no_source', ['path' => $sqlitePath]), 400);
     }
 
     $targetMysql = [
@@ -102,7 +102,7 @@ if ($action === 'run') {
         'charset' => $body['charset'] ?? 'utf8mb4',
     ];
     if ($targetMysql['name'] === '' || $targetMysql['user'] === '') {
-        Response::error('MySQL name and user are required', 400);
+        Response::error(Translator::t('admin_api.dbmigrate.required'), 400);
     }
 
     set_time_limit(300); // hasta 5 min para la copia
@@ -148,14 +148,14 @@ if ($action === 'run') {
         Response::error($e->getMessage(), 400);
     } catch (Throwable $e) {
         Logger::error('SQLite → MySQL migration failed: ' . $e->getMessage());
-        Response::error('Migration failed: ' . $e->getMessage(), 500);
+        Response::error(Translator::t('admin_api.common.failed', ['details' => $e->getMessage()]), 500);
     }
 }
 
 // ─── POST switch: cambia el .env a DB_DRIVER=mysql ───────────────────
 if ($action === 'switch') {
     if ($currentDriver !== 'sqlite') {
-        Response::error('Already on MySQL — nothing to switch', 400);
+        Response::error(Translator::t('admin_api.dbmigrate.already'), 400);
     }
     $updates = [
         'DB_DRIVER' => 'mysql',
@@ -180,13 +180,13 @@ if ($action === 'switch') {
         Response::error($e->getMessage(), 400);
     } catch (PDOException $e) {
         Logger::error('Cambio a MySQL cancelado: ' . $e->getMessage());
-        Response::error('The MySQL database is not reachable or has not been migrated yet. Nothing was changed.', 400);
+        Response::error(Translator::t('admin_api.dbmigrate.not_ready'), 400);
     }
     if (!EnvWriter::update(array_map('strval', $updates))) {
-        Response::error('Failed to write .env. Check file permissions.', 500);
+        Response::error(Translator::t('admin_api.dbmigrate.env'), 500);
     }
     Logger::info('Switched DB driver to MySQL via admin endpoint');
     Response::success(['ok' => true, 'nextSteps' => 'Reload the page; the next request boots on MySQL.']);
 }
 
-Response::error('Unknown action', 400);
+Response::error(Translator::t('admin_api.common.unknown_action'), 400);

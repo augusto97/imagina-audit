@@ -176,12 +176,12 @@ class Response {
         }
 
         if (strlen($body) > $maxBytes) {
-            self::error('Payload demasiado grande', 413);
+            self::error(Translator::t('api.common.too_large'), 413);
         }
 
         $data = json_decode($body, true, $maxDepth);
         if (json_last_error() !== JSON_ERROR_NONE) {
-            self::error('JSON inválido en el body de la petición: ' . json_last_error_msg(), 400);
+            self::error(Translator::t('api.common.bad_json'), 400);
         }
 
         return is_array($data) ? $data : [];

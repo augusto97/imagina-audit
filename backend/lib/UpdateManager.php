@@ -93,6 +93,18 @@ class UpdateManager
         ];
     }
 
+    /**
+     * Texto en el idioma de la pantalla. Las migraciones corren en una petición
+     * que solo tiene las clases del paquete nuevo: si no trae Translator, queda
+     * la clave, que alcanza para el registro.
+     */
+    private static function t(string $key, array $params = []): string
+    {
+        return class_exists('Translator')
+            ? Translator::t("update.$key", $params)
+            : trim($key . ' ' . implode(' ', array_map('strval', $params)));
+    }
+
     // ─── Construcción para la app real ────────────────────────────────
 
     public static function forApp(): self
@@ -104,11 +116,11 @@ class UpdateManager
             'health' => fn(string $v) => self::httpHealth(QueueManager::appBaseUrl(), $v),
             'dbSize' => fn() => self::estimateDbSize(),
             'readyCheck' => function (string $v) {
-                if (AppVersion::current() !== $v) return 'La versión en ejecución (' . AppVersion::current() . ") no es la esperada ($v).";
+                if (AppVersion::current() !== $v) return self::t('wrong_version', ['running' => AppVersion::current(), 'expected' => $v]);
                 $m = new Migrator(Database::getInstance());
                 $m->bootstrap();
                 $pending = $m->pending();
-                return $pending ? 'Quedan ' . count($pending) . ' migraciones pendientes.' : null;
+                return $pending ? self::t('pending', ['count' => count($pending)]) : null;
             },
         ]);
     }
@@ -207,7 +219,7 @@ class UpdateManager
         file_put_contents($tmp, json_encode($state, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         if (!@rename($tmp, $this->statePath())) {
             @unlink($tmp);
-            throw new RuntimeException('No se pudo guardar el estado de la actualización.');
+            throw new RuntimeException(self::t('state'));
         }
         return $state;
     }
@@ -236,7 +248,7 @@ class UpdateManager
         $fh = fopen($this->workDir . '/update.lock', 'c');
         if (!$fh || !flock($fh, LOCK_EX | LOCK_NB)) {
             if ($fh) fclose($fh);
-            throw new UpdateBusyException('Ya hay un paso de actualización ejecutándose. Espera unos segundos.');
+            throw new UpdateBusyException(self::t('step_busy'));
         }
         try {
             return $fn();
@@ -311,7 +323,7 @@ class UpdateManager
     {
         return $this->withLock(function () use ($kind) {
             $state = $this->readState();
-            if ($this->isBusy($state)) throw new UpdateBusyException('Ya hay una actualización en curso.');
+            if ($this->isBusy($state)) throw new UpdateBusyException(self::t('busy'));
             // Restos de una actualización abandonada antes del cambio
             if (($state['status'] ?? '') === 'running') $this->cleanupStaging($state);
 
@@ -320,7 +332,7 @@ class UpdateManager
             $installed = AppVersion::current();
             if (!$rel) throw new RuntimeException($latest['error'] ?? 'No hay releases publicados.');
             if (!AppVersion::isNewer($rel['version'], $installed)) {
-                throw new RuntimeException("Ya tienes la última versión ($installed).");
+                throw new RuntimeException(self::t('latest', ['version' => $installed]));
             }
             $state = [
                 'id' => bin2hex(random_bytes(6)),
@@ -332,12 +344,13 @@ class UpdateManager
                 'release' => $rel,
                 'opsToken' => bin2hex(random_bytes(24)),
                 'startedAt' => $this->now(),
+                'lang' => class_exists('Translator') ? Translator::getLang() : null,
                 'checks' => [],
                 'notices' => array_values($rel['manifest']['notices'] ?? []),
                 'log' => [],
                 'error' => null,
             ];
-            $this->log($state, "Inicio de la actualización {$installed} → {$rel['version']}");
+            $this->log($state, self::t('started', ['from' => $installed, 'to' => $rel['version']]));
             return $this->writeState($state);
         });
     }
@@ -351,7 +364,7 @@ class UpdateManager
             if ($status === 'switched') return $this->doFinalize($state);
             // Terminal (p. ej. la versión nueva ya finalizó sola al arrancar): idempotente.
             if (in_array($status, ['completed', 'failed', 'cancelled'], true)) return $state;
-            if ($status !== 'running') throw new RuntimeException('No hay ninguna actualización en curso.');
+            if ($status !== 'running') throw new RuntimeException(self::t('none'));
 
             @set_time_limit(300);
             @ignore_user_abort(true);
@@ -367,13 +380,13 @@ class UpdateManager
                         try {
                             $applied = ($this->deps['migrate'])($this->stagingDir($state));
                         } catch (Throwable $e) {
-                            return $this->fail($state, 'Las migraciones fallaron: ' . $e->getMessage() . ' — la versión instalada sigue activa; hay una copia de la base previa en Backups.');
+                            return $this->fail($state, self::t('migrations_failed', ['details' => $e->getMessage()]));
                         }
                         return $this->afterMigrate($state, (array) $applied);
                     case 'env':       return $this->doEnv($state);
                     case 'switch':    return $this->doSwitch($state);
                 }
-                throw new RuntimeException("Paso desconocido: $step");
+                throw new RuntimeException(self::t('unknown_step', ['step' => $step]));
             } catch (UpdateBusyException $e) {
                 throw $e;
             } catch (Throwable $e) {
@@ -404,28 +417,28 @@ class UpdateManager
             $checks[] = ['name' => $name, 'ok' => $ok, 'detail' => $detail, 'blocking' => $blocking];
         };
 
-        $add('layout', $this->isDeployedLayout(), $this->isDeployedLayout() ? 'Instalación desplegada detectada' : 'Esta carpeta no parece una instalación desplegada');
+        $add('layout', $this->isDeployedLayout(), $this->isDeployedLayout() ? self::t('layout_ok') : self::t('layout_bad'));
 
         $minPhp = (string) ($manifest['minPhp'] ?? '8.0.0');
-        $add('php', version_compare(PHP_VERSION, $minPhp, '>='), 'PHP ' . PHP_VERSION . " (mínimo $minPhp)");
+        $add('php', version_compare(PHP_VERSION, $minPhp, '>='), self::t('php', ['version' => PHP_VERSION, 'min' => $minPhp]));
 
         $exts = array_unique(array_merge(['curl', 'zip', 'json'], (array) ($manifest['requiredExtensions'] ?? [])));
         $missing = array_values(array_filter($exts, fn($e) => !extension_loaded($e)));
-        $add('extensions', !$missing, $missing ? 'Faltan extensiones: ' . implode(', ', $missing) : 'Extensiones OK');
+        $add('extensions', !$missing, $missing ? self::t('extensions_missing', ['list' => implode(', ', $missing)]) : self::t('extensions_ok'));
 
         // Permisos: renombrar exige escribir en la raíz y en cada carpeta que se mueve.
         $notWritable = [];
-        if (!is_writable($this->appRoot)) $notWritable[] = '(raíz)';
+        if (!is_writable($this->appRoot)) $notWritable[] = self::t('root');
         foreach ((array) ($manifest['entries'] ?? []) as $e) {
             $p = $this->appRoot . '/' . $e;
             if (is_dir($p) && !is_writable($p)) $notWritable[] = $e;
         }
-        $add('permissions', !$notWritable, $notWritable ? 'Sin permiso de escritura: ' . implode(', ', $notWritable) : 'Permisos de escritura OK');
+        $add('permissions', !$notWritable, $notWritable ? self::t('permissions_bad', ['list' => implode(', ', $notWritable)]) : self::t('permissions_ok'));
 
         $this->ensureDir($this->tmpDir());
         $this->ensureDir($this->releasesDir());
         $probe = self::renameProbe($this->tmpDir(), $this->appRoot);
-        $add('workdir', $probe, $probe ? 'Carpeta de trabajo: ' . $this->workDir : 'No se puede mover archivos entre la carpeta de trabajo y la raíz web (¿otro disco?). Define UPDATE_WORK_DIR en .env.');
+        $add('workdir', $probe, $probe ? self::t('workdir_ok', ['dir' => $this->workDir]) : self::t('workdir_bad'));
 
         // Espacio libre: zip + extraído + copia de la base + margen.
         $zipBytes = (int) ($rel['zip']['size'] ?? 0);
@@ -434,26 +447,26 @@ class UpdateManager
         $need = $zipBytes + $unc + $db + 25 * 1024 * 1024;
         $free = ($this->deps['diskFree'])($this->workDir);
         if ($free === false || $free === null) {
-            $add('disk', true, 'Espacio libre no verificable en este servidor', false);
+            $add('disk', true, self::t('disk_unknown'), false);
         } else {
-            $add('disk', $free >= $need, 'Libre ' . self::fmtBytes((float) $free) . ', necesario ' . self::fmtBytes((float) $need));
+            $add('disk', $free >= $need, self::t('disk', ['free' => self::fmtBytes((float) $free), 'need' => self::fmtBytes((float) $need)]));
         }
 
         $files = (int) ($manifest['fileCount'] ?? 2000);
         $inodes = ($this->deps['inodesFree'])($this->workDir);
         if ($inodes === null) {
-            $add('inodes', true, 'Inodos no verificables (requiere shell_exec); la limpieza ante fallos sigue activa', false);
+            $add('inodes', true, self::t('inodes_unknown'), false);
         } else {
             $needI = (int) ($files * 1.2) + 500;
-            $add('inodes', $inodes >= $needI, "Inodos libres $inodes, necesarios $needI");
+            $add('inodes', $inodes >= $needI, self::t('inodes', ['free' => $inodes, 'need' => $needI]));
         }
 
         $state['checks'] = $checks;
         $failed = array_filter($checks, fn($c) => !$c['ok'] && $c['blocking']);
         if ($failed) {
-            return $this->fail($state, 'No se cumplen los requisitos: ' . implode(' · ', array_column($failed, 'detail')), false);
+            return $this->fail($state, self::t('requirements_bad', ['list' => implode(' · ', array_column($failed, 'detail'))]), false);
         }
-        $this->log($state, 'Requisitos OK');
+        $this->log($state, self::t('requirements_ok'));
         $state['step'] = 'download';
         return $this->writeState($state);
     }
@@ -472,17 +485,17 @@ class UpdateManager
         $src->download($rel['zip']['url'], $zip, $max);
         if ($size > 0 && filesize($zip) !== $size) {
             @unlink($zip);
-            throw new RuntimeException('El tamaño descargado no coincide con el del release.');
+            throw new RuntimeException(self::t('size'));
         }
         $shaText = (string) $src->fetchText($rel['sha256Url'], 4096);
         if (!preg_match('/\b([a-f0-9]{64})\b/i', $shaText, $m)) {
             @unlink($zip);
-            throw new RuntimeException('El archivo .sha256 del release no es válido.');
+            throw new RuntimeException(self::t('sha_file'));
         }
         $actual = hash_file('sha256', $zip);
         if (!hash_equals(strtolower($m[1]), $actual)) {
             @unlink($zip);
-            throw new RuntimeException('La verificación sha256 falló: el paquete descargado está corrupto o fue alterado.');
+            throw new RuntimeException(self::t('sha'));
         }
         $state['sha256'] = $actual;
         $this->log($state, 'Descargado y verificado (sha256 ' . substr($actual, 0, 12) . '…)');
@@ -501,36 +514,36 @@ class UpdateManager
 
         $zip = new ZipArchive();
         if ($zip->open($zipPath, ZipArchive::CHECKCONS) !== true) {
-            throw new RuntimeException('El zip está dañado y no se puede abrir.');
+            throw new RuntimeException(self::t('zip'));
         }
         try {
-            if ($zip->numFiles > self::MAX_ENTRIES) throw new RuntimeException('El zip tiene demasiadas entradas.');
+            if ($zip->numFiles > self::MAX_ENTRIES) throw new RuntimeException(self::t('zip_entries'));
             $total = 0;
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $st = $zip->statIndex($i);
                 $name = (string) ($st['name'] ?? '');
-                if (!self::isSafeZipPath($name)) throw new RuntimeException("Ruta no permitida dentro del zip: $name");
+                if (!self::isSafeZipPath($name)) throw new RuntimeException(self::t('zip_path', ['name' => $name]));
                 if ($zip->getExternalAttributesIndex($i, $opsys, $attr) && $opsys === ZipArchive::OPSYS_UNIX) {
-                    if ((($attr >> 16) & 0170000) === 0120000) throw new RuntimeException("El zip contiene un enlace simbólico: $name");
+                    if ((($attr >> 16) & 0170000) === 0120000) throw new RuntimeException(self::t('zip_link', ['name' => $name]));
                 }
                 $total += (int) ($st['size'] ?? 0);
-                if ($total > self::MAX_UNCOMPRESSED_BYTES) throw new RuntimeException('El contenido descomprimido es demasiado grande.');
+                if ($total > self::MAX_UNCOMPRESSED_BYTES) throw new RuntimeException(self::t('zip_size'));
             }
             $this->ensureDir($partial);
-            if (!$zip->extractTo($partial)) throw new RuntimeException('No se pudo descomprimir el paquete (¿disco lleno?).');
+            if (!$zip->extractTo($partial)) throw new RuntimeException(self::t('extract'));
         } finally {
             $zip->close();
         }
 
         foreach (self::REQUIRED_FILES as $req) {
-            if (!file_exists("$partial/$req")) throw new RuntimeException("Paquete incompleto: falta $req");
+            if (!file_exists("$partial/$req")) throw new RuntimeException(self::t('incomplete', ['name' => $req]));
         }
         $v = trim((string) file_get_contents("$partial/VERSION"));
         $mf = json_decode((string) file_get_contents("$partial/manifest.json"), true);
         if ($v !== $state['toVersion'] || ($mf['version'] ?? '') !== $state['toVersion']) {
-            throw new RuntimeException("El paquete dice ser la versión '$v', se esperaba {$state['toVersion']}.");
+            throw new RuntimeException(self::t('package_version', ['found' => $v, 'expected' => $state['toVersion']]));
         }
-        if (!@rename($partial, $final)) throw new RuntimeException('No se pudo preparar la carpeta de la versión.');
+        if (!@rename($partial, $final)) throw new RuntimeException(self::t('folder'));
         @unlink($zipPath);
         $this->log($state, 'Paquete descomprimido y validado');
         $state['step'] = 'backup';
@@ -551,11 +564,11 @@ class UpdateManager
     private function doBackup(array $state): array
     {
         $path = (string) ($this->deps['backup'])();
-        if ($path === '' || !is_file($path)) throw new RuntimeException('No se pudo crear la copia de la base de datos.');
+        if ($path === '' || !is_file($path)) throw new RuntimeException(self::t('backup'));
         $named = dirname($path) . '/pre-update-v' . $state['fromVersion'] . '-to-v' . $state['toVersion'] . '-' . basename($path);
         if (@rename($path, $named)) $path = $named;
         $state['backupPath'] = $path;
-        $this->log($state, 'Copia de la base: ' . basename($path));
+        $this->log($state, self::t('backup_done', ['file' => basename($path)]));
         $state['step'] = 'migrate';
         return $this->writeState($state);
     }
@@ -566,10 +579,10 @@ class UpdateManager
         return $this->withLock(function () use ($token, $applied, $error) {
             $state = $this->readState();
             if (!$this->validOpsToken($state, $token) || ($state['step'] ?? '') !== 'migrate') {
-                throw new RuntimeException('Token o paso inválido.');
+                throw new RuntimeException(self::t('token'));
             }
             if ($error !== null) {
-                return $this->fail($state, "Las migraciones fallaron: $error — la versión instalada sigue activa; hay una copia de la base previa en Backups.");
+                return $this->fail($state, self::t('migrations_failed', ['details' => $error]));
             }
             return $this->afterMigrate($state, $applied);
         });
@@ -586,7 +599,7 @@ class UpdateManager
     private function afterMigrate(array $state, array $applied): array
     {
         $state['migrationsApplied'] = array_values($applied);
-        $this->log($state, $applied ? 'Migraciones aplicadas: ' . implode(', ', $applied) : 'Sin migraciones nuevas');
+        $this->log($state, $applied ? self::t('migrations_done', ['list' => implode(', ', $applied)]) : self::t('migrations_none'));
         $state['step'] = 'env';
         return $this->writeState($state);
     }
@@ -601,9 +614,9 @@ class UpdateManager
             // .env.example de la versión instalada), nunca todo el ejemplo.
             $added = EnvFile::repair($env, $example, 'v' . $state['toVersion'], $this->appRoot . '/.env.example');
             $state['envAdded'] = $added;
-            $this->log($state, $added ? '.env: añadidas ' . implode(', ', $added) : '.env sin cambios');
+            $this->log($state, $added ? self::t('env_added', ['list' => implode(', ', $added)]) : self::t('env_same'));
         } else {
-            $this->log($state, 'No hay .env en la raíz (configuración por entorno): sin cambios');
+            $this->log($state, self::t('env_none'));
         }
         $state['step'] = 'switch';
         return $this->writeState($state);
@@ -613,13 +626,14 @@ class UpdateManager
     private function doSwitch(array $state): array
     {
         $src = $this->stagingDir($state);
-        if (!is_dir($src)) throw new RuntimeException('No está la carpeta de la versión a instalar.');
+        if (!is_dir($src)) throw new RuntimeException(self::t('folder_missing'));
         $state = $this->swapIn($state, $src, $state['fromVersion']);
         return $this->verifyAfterSwitch($state);
     }
 
     private function swapIn(array $state, string $src, string $fromVersion): array
     {
+        self::t('switched');  // deja los textos en memoria: la carpeta locales/ también se mueve
         $prev = $this->releasesDir() . '/_prev-' . $fromVersion . '-' . date('Ymd-His', $this->now()) . '-' . bin2hex(random_bytes(2));
         $this->ensureDir($prev);
 
@@ -640,7 +654,7 @@ class UpdateManager
                 $new = array_values(array_diff($new, ['.htaccess']));
                 $kept[] = '.htaccess';
                 @copy("$src/.htaccess", $this->appRoot . '/.htaccess.new');
-                $state['notices'][] = 'Tu .htaccess de la raíz fue modificado a mano: se conservó. La versión nueva trae uno distinto en .htaccess.new; revísalo y combínalo si hace falta.';
+                $state['notices'][] = self::t('htaccess');
             }
         }
 
@@ -663,7 +677,7 @@ class UpdateManager
         $journal = [];
         $mv = function (string $from, string $to) use (&$journal) {
             if (!@rename($from, $to)) {
-                throw new RuntimeException('No se pudo mover ' . basename($from) . ' (' . (error_get_last()['message'] ?? 'rename falló') . ')');
+                throw new RuntimeException(self::t('move', ['name' => basename($from), 'details' => error_get_last()['message'] ?? 'rename']));
             }
             $journal[] = [$from, $to];
         };
@@ -686,7 +700,7 @@ class UpdateManager
         } catch (Throwable $e) {
             $this->reverseJournal($journal);
             $this->rrmdir($prev);
-            throw new RuntimeException('El cambio de versión no se completó y se deshizo: ' . $e->getMessage());
+            throw new RuntimeException(self::t('switch_undone', ['details' => $e->getMessage()]));
         }
 
         $state['journal'] = $journal;
@@ -696,7 +710,7 @@ class UpdateManager
         $state['verified'] = false;
         $state['rescueToken'] = bin2hex(random_bytes(24));
         $state['step'] = 'finalize';
-        $this->log($state, 'Cambio de versión hecho (' . count($new) . ' entradas)');
+        $this->log($state, self::t('switched'));
         // Guardar YA: si el proceso muere aquí, update-rescue.php puede volver atrás.
         $state = $this->writeState($state);
         ($this->deps['opcacheReset'])();
@@ -713,13 +727,13 @@ class UpdateManager
             ($this->deps['opcacheReset'])();
             $this->rrmdir((string) $state['prevDir']);
             $state['status'] = 'running'; // para que fail() limpie lo que queda
-            return $this->fail($state, 'La versión nueva no pasó la verificación (' . ($h['detail'] ?? '') . '). Se restauró la versión ' . $state['fromVersion'] . ' automáticamente.');
+            return $this->fail($state, self::t('verify_failed', ['details' => $h['detail'] ?? '', 'version' => $state['fromVersion']]));
         }
         if (!empty($h['ok'])) {
             $state['verified'] = true;
-            $this->log($state, 'Verificación OK: ' . ($h['detail'] ?? ''));
+            $this->log($state, self::t('verified', ['details' => $h['detail'] ?? '']));
         } else {
-            $this->log($state, 'La app no pudo llamarse a sí misma para verificar (' . ($h['detail'] ?? '') . '). La nueva versión se verificará en su primera petición.', 'warn');
+            $this->log($state, self::t('verify_later', ['details' => $h['detail'] ?? '']), 'warn');
         }
         @touch($this->marker('finalize'));
         return $this->writeState($state);
@@ -732,7 +746,7 @@ class UpdateManager
         $err = ($this->deps['readyCheck'])((string) $state['toVersion']);
         if ($err !== null) {
             // Si responde la versión vieja (OPcache, etc.) no finalizamos todavía.
-            $this->log($state, "Aún no se puede finalizar: $err", 'warn');
+            $this->log($state, self::t('not_ready', ['details' => $err]), 'warn');
             return $this->writeState($state);
         }
         // Refrescar el script de rescate con el de la versión nueva.
@@ -743,7 +757,7 @@ class UpdateManager
         $state['status'] = 'completed';
         $state['finishedAt'] = $this->now();
         unset($state['opsToken'], $state['rescueToken']);
-        $this->log($state, 'Actualización completada a la versión ' . $state['toVersion']);
+        $this->log($state, self::t('completed', ['version' => $state['toVersion']]));
         $this->appendHistory($state);
         @unlink($this->marker('finalize'));
         $state = $this->writeState($state);
@@ -756,8 +770,8 @@ class UpdateManager
     {
         return $this->withLock(function () {
             $state = $this->readState();
-            if (($state['status'] ?? '') !== 'running') throw new RuntimeException('No hay una actualización cancelable.');
-            return $this->fail($state, 'Cancelada por el administrador.', true, 'cancelled');
+            if (($state['status'] ?? '') !== 'running') throw new RuntimeException(self::t('not_cancellable'));
+            return $this->fail($state, self::t('cancelled'), true, 'cancelled');
         });
     }
 
@@ -770,9 +784,9 @@ class UpdateManager
     {
         return $this->withLock(function () {
             $state = $this->readState();
-            if ($this->isBusy($state)) throw new UpdateBusyException('Hay una actualización en curso.');
+            if ($this->isBusy($state)) throw new UpdateBusyException(self::t('busy'));
             $prev = $this->latestPrevious();
-            if (!$prev) throw new RuntimeException('No hay una versión anterior guardada.');
+            if (!$prev) throw new RuntimeException(self::t('no_previous'));
             $installed = AppVersion::current();
             $state = [
                 'id' => bin2hex(random_bytes(6)),
@@ -787,7 +801,7 @@ class UpdateManager
                 'log' => [],
                 'error' => null,
             ];
-            $this->log($state, "Volviendo de $installed a {$prev['version']}");
+            $this->log($state, self::t('going_back', ['from' => $installed, 'to' => $prev['version']]));
             $state = $this->writeState($state);
             try {
                 $state = $this->swapIn($state, $prev['dir'], $installed);
@@ -958,7 +972,7 @@ class UpdateManager
                 $externalMigrate((string) $state['opsToken']);
                 $state = $this->readState();
                 if (($state['status'] ?? '') === 'running' && $state['step'] === 'migrate') {
-                    $state = $this->withLock(fn() => $this->fail($this->readState(), 'No se pudieron ejecutar las migraciones por HTTP (auto-llamada).'));
+                    $state = $this->withLock(fn() => $this->fail($this->readState(), self::t('self_call')));
                 }
                 continue;
             }
@@ -1013,7 +1027,7 @@ class UpdateManager
     private function ensureDir(string $dir): void
     {
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
-            throw new RuntimeException("No se pudo crear la carpeta $dir");
+            throw new RuntimeException(self::t('mkdir', ['dir' => $dir]));
         }
     }
 

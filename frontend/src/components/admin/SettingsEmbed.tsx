@@ -247,7 +247,7 @@ export default function SettingsEmbed() {
           </div>
           <div>
             <Label htmlFor="f-embed-lang" className="text-xs">{t('settings.embed_lang')}</Label>
-            <select id="f-embed-lang" value={lang} onChange={(e) => setLang(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm">
+            <select id="f-embed-lang" value={lang} onChange={(e) => setLang(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-input)] bg-white px-3 text-sm">
               <option value="es">Español (es)</option>
               <option value="en">English (en)</option>
             </select>
@@ -255,7 +255,7 @@ export default function SettingsEmbed() {
           {mode === 'floating' && (
             <div>
               <Label htmlFor="f-embed-position" className="text-xs">{t('settings.embed_position')}</Label>
-              <select id="f-embed-position" value={position} onChange={(e) => setPosition(e.target.value as 'bottom-right' | 'bottom-left')} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm">
+              <select id="f-embed-position" value={position} onChange={(e) => setPosition(e.target.value as 'bottom-right' | 'bottom-left')} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-input)] bg-white px-3 text-sm">
                 <option value="bottom-right">{t('settings.embed_pos_br')}</option>
                 <option value="bottom-left">{t('settings.embed_pos_bl')}</option>
               </select>

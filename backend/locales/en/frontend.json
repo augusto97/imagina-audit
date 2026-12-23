@@ -90,7 +90,8 @@
     "waterfall": "Waterfall only",
     "monitoring": "Monitoring",
     "site_audit": "Whole site",
-    "notices": "Alerts and email"
+    "notices": "Alerts and email",
+    "guides": "Fix-it guides"
   },
   "admin_backups": {
     "title": "Backups",
@@ -701,7 +702,6 @@
     "plan_high_priority_other": "High priority — {{count}} critical issues",
     "plan_medium_priority_one": "Medium priority — {{count}} improvement",
     "plan_medium_priority_other": "Medium priority — {{count}} improvements",
-    "plan_how_to_fix": "How to fix",
     "plan_filter_all": "All",
     "plan_filter_pending": "Pending",
     "plan_filter_done": "Done",
@@ -1065,7 +1065,8 @@
     "md_domain_registrar": "Registrar:",
     "md_domain_created": "Created:",
     "md_domain_expires": "Expires:",
-    "md_vuln_exploited": "Being exploited in real attacks"
+    "md_vuln_exploited": "Being exploited in real attacks",
+    "guide_open": "Step-by-step guide"
   },
   "settings": {
     "save": "Save",
@@ -1769,7 +1770,25 @@
     "impact_enabled": "Show the estimate in the report",
     "impact_visits": "Visits per month",
     "impact_rate": "Conversion rate (%)",
-    "impact_ticket": "Average value of each sale"
+    "impact_ticket": "Average value of each sale",
+    "guides_title": "Fix-it guides",
+    "guides_subtitle": "They explain, step by step, how to fix each problem. They appear in the technical report, not in the client’s report. You can adapt them to the way you work.",
+    "guides_search": "Search guides",
+    "guides_language": "Guide language",
+    "guides_none": "No guide matches your search.",
+    "guides_custom": "Edited",
+    "guides_hidden": "Hidden",
+    "guides_back": "All guides",
+    "guides_also": "Also used for: {{list}}",
+    "guides_edit": "Edit",
+    "guides_text": "Guide text",
+    "guides_help": "Start steps with 1., 2., 3. Use **bold**, `code` and, for code blocks, a line with ``` before and after. If you leave it empty, it isn’t shown in the report.",
+    "guides_empty": "Empty: it isn’t shown in the report.",
+    "guides_restore": "Restore the original",
+    "guides_restore_confirm": "Your changes to this guide will be lost. Restore the original?",
+    "guides_restored": "Original guide restored",
+    "guides_discard": "You have unsaved changes. Leave anyway?",
+    "guides_load_error": "The guides couldn’t be loaded."
   },
   "public": {
     "header_compare": "Compare",

@@ -16,7 +16,7 @@ Auth::requireAuth();
 session_write_close();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    Response::error('Method not allowed', 405);
+    Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
 $checks = [];
@@ -51,7 +51,7 @@ $run = function (string $name, callable $fn) use (&$checks) {
 };
 
 // ─── 1. Versiones e extensiones PHP ─────────────────────────────────
-$run('PHP versión y extensiones', function () {
+$run(Translator::t('diagnostics.check_php'), function () {
     $required = ['curl', 'pdo', 'dom', 'json', 'openssl', 'mbstring'];
     $optional = ['pdo_mysql', 'pdo_sqlite', 'zip', 'fileinfo'];
     $missingRequired = [];
@@ -76,7 +76,7 @@ $run('PHP versión y extensiones', function () {
 });
 
 // ─── 2. Funciones críticas habilitadas ───────────────────────────────
-$run('Funciones críticas habilitadas', function () {
+$run(Translator::t('diagnostics.check_functions'), function () {
     $disabled = explode(',', (string) ini_get('disable_functions'));
     $disabled = array_map('trim', $disabled);
     $check = ['shell_exec', 'exec', 'popen', 'curl_exec', 'curl_multi_exec', 'fsockopen', 'stream_socket_client'];
@@ -91,14 +91,14 @@ $run('Funciones críticas habilitadas', function () {
             'blocked' => $blocked,
             'openBasedir' => ini_get('open_basedir') ?: 'no restriction',
             'note' => in_array('shell_exec', $blocked, true)
-                ? 'shell_exec deshabilitado: el escaneo no puede arrancar via shell; depende del cron HTTP o del cron del sistema.'
+                ? Translator::t('diagnostics.no_shell')
                 : null,
         ],
     ];
 });
 
 // ─── 3. Permisos de escritura ────────────────────────────────────────
-$run('Permisos de escritura en data/cache/logs', function () {
+$run(Translator::t('diagnostics.check_permissions'), function () {
     $paths = [
         'cache' => dirname(__DIR__, 2) . '/cache',
         'logs' => dirname(__DIR__, 2) . '/logs',
@@ -127,7 +127,7 @@ $run('Permisos de escritura en data/cache/logs', function () {
 });
 
 // ─── 4. Base de datos ────────────────────────────────────────────────
-$run('Base de datos (conexión + driver)', function () {
+$run(Translator::t('diagnostics.check_database'), function () {
     $db = Database::getInstance();
     $pdo = $db->getPdo();
     $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
@@ -143,7 +143,7 @@ $run('Base de datos (conexión + driver)', function () {
 });
 
 // ─── 5. Migraciones ──────────────────────────────────────────────────
-$run('Migraciones', function () {
+$run(Translator::t('diagnostics.check_migrations'), function () {
     $db = Database::getInstance();
     $migrator = new Migrator($db);
     $migrator->bootstrap();
@@ -159,7 +159,7 @@ $run('Migraciones', function () {
 });
 
 // ─── 6. AuditProgress write/read cycle ───────────────────────────────
-$run('AuditProgress write → read', function () {
+$run(Translator::t('diagnostics.check_progress'), function () {
     $id = 'diag-' . bin2hex(random_bytes(4));
     AuditProgress::update($id, [
         'status' => 'running',
@@ -175,10 +175,10 @@ $run('AuditProgress write → read', function () {
         $cache->delete('progress_' . $id);
     } catch (Throwable $e) {}
     if (!$back) {
-        return ['status' => 'fail', 'detail' => 'No se pudo leer el progreso recién escrito (¿cache dir no escribible o atomic write fallando?).'];
+        return ['status' => 'fail', 'detail' => Translator::t('diagnostics.progress_unreadable')];
     }
     if (($back['progress'] ?? null) !== 25) {
-        return ['status' => 'fail', 'detail' => "Progreso escrito mal: esperaba 25, leí " . json_encode($back['progress'])];
+        return ['status' => 'fail', 'detail' => Translator::t('diagnostics.progress_wrong', ['value' => json_encode($back['progress'] ?? null)])];
     }
     return [
         'status' => 'ok',
@@ -191,7 +191,7 @@ $run('AuditProgress write → read', function () {
 });
 
 // ─── 7. Cola: contadores actuales ────────────────────────────────────
-$run('Estado actual de la cola', function () {
+$run(Translator::t('diagnostics.check_queue'), function () {
     return [
         'status' => 'ok',
         'detail' => [
@@ -203,7 +203,7 @@ $run('Estado actual de la cola', function () {
 });
 
 // ─── 8. Fetcher externo (probe a un host predecible) ─────────────────
-$run('Fetcher → HTTP externo (example.com)', function () {
+$run(Translator::t('diagnostics.check_external'), function () {
     $t0 = microtime(true);
     $r = Fetcher::get('https://example.com', 8, true, 0);
     $ms = (int) round((microtime(true) - $t0) * 1000);
@@ -220,7 +220,7 @@ $run('Fetcher → HTTP externo (example.com)', function () {
 });
 
 // ─── 9. Self-kick HTTP (lo que falló en v2.3.x) ─────────────────────
-$run('Self-kick HTTP a /cron/drain-queue.php', function () {
+$run(Translator::t('diagnostics.check_self_call'), function () {
     $r = SelfCall::get('/cron/drain-queue.php', 'drain', ['dryrun' => 1], 5000, 3000);
     $code = $r['code'];
     $detail = [
@@ -232,28 +232,28 @@ $run('Self-kick HTTP a /cron/drain-queue.php', function () {
     ];
     $status = $code === 200 ? 'ok' : ($code === 403 || ($code >= 300 && $code < 400) ? 'warn' : 'fail');
     if ($code === 403) {
-        $detail['note'] = 'El servidor responde, pero rechaza la llamada interna: algún firewall o regla bloquea /cron/.';
+        $detail['note'] = Translator::t('diagnostics.self_blocked');
     } elseif ($code >= 300 && $code < 400) {
-        $detail['note'] = 'El servidor redirige a otra dirección. Escribe la URL definitiva (con https y con o sin www) en Configuración → URL de la aplicación.';
+        $detail['note'] = Translator::t('diagnostics.self_redirect');
     }
     if ($code === 0) {
-        $detail['note'] = 'No se pudo alcanzar el host. Algunos hosts compartidos bloquean self-calls — configura el cron del sistema en /admin/queue.';
+        $detail['note'] = Translator::t('diagnostics.self_unreachable');
     }
     return ['status' => $status, 'detail' => $detail];
 });
 
 // ─── 10. Logs recientes (últimas N líneas) ──────────────────────────
-$run('Logs recientes (errores)', function () {
+$run(Translator::t('diagnostics.check_logs'), function () {
     $logDir = dirname(__DIR__, 2) . '/logs';
     if (!is_dir($logDir)) {
-        return ['status' => 'warn', 'detail' => 'Carpeta logs no existe'];
+        return ['status' => 'warn', 'detail' => Translator::t('diagnostics.logs_missing')];
     }
     $files = glob($logDir . '/*.log');
-    if (!$files) return ['status' => 'ok', 'detail' => 'No hay archivos de log todavía'];
+    if (!$files) return ['status' => 'ok', 'detail' => Translator::t('diagnostics.logs_none')];
     rsort($files);
     $latest = $files[0];
     $lines = file($latest, FILE_IGNORE_NEW_LINES);
-    if (!$lines) return ['status' => 'ok', 'detail' => 'Log vacío'];
+    if (!$lines) return ['status' => 'ok', 'detail' => Translator::t('diagnostics.logs_empty')];
     $tail = array_slice($lines, -50);
     $errors = array_values(array_filter($tail, fn($l) => stripos($l, '[ERROR]') !== false || stripos($l, '[WARNING]') !== false));
     return [
@@ -267,13 +267,13 @@ $run('Logs recientes (errores)', function () {
 });
 
 // ─── 11. Último audit_job (para ver dónde quedó si quedó) ───────────
-$run('Último audit_job de la tabla', function () {
+$run(Translator::t('diagnostics.check_last_job'), function () {
     $db = Database::getInstance();
     $row = $db->queryOne(
         "SELECT audit_id, url, status, attempts, started_at, completed_at, error_message, created_at
          FROM audit_jobs ORDER BY id DESC LIMIT 1"
     );
-    if (!$row) return ['status' => 'ok', 'detail' => 'Sin audit_jobs en la tabla'];
+    if (!$row) return ['status' => 'ok', 'detail' => Translator::t('diagnostics.no_jobs')];
     // Cuanto tiempo lleva en su estado actual
     $stuckSec = null;
     if ($row['status'] === 'running' && !empty($row['started_at'])) {
@@ -299,14 +299,14 @@ $run('Último audit_job de la tabla', function () {
 
 // ─── Compilar resultado ──────────────────────────────────────────────
 // ─── Actualizador ────────────────────────────────────────────────────
-$run('Actualizador (GitHub Releases)', function () {
+$run(Translator::t('diagnostics.check_updater'), function () {
     $um = UpdateManager::forApp();
     $wd = $um->workDir();
     $problems = [];
-    if (!extension_loaded('zip')) $problems[] = 'falta la extensión zip';
-    if (!extension_loaded('curl')) $problems[] = 'falta la extensión curl';
-    if (!is_dir($wd) || !is_writable($wd)) $problems[] = 'carpeta de trabajo no escribible';
-    if (!is_writable(dirname(__DIR__, 2))) $problems[] = 'la raíz de la app no es escribible';
+    if (!extension_loaded('zip')) $problems[] = Translator::t('diagnostics.missing_zip');
+    if (!extension_loaded('curl')) $problems[] = Translator::t('diagnostics.missing_curl');
+    if (!is_dir($wd) || !is_writable($wd)) $problems[] = Translator::t('diagnostics.workdir_readonly');
+    if (!is_writable(dirname(__DIR__, 2))) $problems[] = Translator::t('diagnostics.root_readonly');
     $st = $um->status();
     return [
         'status' => $problems ? 'warn' : 'ok',

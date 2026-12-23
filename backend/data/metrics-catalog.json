@@ -1,171 +1,145 @@
 {
-  "modules": {
-    "wordpress": {
-      "name": "WordPress",
-      "metrics": [
-        { "id": "wp_detected", "name": "Detección de WordPress" },
-        { "id": "wp_version", "name": "Versión de WordPress" },
-        { "id": "wp_theme", "name": "Tema de WordPress" },
-        { "id": "wp_plugins", "name": "Plugins detectados" },
-        { "id": "plugins_abandoned", "name": "Plugins retirados o sin mantenimiento" },
-        { "id": "user_enumeration", "name": "Nombres de usuario visibles" },
-        { "id": "xmlrpc_active", "name": "XML-RPC" },
-        { "id": "debug_mode", "name": "Errores de PHP visibles" },
-        { "id": "sensitive_files", "name": "Archivos sensibles expuestos" }
-      ]
-    },
-    "security": {
-      "name": "Seguridad",
-      "metrics": [
-        { "id": "security_headers", "name": "Cabeceras de seguridad" },
-        { "id": "exposed_headers", "name": "Versiones del servidor expuestas" },
-        { "id": "sri", "name": "Integridad de scripts externos" },
-        { "id": "malware_signs", "name": "Señales de infección" },
-        { "id": "spf", "name": "SPF (protección del correo)" },
-        { "id": "dmarc", "name": "DMARC (suplantación por correo)" },
-        { "id": "safe_browsing", "name": "Google Safe Browsing" },
-        { "id": "ssl_valid", "name": "Certificado SSL" },
-        { "id": "https_redirect", "name": "Redirección HTTP → HTTPS" },
-        { "id": "weak_tls", "name": "Versiones TLS antiguas" },
-        { "id": "dnssec", "name": "DNSSEC" },
-        { "id": "source_code_exposure", "name": "Código fuente publicado" },
-        { "id": "core_vulnerabilities", "name": "Vulnerabilidades de WordPress" },
-        { "id": "plugin_vulnerabilities", "name": "Plugins vulnerables" },
-        { "id": "theme_vulnerabilities", "name": "Vulnerabilidades del tema" },
-        { "id": "wp_install_files", "name": "Instaladores abiertos" },
-        { "id": "directory_listing", "name": "Listado de carpetas" },
-        { "id": "wp_info_files", "name": "Archivos informativos de WordPress" },
-        { "id": "security_plugin", "name": "Protección activa" }
-      ]
-    },
-    "performance": {
-      "name": "Rendimiento",
-      "metrics": [
-        { "id": "pagespeed_mobile", "name": "PageSpeed en móvil" },
-        { "id": "pagespeed_desktop", "name": "PageSpeed en escritorio" },
-        { "id": "lcp", "name": "Largest Contentful Paint (LCP)" },
-        { "id": "fcp", "name": "First Contentful Paint (FCP)" },
-        { "id": "cls", "name": "Cumulative Layout Shift (CLS)" },
-        { "id": "tbt", "name": "Total Blocking Time (TBT)" },
-        { "id": "core_web_vitals_field", "name": "Experiencia real de tus visitantes (Core Web Vitals)" },
-        { "id": "pagespeed_opportunities", "name": "Mejoras que sugiere PageSpeed" },
-        { "id": "ttfb", "name": "Tiempo de respuesta del servidor (TTFB)" },
-        { "id": "compression", "name": "Compresión de la página" },
-        { "id": "cache_headers", "name": "Cache de página" }
-      ]
-    },
-    "seo": {
-      "name": "SEO",
-      "metrics": [
-        { "id": "open_graph", "name": "Vista previa al compartir (Open Graph)" },
-        { "id": "twitter_cards", "name": "Vista previa en X (Twitter)" },
-        { "id": "structured_data", "name": "Datos estructurados (Schema.org)" },
-        { "id": "rss_feeds", "name": "Canal RSS" },
-        { "id": "serp_preview", "name": "Vista previa en Google" },
-        { "id": "title", "name": "Título de la página" },
-        { "id": "meta_description", "name": "Descripción para Google" },
-        { "id": "h1", "name": "Encabezado principal (H1)" },
-        { "id": "heading_hierarchy", "name": "Orden de los encabezados" },
-        { "id": "images_alt", "name": "Texto alternativo de imágenes" },
-        { "id": "oversized_alt", "name": "Textos alternativos muy largos" },
-        { "id": "favicon", "name": "Icono del sitio (favicon)" },
-        { "id": "language", "name": "Idioma declarado" },
-        { "id": "content_length", "name": "Texto de la página" },
-        { "id": "keyword_density", "name": "De qué habla la página" },
-        { "id": "meta_robots", "name": "Permiso para aparecer en Google" },
-        { "id": "robots", "name": "Archivo robots.txt" },
-        { "id": "sitemap", "name": "Mapa del sitio (sitemap)" },
-        { "id": "canonical", "name": "Dirección principal (canonical)" },
-        { "id": "hreflang", "name": "Idiomas alternativos (hreflang)" }
-      ]
-    },
-    "mobile": {
-      "name": "Móvil",
-      "metrics": [
-        { "id": "viewport", "name": "Adaptación a la pantalla (viewport)" },
-        { "id": "responsive", "name": "Diseño adaptable" },
-        { "id": "mobile_speed", "name": "Velocidad en móvil" }
-      ]
-    },
-    "infrastructure": {
-      "name": "Infraestructura",
-      "metrics": [
-        { "id": "domain_expiry", "name": "Vencimiento del dominio" },
-        { "id": "php_eol", "name": "Versión de PHP" },
-        { "id": "http_protocol", "name": "Protocolo HTTP" },
-        { "id": "cdn", "name": "CDN (red de distribución)" },
-        { "id": "server", "name": "Servidor web" },
-        { "id": "hosting", "name": "Hosting" }
-      ]
-    },
-    "conversion": {
-      "name": "Conversión",
-      "metrics": [
-        { "id": "tag_manager", "name": "Google Tag Manager" },
-        { "id": "facebook_pixel", "name": "Píxeles de redes sociales" },
-        { "id": "google_ads", "name": "Publicidad de buscadores" },
-        { "id": "push_notifications", "name": "Notificaciones push" },
-        { "id": "analytics", "name": "Medición de visitas" },
-        { "id": "forms", "name": "Formas de contacto" },
-        { "id": "cookies_legal", "name": "Textos legales y cookies" },
-        { "id": "chat", "name": "Atención inmediata (chat o WhatsApp)" },
-        { "id": "email_marketing", "name": "Correo de marketing" },
-        { "id": "social_media", "name": "Redes sociales" }
-      ]
-    },
-    "page_health": {
-      "name": "Salud de Página",
-      "metrics": [
-        { "id": "mixed_content", "name": "Contenido inseguro (HTTP) en la página" },
-        { "id": "broken_resources", "name": "Archivos que ya no existen" },
-        { "id": "url_resolution", "name": "Dirección con y sin www" },
-        { "id": "custom_404", "name": "Páginas que no existen" },
-        { "id": "html_errors", "name": "Estructura del HTML" },
-        { "id": "doctype", "name": "Declaración DOCTYPE" },
-        { "id": "charset", "name": "Codificación de caracteres" },
-        { "id": "meta_refresh", "name": "Redirección dentro de la página" },
-        { "id": "frames", "name": "Marcos (framesets)" },
-        { "id": "link_stats", "name": "Enlaces de la página" }
-      ]
-    },
-    "wp_internal": {
-      "name": "WP Interno",
-      "metrics": [
-        { "id": "db_size", "name": "Tamaño de la base de datos" },
-        { "id": "db_autoload", "name": "Opciones que se cargan siempre (autoload)" },
-        { "id": "db_engine", "name": "Tablas en formato antiguo (MyISAM)" },
-        { "id": "db_revisions", "name": "Revisiones de contenido" },
-        { "id": "db_transients", "name": "Datos temporales (transients)" },
-        { "id": "db_orphaned_meta", "name": "Datos huérfanos" },
-        { "id": "cron_status", "name": "Tareas programadas" },
-        { "id": "media_library", "name": "Biblioteca de medios" },
-        { "id": "custom_post_types", "name": "Tipos de contenido" },
-        { "id": "rest_api_routes", "name": "Rutas de la REST API" },
-        { "id": "wp_version_internal", "name": "Versión de WordPress" },
-        { "id": "env_php", "name": "Configuración de PHP" },
-        { "id": "env_database", "name": "Versión de la base de datos" },
-        { "id": "env_upload", "name": "Límites de subida de archivos" },
-        { "id": "wp_debug", "name": "Modo de depuración (WP_DEBUG)" },
-        { "id": "file_editing", "name": "Editor de archivos del administrador" },
-        { "id": "xmlrpc_status", "name": "XML-RPC" },
-        { "id": "core_auto_updates", "name": "Actualizaciones automáticas de WordPress" },
-        { "id": "db_prefix_status", "name": "Prefijo de las tablas" },
-        { "id": "ssl_internal", "name": "HTTPS en la dirección del sitio" },
-        { "id": "object_cache", "name": "Cache de objetos" },
-        { "id": "page_cache", "name": "Plugin de cache de página" },
-        { "id": "opcache", "name": "OPcache de PHP" },
-        { "id": "image_editor", "name": "Procesador de imágenes" },
-        { "id": "permalinks", "name": "Enlaces permanentes" },
-        { "id": "plugins_outdated", "name": "Plugins desactualizados" },
-        { "id": "plugins_inactive", "name": "Plugins inactivos" },
-        { "id": "plugin_overload", "name": "Cantidad de plugins activos" },
-        { "id": "plugins_auto_update", "name": "Actualización automática de plugins" },
-        { "id": "mu_plugins_dropins", "name": "Plugins obligatorios y drop-ins" },
-        { "id": "theme_active", "name": "Tema activo" },
-        { "id": "themes_inactive", "name": "Temas inactivos" },
-        { "id": "users_roles", "name": "Usuarios administradores" },
-        { "id": "app_passwords", "name": "Contraseñas de aplicación" }
-      ]
+    "_": "Comprobaciones de cada área (en orden) y el grupo de textos de cada una: \"security.ssl\" es security.php, claves ssl.*",
+    "modules": {
+        "wordpress": {
+            "wp_detected": "wordpress.not_wp",
+            "wp_version": "wordpress.version",
+            "wp_theme": "wordpress.theme",
+            "wp_plugins": "wordpress.plugins",
+            "plugins_abandoned": "wordpress.abandoned",
+            "user_enumeration": "wordpress.user_enum",
+            "xmlrpc_active": "wordpress.xmlrpc",
+            "debug_mode": "wordpress.debug",
+            "sensitive_files": "wordpress.sensitive"
+        },
+        "security": {
+            "security_headers": "security.headers",
+            "exposed_headers": "security.exposed",
+            "sri": "security.sri",
+            "malware_signs": "security.malware",
+            "spf": "security.spf",
+            "dmarc": "security.dmarc",
+            "safe_browsing": "security.sb",
+            "ssl_valid": "security.ssl",
+            "https_redirect": "security.redirect",
+            "weak_tls": "security.tls",
+            "dnssec": "security.dnssec",
+            "source_code_exposure": "security.source",
+            "core_vulnerabilities": "security.cve_core",
+            "plugin_vulnerabilities": "security.cve_plugins",
+            "theme_vulnerabilities": "security.cve_theme",
+            "wp_install_files": "security.install",
+            "directory_listing": "security.dir",
+            "wp_info_files": "security.wpinfo",
+            "security_plugin": "security.splugin"
+        },
+        "performance": {
+            "pagespeed_mobile": "performance.psi_mobile",
+            "pagespeed_desktop": "performance.psi_desktop",
+            "lcp": "performance.lcp",
+            "fcp": "performance.fcp",
+            "cls": "performance.cls",
+            "tbt": "performance.tbt",
+            "core_web_vitals_field": "performance.field",
+            "pagespeed_opportunities": "performance.opp",
+            "ttfb": "performance.ttfb",
+            "compression": "performance.comp",
+            "cache_headers": "performance.cache"
+        },
+        "seo": {
+            "open_graph": "seo.og",
+            "twitter_cards": "seo.twitter",
+            "structured_data": "seo.schema",
+            "rss_feeds": "seo.rss",
+            "serp_preview": "seo.serp",
+            "title": "seo.title",
+            "meta_description": "seo.metadesc",
+            "h1": "seo.h1",
+            "heading_hierarchy": "seo.hhier",
+            "images_alt": "seo.imgalt",
+            "oversized_alt": "seo.alt_over",
+            "favicon": "seo.favicon",
+            "language": "seo.lang",
+            "content_length": "seo.content",
+            "keyword_density": "seo.kw",
+            "meta_robots": "seo.metarobots",
+            "robots": "seo.robots",
+            "sitemap": "seo.sitemap",
+            "canonical": "seo.canonical",
+            "hreflang": "seo.hreflang"
+        },
+        "mobile": {
+            "viewport": "mobile.viewport",
+            "responsive": "mobile.responsive",
+            "mobile_speed": "mobile.mobile_speed"
+        },
+        "infrastructure": {
+            "domain_expiry": "infrastructure.domain",
+            "php_eol": "infrastructure.php",
+            "http_protocol": "infrastructure.proto",
+            "cdn": "infrastructure.cdn",
+            "server": "infrastructure.server",
+            "hosting": "infrastructure.host"
+        },
+        "conversion": {
+            "tag_manager": "conversion.gtm",
+            "facebook_pixel": "conversion.fb",
+            "google_ads": "conversion.ads",
+            "push_notifications": "conversion.push",
+            "analytics": "conversion.analytics",
+            "forms": "conversion.forms",
+            "cookies_legal": "conversion.cookies",
+            "chat": "conversion.chat",
+            "email_marketing": "conversion.email",
+            "social_media": "conversion.social"
+        },
+        "page_health": {
+            "mixed_content": "page_health.mixed",
+            "broken_resources": "page_health.broken",
+            "url_resolution": "page_health.urlres",
+            "custom_404": "page_health.n404",
+            "html_errors": "page_health.htmlerr",
+            "doctype": "page_health.doctype",
+            "charset": "page_health.charset",
+            "meta_refresh": "page_health.mrefresh",
+            "frames": "page_health.frames",
+            "link_stats": "page_health.links"
+        },
+        "wp_internal": {
+            "db_size": "wp_snapshot.dbsize",
+            "db_autoload": "wp_snapshot.dbautoload",
+            "db_engine": "wp_snapshot.dbengine",
+            "db_revisions": "wp_snapshot.dbrev",
+            "db_transients": "wp_snapshot.dbtrans",
+            "db_orphaned_meta": "wp_snapshot.dbmeta",
+            "cron_status": "wp_snapshot.cron",
+            "media_library": "wp_snapshot.media",
+            "custom_post_types": "wp_snapshot.cpt",
+            "rest_api_routes": "wp_snapshot.restroutes",
+            "wp_version_internal": "wp_snapshot.wpver",
+            "env_php": "wp_snapshot.php",
+            "env_database": "wp_snapshot.envdb",
+            "env_upload": "wp_snapshot.upload",
+            "wp_debug": "wp_snapshot.wpdebug",
+            "file_editing": "wp_snapshot.fileedit",
+            "xmlrpc_status": "wp_snapshot.xmlrpc",
+            "core_auto_updates": "wp_snapshot.autoupd",
+            "db_prefix_status": "wp_snapshot.dbprefix",
+            "ssl_internal": "wp_snapshot.sslint",
+            "object_cache": "wp_snapshot.objcache",
+            "page_cache": "wp_snapshot.pagecache",
+            "opcache": "wp_snapshot.opcache",
+            "image_editor": "wp_snapshot.imgedit",
+            "permalinks": "wp_snapshot.perm",
+            "plugins_outdated": "wp_snapshot.pluginsout",
+            "plugins_inactive": "wp_snapshot.pluginsinact",
+            "plugin_overload": "wp_snapshot.overload",
+            "plugins_auto_update": "wp_snapshot.pluginsauto",
+            "mu_plugins_dropins": "wp_snapshot.mudrop",
+            "theme_active": "wp_snapshot.theme",
+            "themes_inactive": "wp_snapshot.themesinact",
+            "users_roles": "wp_snapshot.users",
+            "app_passwords": "wp_snapshot.apppw"
+        }
     }
-  }
 }

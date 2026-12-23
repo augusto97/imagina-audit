@@ -106,7 +106,7 @@ class Auth {
         $headerToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
 
         if (empty($sessionToken) || empty($headerToken) || !hash_equals($sessionToken, $headerToken)) {
-            Response::error('Token CSRF inválido o ausente', 403);
+            Response::error(Translator::t('api.common.csrf'), 403);
         }
     }
 
@@ -137,7 +137,7 @@ class Auth {
      */
     public static function requireAuth(): void {
         if (!self::checkAuth()) {
-            Response::error('No autorizado', 401);
+            Response::error(Translator::t('api.common.unauthorized'), 401);
         }
         self::verifyCsrf();
     }

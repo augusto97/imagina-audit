@@ -39,6 +39,7 @@ final class UpdateManagerTest extends TestCase
 
     protected function setUp(): void
     {
+        Translator::setLang('es');
         $this->base = sys_get_temp_dir() . '/upd-' . bin2hex(random_bytes(4));
         $this->app = $this->base . '/app';
         $this->work = $this->base . '/work';
@@ -253,7 +254,7 @@ final class UpdateManagerTest extends TestCase
         $state = $this->runUntilSettled($this->manager($src));
 
         $this->assertSame('failed', $state['status']);
-        $this->assertStringContainsString('Libre', $state['error']);
+        $this->assertStringContainsString('Espacio libre', $state['error']);
         $this->assertSame(0, $src->downloads, 'no se descargó nada');
         $this->assertNoLeftovers();
         $this->assertOldVersionIntact();
@@ -279,7 +280,7 @@ final class UpdateManagerTest extends TestCase
         $state = $this->runUntilSettled($this->manager($src));
 
         $this->assertSame('failed', $state['status']);
-        $this->assertStringContainsString('sha256', $state['error']);
+        $this->assertStringContainsString('fue alterado', $state['error']);
         $this->assertNoLeftovers();
         $this->assertOldVersionIntact();
     }
@@ -290,7 +291,7 @@ final class UpdateManagerTest extends TestCase
         $state = $this->runUntilSettled($this->manager($this->makeRelease(['../../evil.php' => '<?php evil'])));
 
         $this->assertSame('failed', $state['status']);
-        $this->assertStringContainsString('Ruta no permitida', $state['error']);
+        $this->assertStringContainsString('ruta no permitida', $state['error']);
         $this->assertFileDoesNotExist($this->base . '/evil.php');
         $this->assertFileDoesNotExist(dirname($this->base) . '/evil.php');
         $this->assertNoLeftovers();

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import ScoreGauge from '@/components/audit/ScoreGauge'
 import ScoreTrend from '@/components/audit/ScoreTrend'
@@ -45,7 +45,7 @@ export default function ProgressView({ progress, runs }: { progress: Progress; r
                 after: progress.issuesAfter.critical + progress.issuesAfter.warning,
               })}
             </p>
-            {!progress.first && !progress.sameVersion && <p className="mt-1 text-xs text-[var(--text-secondary)]">{t('monitor.version_note')}</p>}
+            {!progress.first && !progress.comparable && <p className="mt-1 text-xs text-[var(--text-secondary)]">{t('monitor.version_note')}</p>}
             {points.length > 1 && <div className="mt-3"><ScoreTrend points={points} color={getLevelColor(progress.levelAfter)} label={t('monitor.trend')} /></div>}
           </div>
         </CardContent>
@@ -96,13 +96,14 @@ function Changes({ title, items, collapsed }: { title: string; items: ChangeItem
   const { t } = useTranslation()
   if (items.length === 0) return null
   return (
-    <Card>
+    <Card className="py-0">
       <details open={!collapsed} className="group">
-        <summary className="flex cursor-pointer items-center justify-between gap-3 p-5 font-semibold text-[var(--text-primary)]">
+        <summary className="flex cursor-pointer list-none items-center gap-3 px-6 py-5 font-semibold text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
           <h2 className="text-base">{title}</h2>
           <span className="rounded-full bg-[var(--bg-tertiary)] px-2.5 py-0.5 text-xs tabular-nums">{items.length}</span>
+          <ChevronDown className="ml-auto h-4 w-4 text-[var(--text-tertiary)] transition-transform group-open:rotate-180" strokeWidth={1.5} aria-hidden="true" />
         </summary>
-        <ul className="divide-y divide-[var(--border-default)] px-5 pb-3">
+        <ul className="divide-y divide-[var(--border-default)] px-6 pb-4">
           {items.map((i) => (
             <li key={i.id} className="flex gap-3 py-2.5">
               <span className="mt-0.5"><SemaphoreIcon level={i.level} /></span>

@@ -76,10 +76,10 @@ if (setupIsAlreadyInstalled($installFlag)) {
         ], JSON_PRETTY_PRINT));
         @chmod($installFlag, 0600);
     }
-    Response::error('Setup already completed', 403);
+    Response::error(Translator::t('setup.done'), 403);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    Response::error('Method not allowed', 405);
+    Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
 $body = Response::getJsonBody();
@@ -89,13 +89,13 @@ $adminPassword = (string) ($body['adminPassword'] ?? '');
 $adminName = trim((string) ($body['adminName'] ?? ''));
 
 if (!in_array($driver, ['sqlite', 'mysql'], true)) {
-    Response::error('Invalid driver', 400);
+    Response::error(Translator::t('setup.driver'), 400);
 }
 if (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
-    Response::error('Invalid admin email', 400);
+    Response::error(Translator::t('setup.email'), 400);
 }
 if (strlen($adminPassword) < 10) {
-    Response::error('Admin password must be at least 10 characters', 400);
+    Response::error(Translator::t('setup.password'), 400);
 }
 
 // ─── 1. Test conexión antes de tocar nada ───────────────────────────
@@ -105,7 +105,7 @@ try {
         if ($path === '') $path = dirname(__DIR__, 3) . '/imagina_audit_data/audit.db';
         $dir = dirname($path);
         if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
-            Response::error("Cannot create SQLite directory: $dir", 400);
+            Response::error(Translator::t('setup.sqlite_dir', ['dir' => $dir]), 400);
         }
         new PDO("sqlite:$path");
     } else {
@@ -116,7 +116,7 @@ try {
         $pass = (string) ($body['password'] ?? '');
         $charset = (string) ($body['charset'] ?? 'utf8mb4');
         if ($name === '' || $user === '') {
-            Response::error('DB name and user are required for MySQL', 400);
+            Response::error(Translator::t('setup.mysql_required'), 400);
         }
         new PDO(Database::mysqlDsn(compact('host', 'port', 'name', 'charset')), $user, $pass, [
             PDO::ATTR_TIMEOUT => 5,
@@ -125,7 +125,7 @@ try {
 } catch (InvalidArgumentException $e) {
     Response::error($e->getMessage(), 400);
 } catch (PDOException $e) {
-    Response::error('DB connection failed: ' . $e->getMessage(), 400);
+    Response::error(Translator::t('setup.connection', ['details' => $e->getMessage()]), 400);
 }
 
 // ─── 2. Escribir .env ────────────────────────────────────────────────
@@ -143,7 +143,7 @@ if ($driver === 'mysql') {
 }
 
 if (!EnvWriter::update($envUpdates)) {
-    Response::error('Could not write .env. Check file permissions on backend/.env', 500);
+    Response::error(Translator::t('setup.env'), 500);
 }
 
 // ─── 3. Reset singleton + reload env in-process ─────────────────────
@@ -163,7 +163,7 @@ try {
     $applied = $migrator->up();
 } catch (Throwable $e) {
     Logger::error('Setup install: migrator failed - ' . $e->getMessage());
-    Response::error('Migrations failed: ' . $e->getMessage(), 500);
+    Response::error(Translator::t('setup.migrations', ['details' => $e->getMessage()]), 500);
 }
 
 // ─── 5. Crear admin (password hash en settings) ──────────────────────
@@ -192,7 +192,7 @@ try {
     }
 } catch (Throwable $e) {
     Logger::error('Setup install: admin save failed - ' . $e->getMessage());
-    Response::error('Could not save admin credentials: ' . $e->getMessage(), 500);
+    Response::error(Translator::t('setup.credentials', ['details' => $e->getMessage()]), 500);
 }
 
 // ─── 6. Flag installed ──────────────────────────────────────────────

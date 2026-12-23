@@ -59,7 +59,7 @@ export default function SiteAudit() {
           <Field label={t('siteaudit.f_url')} value={url} onChange={(e) => { setUrl(e.target.value); setError('') }} error={error} placeholder="https://" inputMode="url" wrapperClassName="flex-1" />
           <div className="space-y-1.5">
             <label htmlFor="sa-max" className="block text-sm font-medium">{t('siteaudit.f_max')}</label>
-            <select id="sa-max" value={maxPages} onChange={(e) => setMaxPages(Number(e.target.value))} className="h-9 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm sm:w-36">
+            <select id="sa-max" value={maxPages} onChange={(e) => setMaxPages(Number(e.target.value))} className="h-9 w-full rounded-lg border border-[var(--border-input)] bg-white px-3 text-sm sm:w-36">
               {LIMITS.map((x) => <option key={x} value={x}>{t('siteaudit.n_pages', { count: x })}</option>)}
             </select>
           </div>

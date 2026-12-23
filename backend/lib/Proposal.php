@@ -58,15 +58,24 @@ final class Proposal {
                     fn($m) => ($m['score'] ?? null) === null ? null : ['id' => $m['id'], 'name' => $m['name'], 'score' => $m['score'], 'level' => $m['level']],
                     array_filter($r['result']['modules'] ?? [], fn($m) => !in_array($m['id'], Scoring::INTERNAL_MODULES, true))
                 ))),
-                'items' => array_map(fn($s) => [
-                    'name' => $s['name'] ?? $s['problem'], 'solution' => $s['solution'], 'level' => $s['level'],
-                ], array_slice($solutions, 0, 15)),
+                'items' => self::items($solutions),
                 'currency' => $plan['currency'] ?? 'USD',
                 'lines' => $plan ? [['concept' => Translator::t('email.proposal.plan', ['plan' => $plan['name']]), 'detail' => '', 'price' => $price, 'period' => 'month']] : [],
                 'validUntil' => date('Y-m-d', time() + 15 * 86400),
                 'terms' => $this->lastTerms($r['lang']),
             ]);
         });
+    }
+
+    /** Los problemas que se resuelven con el mismo trabajo van en un solo punto. */
+    private static function items(array $solutions): array {
+        $items = [];
+        foreach ($solutions as $s) {
+            $name = (string) ($s['name'] ?? $s['problem']);
+            if (isset($items[$s['solution']])) $items[$s['solution']]['name'] .= " · $name";
+            else $items[$s['solution']] = ['name' => $name, 'solution' => $s['solution'], 'level' => $s['level']];
+        }
+        return array_slice(array_values($items), 0, 12);
     }
 
     /** Las condiciones casi nunca cambian: se copian de la última propuesta en ese idioma. */

@@ -250,7 +250,7 @@ export default function SettingsGeneral() {
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="f-ai-provider-default" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_provider_default')}</label>
-              <select id="f-ai-provider-default" {...register('defaultAiProvider')} className="h-10 w-full rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm">
+              <select id="f-ai-provider-default" {...register('defaultAiProvider')} className="h-10 w-full rounded-xl border border-[var(--border-input)] bg-white px-3 text-sm">
                 <option value="claude">Claude (Anthropic)</option>
                 <option value="chatgpt">ChatGPT (OpenAI)</option>
                 <option value="google">Google Translate</option>

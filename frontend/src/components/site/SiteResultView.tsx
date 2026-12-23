@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Download } from 'lucide-react'
+import { ChevronDown, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { formatMs } from '@/lib/utils'
 import SemaphoreIcon from '@/components/audit/SemaphoreIcon'
 import type { SitePage, SiteResult } from './types'
 
@@ -17,10 +18,10 @@ export function pathOf(url: string): string {
 
 /** Dato que acompaña a un problema en una página concreta. */
 function useIssueNote() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   return (code: string, value: unknown): string => {
     if (typeof value === 'number') {
-      if (code === 'slow' || code === 'very_slow') return `${(value / 1000).toLocaleString(i18n.language, { maximumFractionDigits: 1 })} s`
+      if (code === 'slow' || code === 'very_slow') return formatMs(value)
       if (code === 'unverified') return value === 0 ? t('siteaudit.no_response') : `HTTP ${value}`
       if (code === 'broken_page' || code === 'server_error') return `HTTP ${value}`
       return t(`siteaudit.note_${code}`, { count: value, defaultValue: '' })
@@ -69,7 +70,7 @@ export default function SiteResultView({ result, domain }: { result: SiteResult;
     { label: t('siteaudit.tile_pages'), value: n(s.pages), hint: s.found > s.pages ? t('siteaudit.tile_found', { count: s.found, total: n(s.found) }) : '' },
     { label: t('siteaudit.tile_clean'), value: `${n(s.clean)}/${n(s.pages - s.unverified)}`, hint: '' },
     { label: t('siteaudit.tile_broken'), value: n(s.brokenLinks), hint: t('siteaudit.tile_checked', { count: s.linksChecked }) },
-    { label: t('siteaudit.tile_ttfb'), value: s.medianTtfb === null ? '—' : `${(s.medianTtfb / 1000).toLocaleString(i18n.language, { maximumFractionDigits: 2 })} s`, hint: '' },
+    { label: t('siteaudit.tile_ttfb'), value: formatMs(s.medianTtfb), hint: '' },
   ]
 
   return (
@@ -97,11 +98,12 @@ export default function SiteResultView({ result, domain }: { result: SiteResult;
           {result.issues.length === 0 ? <p className="text-sm text-[var(--text-secondary)]">{t('siteaudit.no_issues')}</p> : (
             <div className="divide-y divide-[var(--border-default)]">
               {result.issues.map((i) => (
-                <details key={i.code} className="py-1">
-                  <summary className="flex cursor-pointer items-center gap-3 py-2">
+                <details key={i.code} className="group py-1">
+                  <summary className="flex cursor-pointer list-none items-center gap-3 py-2 [&::-webkit-details-marker]:hidden">
                     <SemaphoreIcon level={i.level} />
                     <span className="min-w-0 flex-1 text-sm font-medium text-[var(--text-primary)]">{t(`siteaudit.issue_${i.code}`)}</span>
                     <span className="text-sm tabular-nums text-[var(--text-secondary)]">{t('siteaudit.n_pages', { count: i.pages.length })}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-tertiary)] transition-transform group-open:rotate-180" strokeWidth={1.5} aria-hidden="true" />
                   </summary>
                   <div className="pb-3 pl-7 text-sm">
                     <p className="max-w-2xl text-[var(--text-secondary)]">{t(`siteaudit.help_${i.code}`)}</p>
@@ -160,7 +162,7 @@ export default function SiteResultView({ result, domain }: { result: SiteResult;
 }
 
 function PageRow({ page: p, note }: { page: SitePage; note: (code: string, value: unknown) => string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const codes = Object.keys(p.issues)
   return (
     <li className="flex gap-3 py-3 text-sm">
@@ -179,7 +181,7 @@ function PageRow({ page: p, note }: { page: SitePage; note: (code: string, value
         )}
       </div>
       <span className="shrink-0 text-xs tabular-nums text-[var(--text-secondary)]">
-        {p.status === 200 ? `${(p.ttfb / 1000).toLocaleString(i18n.language, { maximumFractionDigits: 2 })} s` : p.status ? `HTTP ${p.status}` : '—'}
+        {p.status === 200 ? formatMs(p.ttfb) : p.status ? `HTTP ${p.status}` : '—'}
       </span>
     </li>
   )

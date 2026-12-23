@@ -26,7 +26,7 @@ try {
             'lang' => $r['lang'],
             'title' => Translator::t('email.share.title', ['domain' => $r['domain'], 'score' => $r['score']]),
             'description' => $r['top']
-                ? Translator::t('email.share.description', ['list' => implode(', ', array_slice($r['top'], 0, 3))])
+                ? Translator::t('email.share.description', ['list' => implode(', ', ReportSummary::topNames($r, 3))])
                 : Translator::t('email.share.description_ok'),
             'url' => "$base/results/$id",
             'image' => "$base/api/report-image.php?id=$id",

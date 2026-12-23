@@ -32,6 +32,7 @@ const SystemHealth = lazy(() => import('@/components/admin/SystemHealth'))
 const Diagnostics = lazy(() => import('@/components/admin/Diagnostics'))
 const SettingsEmbed = lazy(() => import('@/components/admin/SettingsEmbed'))
 const VulnerabilityManager = lazy(() => import('@/components/admin/VulnerabilityManager'))
+const SettingsGuides = lazy(() => import('@/components/admin/SettingsGuides'))
 const TechnicalReport = lazy(() => import('@/components/admin/TechnicalReport'))
 const SnapshotReport = lazy(() => import('@/components/admin/SnapshotReport'))
 const WaterfallPage = lazy(() => import('@/components/admin/WaterfallPage'))
@@ -102,6 +103,7 @@ export default function AdminPage() {
         <Route path="security" element={<Settings2FA />} />
         <Route path="home" element={<SettingsHomeCMS />} />
         <Route path="messages" element={<SettingsMessages />} />
+        <Route path="guides" element={<SettingsGuides />} />
         <Route path="plans" element={<SettingsPlans />} />
         <Route path="scoring" element={<SettingsScoring />} />
         <Route path="queue" element={<SettingsQueue />} />

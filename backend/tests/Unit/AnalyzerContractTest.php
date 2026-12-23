@@ -57,7 +57,7 @@ final class AnalyzerContractTest extends TestCase
             $emitted[$module] = array_merge($emitted[$module] ?? [], $m[1]);
         }
         $catalog = json_decode((string) file_get_contents(self::ROOT . '/data/metrics-catalog.json'), true)['modules'];
-        $listed = array_map(fn($module) => array_column($module['metrics'], 'id'), $catalog);
+        $listed = array_map('array_keys', $catalog);
 
         $clean = function (array $modules): array {
             $modules = array_map(function ($ids) {
@@ -69,7 +69,12 @@ final class AnalyzerContractTest extends TestCase
             return $modules;
         };
         $this->assertSame($clean($emitted), $clean($listed));
-        foreach ($listed as $module => $ids) $this->assertSame($ids, array_values(array_unique($ids)), "Repetidas en $module");
+        foreach ($catalog as $metrics) {
+            foreach ($metrics as $id => $key) {
+                [$bundle, $group] = explode('.', $key, 2);
+                foreach (['es', 'en'] as $lang) $this->assertArrayHasKey("$group.name", self::bundle($lang, $bundle), "$id: $lang/$key");
+            }
+        }
     }
 
     #[Test]

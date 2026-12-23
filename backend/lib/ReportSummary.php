@@ -26,16 +26,21 @@ final class ReportSummary {
             'score' => (int) $result['globalScore'],
             'level' => (string) $result['globalLevel'],
             'issues' => $result['totalIssues'],
-            'top' => array_values(array_filter(array_map(
-                fn($s) => (string) ($s['name'] ?? $s['problem'] ?? ''),
+            'top' => array_map(
+                fn($s) => ['module' => $s['moduleId'], 'metric' => $s['metricId'], 'name' => (string) $s['name']],
                 array_slice($result['solutionMap'] ?? [], 0, 5)
-            ))),
+            ),
             'lead' => [
                 'leadName' => (string) $row['lead_name'], 'leadEmail' => (string) $row['lead_email'],
                 'leadWhatsapp' => (string) $row['lead_whatsapp'], 'leadCompany' => (string) $row['lead_company'],
             ],
             'result' => $result,
         ];
+    }
+
+    /** Nombres de los problemas principales, en el idioma actual. */
+    public static function topNames(array $report, int $max = 5): array {
+        return array_map(fn($t) => MetricCatalog::name($t['module'], $t['metric']) ?? $t['name'], array_slice($report['top'] ?? [], 0, $max));
     }
 
     /**
@@ -101,6 +106,6 @@ final class ReportSummary {
     }
 
     public static function companyName(): string {
-        return (string) self::setting('company_name', '') ?: 'Imagina Audit';
+        return (string) self::setting('company_name', '') ?: (string) (require dirname(__DIR__) . '/config/defaults.php')['company_name'];
     }
 }

@@ -18,7 +18,7 @@ import ShareLink from './ShareLink'
 import api from '@/lib/api'
 
 const ENDPOINT = '/admin/proposals.php'
-const selectCls = 'h-9 rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm'
+const selectCls = 'h-9 rounded-lg border border-[var(--border-input)] bg-white px-3 text-sm'
 
 interface Plan { name: string; price: number | null; currency: string }
 /** Mientras se escribe, el precio es el texto del campo. */

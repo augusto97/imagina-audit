@@ -207,8 +207,7 @@ final class Monitor {
     /** ¿Hay algo que avisar? */
     public static function isAlert(array $c, int $dropPoints): bool {
         if ($c['appeared'] || $c['worsened']) return true;
-        // Con otra versión de la app la nota puede moverse sin que el sitio cambie.
-        return $c['sameVersion'] && $c['scoreBefore'] - $c['scoreAfter'] >= $dropPoints;
+        return $c['comparable'] && $c['scoreBefore'] - $c['scoreAfter'] >= $dropPoints;
     }
 
     private function fail(array $run, string $error): void {
