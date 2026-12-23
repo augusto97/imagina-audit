@@ -12,6 +12,7 @@ import { RecurringDomains } from './dashboard/RecurringDomains'
 import { RecentAuditsTable } from './dashboard/RecentAuditsTable'
 import { IntegrationsCard } from './dashboard/IntegrationsCard'
 import type { DashboardData } from '@/types/dashboard'
+import { localNumber } from '@/lib/utils'
 
 /**
  * Dashboard admin — vista consolidada del estado del sistema y de la
@@ -188,7 +189,7 @@ function TrendDelta({ current, overall, label, noDataLabel }: { current: number;
   return (
     <span>
       <b className="text-[var(--text-primary)]">{current}</b> {label}{' '}
-      <span className={color}>{arrow} {abs.toFixed(1)}</span>
+      <span className={color}>{arrow} {localNumber(abs, 1)}</span>
     </span>
   )
 }

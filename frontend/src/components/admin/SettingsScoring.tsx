@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
-import { getLevelLabel } from '@/lib/utils'
+import { getLevelLabel, localNumber } from '@/lib/utils'
 import { ModuleIcon } from './ModuleIcon'
 
 type Config = Record<string, unknown>
@@ -254,15 +254,15 @@ export default function SettingsScoring() {
                   onChange={e => setConfigKey(`weight_${id}`, parseFloat(e.target.value))}
                   className="min-w-0 flex-1 accent-[var(--accent-primary)]"
                 />
-                <span className="w-12 text-right text-xs font-mono text-[var(--text-secondary)]">{weight.toFixed(2)}</span>
+                <span className="w-12 text-right text-xs font-mono text-[var(--text-secondary)]">{localNumber(weight, 2)}</span>
               </div>
             )
           })}
           <div className="pt-3 border-t border-[var(--border-default)]">
             <Badge variant={isSumValid ? 'success' : 'warning'}>
               {isSumValid
-                ? t('settings.scoring_sum_ok', { total: totalWeight.toFixed(2) })
-                : t('settings.scoring_sum_bad', { total: totalWeight.toFixed(2) })}
+                ? t('settings.scoring_sum_ok', { total: localNumber(totalWeight, 2) })
+                : t('settings.scoring_sum_bad', { total: localNumber(totalWeight, 2) })}
             </Badge>
           </div>
         </CardContent>

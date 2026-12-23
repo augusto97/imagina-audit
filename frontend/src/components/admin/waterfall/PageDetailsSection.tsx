@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { formatSize, type ResourceBreakdownItem } from './helpers'
+import type { ResourceBreakdownItem } from './helpers'
+import { formatSize, localNumber } from '@/lib/utils'
 
 const BREAKDOWN_COLORS: Record<string, string> = {
   script: '#FFC107',
@@ -73,7 +74,7 @@ export function PageDetailsSection({ data }: { data: ResourceBreakdownItem[] }) 
               <div key={d.resourceType} className="flex items-center gap-2 text-xs">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: BREAKDOWN_COLORS[d.resourceType] || '#9E9E9E' }} />
                 <span className="w-16 text-gray-600 capitalize">{d.label}</span>
-                <span className="text-gray-700 font-medium">{d.requestCount} <span className="text-gray-600">({((d.requestCount / totalReqs) * 100).toFixed(0)}%)</span></span>
+                <span className="text-gray-700 font-medium">{d.requestCount} <span className="text-gray-600">({localNumber((d.requestCount / totalReqs) * 100)}%)</span></span>
               </div>
             ))}
           </div>

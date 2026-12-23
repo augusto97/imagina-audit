@@ -5,13 +5,14 @@ import { Input } from '@/components/ui/input'
 import {
   type NetworkRequest, type CruxData, type ResourceBreakdownItem, type LighthouseAudit,
   type ObservedTimings, type SortField,
-  TYPE_COLORS, TYPE_LABELS, formatSize, formatTime, extractFilename, timeScale,
+  TYPE_COLORS, TYPE_LABELS, formatTime, extractFilename, timeScale,
 } from './helpers'
 import { SortHeader } from './SortHeader'
 import { PageDetailsSection } from './PageDetailsSection'
 import { CruxSection } from './CruxSection'
 import { StructureAuditsSection } from './StructureAuditsSection'
 import { PerformanceDetails } from './PerformanceDetails'
+import { formatSize } from '@/lib/utils'
 
 export interface WaterfallMilestone { label: string; time: number; color: string }
 

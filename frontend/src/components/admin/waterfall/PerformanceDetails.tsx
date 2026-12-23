@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { localNumber } from '@/lib/utils'
 /**
  * Grid con LCP element, CLS elements y Main Thread work breakdown.
  * Se muestra solo si hay al menos uno de los tres datos.
@@ -35,7 +36,7 @@ export function PerformanceDetails({
               {clsElements.map((el, i) => (
                 <div key={i} className="text-xs">
                   <span className="font-medium text-gray-700">{String(el.nodeLabel || el.selector)}</span>
-                  <span className="text-amber-800 ml-2">{t('settings.wf_shift')}: {Number(el.score).toFixed(3)}</span>
+                  <span className="text-amber-800 ml-2">{t('settings.wf_shift')}: {localNumber(Number(el.score), 3)}</span>
                 </div>
               ))}
             </div>

@@ -6,8 +6,7 @@
 import type {
   NetworkRequest, CruxData, ResourceBreakdownItem, LighthouseAudit, ObservedTimings,
 } from '../waterfall/helpers'
-import { formatSize } from '../waterfall/helpers'
-import { localNumber } from '@/lib/utils'
+import { formatMs, formatSize, localNumber } from '@/lib/utils'
 
 export type Strategy = 'mobile' | 'desktop'
 export type StrategyChoice = Strategy | 'both'
@@ -112,11 +111,6 @@ export const RATING_BG: Record<Rating, string> = {
   neutral: 'var(--bg-tertiary)',
 }
 
-export function formatMs(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined) return '—'
-  return ms < 1000 ? `${Math.round(ms)} ms` : `${localNumber(ms / 1000, 1)} s`
-}
-
 export function formatMetric(key: MetricKey, value: number | null | undefined): string {
   if (value === null || value === undefined) return '—'
   if (key === 'score' || key === 'requests') return String(Math.round(value))
@@ -143,7 +137,7 @@ export function delta(key: MetricKey, current: number | null | undefined, previo
   const abs = Math.abs(d)
   let text: string
   if (key === 'score' || key === 'requests') text = `${sign}${Math.round(abs)}`
-  else if (key === 'cls') text = `${sign}${abs.toFixed(3)}`
+  else if (key === 'cls') text = `${sign}${localNumber(abs, 3)}`
   else if (key === 'bytes') text = `${sign}${formatSize(abs)}`
   else text = `${sign}${formatMs(abs)}`
   return { text, better }

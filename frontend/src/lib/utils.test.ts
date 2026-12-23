@@ -22,18 +22,18 @@ describe('cn', () => {
 
 describe('formatMs', () => {
   it('formats milliseconds when under 1s', () => {
-    expect(formatMs(500)).toBe('500ms')
-    expect(formatMs(999)).toBe('999ms')
+    expect(formatMs(500)).toBe('500 ms')
+    expect(formatMs(999)).toBe('999 ms')
   })
 
   it('formats seconds when >= 1s', () => {
-    expect(formatMs(1000)).toBe('1.0s')
-    expect(formatMs(2500)).toBe('2.5s')
-    expect(formatMs(15432)).toBe('15.4s')
+    expect(formatMs(1000)).toBe('1.0 s')
+    expect(formatMs(2500)).toBe('2.5 s')
+    expect(formatMs(15432)).toBe('15.4 s')
   })
 
   it('rounds ms to integer', () => {
-    expect(formatMs(123.7)).toBe('124ms')
+    expect(formatMs(123.7)).toBe('124 ms')
   })
 })
 

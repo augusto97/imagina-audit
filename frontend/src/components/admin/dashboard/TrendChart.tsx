@@ -3,6 +3,7 @@ import { TrendingUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { DashboardData } from '@/types/dashboard'
+import { localNumber } from '@/lib/utils'
 
 /**
  * Chart de 30 días combinando:
@@ -82,7 +83,7 @@ export function TrendChart({ data }: { data: DashboardData['trend30d'] }) {
                 formatter={((value: unknown, name: unknown) => {
                   const v = typeof value === 'number' ? value : 0
                   if (name === 'count') return [v, t('dashboard.trend_audits_label')] as [number, string]
-                  if (name === 'avgScore') return [v.toFixed(1), t('dashboard.trend_avg_score_label')] as [string, string]
+                  if (name === 'avgScore') return [localNumber(v, 1), t('dashboard.trend_avg_score_label')] as [string, string]
                   return [v, String(name ?? '')] as [number, string]
                 }) as never}
               />

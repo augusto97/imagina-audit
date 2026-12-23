@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import api from '@/lib/api'
 import { API_BASE_URL } from '@/lib/constants'
+import { formatSize } from '@/lib/utils'
 
 interface SnapshotMetadata {
   source: 'url' | 'upload'
@@ -60,12 +61,6 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
     const t2 = setTimeout(() => setProgressStep('reauditing'), 8000)
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [submitting])
-
-  const formatSize = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`
-    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
-    return `${(bytes / 1048576).toFixed(1)} MB`
-  }
 
   const submitFile = async (file: File) => {
     setSelectedFile({ name: file.name, size: file.size })

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
+import { formatSize } from '@/lib/utils'
 
 interface PluginInfo {
   slug: string
@@ -204,10 +205,4 @@ function Stat({ label, value, hint, mono }: { label: string; value: string; hint
       {hint && <div className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">{hint}</div>}
     </div>
   )
-}
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1048576).toFixed(2)} MB`
 }

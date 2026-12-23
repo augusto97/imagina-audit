@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
+import { localNumber } from '@/lib/utils'
 
 /**
  * Tile principal de un KPI del dashboard — contador animado, icono con
@@ -63,5 +64,5 @@ function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string
     }
     requestAnimationFrame(step)
   }, [value])
-  return <>{Number.isInteger(value) ? Math.round(display) : display.toFixed(1)}{suffix}</>
+  return <>{Number.isInteger(value) ? Math.round(display) : localNumber(display, 1)}{suffix}</>
 }

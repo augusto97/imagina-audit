@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
+import { formatSize, localNumber } from '@/lib/utils'
 
 interface QueueStatus {
   concurrency: { running: number; queued: number; maxConcurrent: number; utilizationPct: number }
@@ -106,7 +107,7 @@ export default function SettingsQueue() {
 
   const recommended = status?.system.recommendedConcurrency
   const ramMb = status?.system.totalRamMb
-  const ramLabel = ramMb ? `${(ramMb / 1024).toFixed(1)} GB (${ramMb} MB)` : t('settings.queue_ram_not_detected')
+  const ramLabel = ramMb ? `${formatSize(ramMb * 1024 ** 2)} (${localNumber(ramMb)} MB)` : t('settings.queue_ram_not_detected')
   const detectionSource = status?.system.detectionSource ?? 'none'
   const sourceLabel: Record<string, string> = {
     proc: t('settings.queue_source_proc'),
@@ -164,7 +165,7 @@ export default function SettingsQueue() {
 
           {status && status.lastHour.avgDurationSec > 0 && (
             <p className="mt-4 text-sm text-[var(--text-secondary)]">
-              <span dangerouslySetInnerHTML={{ __html: t('settings.queue_avg_duration', { sec: status.lastHour.avgDurationSec.toFixed(1) }) }} />
+              <span dangerouslySetInnerHTML={{ __html: t('settings.queue_avg_duration', { sec: localNumber(status.lastHour.avgDurationSec, 1) }) }} />
               {status.concurrency.queued > 0 && (
                 <span dangerouslySetInnerHTML={{ __html: t('settings.queue_eta', { min: Math.ceil((status.concurrency.queued * status.lastHour.avgDurationSec) / Math.max(1, status.concurrency.maxConcurrent) / 60) }) }} />
               )}
@@ -181,7 +182,7 @@ export default function SettingsQueue() {
                   <div key={j.auditId} className="flex items-center justify-between gap-2 p-2 rounded bg-[var(--bg-secondary)]">
                     <span className="truncate font-mono">{new URL(j.url).hostname}</span>
                     <span className={`tabular-nums ${j.ageSec > 120 ? 'text-amber-800' : 'text-[var(--text-tertiary)]'}`}>
-                      {j.ageSec.toFixed(0)}s
+                      {Math.round(j.ageSec)} s
                     </span>
                   </div>
                 ))}
@@ -225,7 +226,7 @@ export default function SettingsQueue() {
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">{t('settings.queue_ram_available')}</p>
               <p className="font-bold text-[var(--text-primary)]">
-                {status?.system.availableRamMb ? `${(status.system.availableRamMb / 1024).toFixed(1)} GB` : '—'}
+                {status?.system.availableRamMb ? formatSize(status.system.availableRamMb * 1024 ** 2) : '—'}
               </p>
             </div>
             <div>

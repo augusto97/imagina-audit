@@ -1,5 +1,6 @@
 import i18n from '@/i18n'
 import type { MetricResult } from '@/types/audit'
+import { formatMs, localNumber } from '@/lib/utils'
 
 /**
  * Renderer de detalles técnicos por métrica.
@@ -51,10 +52,10 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
   }
 
   // WordPress version — show upgrade target
-  if (metricId === 'wp_version' && details.latestVersion) {
+  if (metricId === 'wp_version' && details.latestVersion && metric?.value && metric.value !== details.latestVersion) {
     return (
       <div className="mt-2 rounded-lg bg-white/60 border border-[var(--border-default)] p-3 text-xs">
-        <span className="font-semibold">{t('report.md_wp_version_installed')}</span> {String(metric?.value || '?')} →{' '}
+        <span className="font-semibold">{t('report.md_wp_version_installed')}</span> {String(metric.value)} →{' '}
         <span className="font-semibold text-emerald-700">{t('report.md_wp_version_update_to')} {String(details.latestVersion)}</span>
         <p className="text-[var(--text-tertiary)] mt-1">{t('report.md_wp_version_note')}</p>
       </div>
@@ -72,30 +73,54 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
     )
   }
 
-  // REST API exposed users
-  if (metricId === 'rest_api_exposed' && details.users && Array.isArray(details.users)) {
+  // Usuarios visibles desde fuera
+  if (['user_enumeration', 'rest_api_exposed'].includes(metricId) && (details.users || details.username)) {
+    const users = Array.isArray(details.users) ? (details.users as string[]) : [String(details.username)]
+    if (users.length === 0) return null
     return (
-      <div className="mt-2 rounded-lg bg-white/60 border border-red-200 p-3">
-        <p className="text-xs font-bold text-red-700 mb-1">{t('report.md_rest_exposed_title')}</p>
+      <div className="mt-2 rounded-lg bg-white/60 border border-amber-200 p-3 text-xs">
+        <p className="font-bold text-amber-800 mb-1">{t('report.md_users_title')}{Array.isArray(details.via) && <span className="font-normal"> ({(details.via as string[]).join(' · ')})</span>}</p>
         <div className="flex flex-wrap gap-2">
-          {(details.users as string[]).map((u, i) => (
-            <span key={i} className="text-xs font-mono px-2 py-0.5 bg-red-100 rounded text-red-700">{u}</span>
-          ))}
+          {users.map(u => <span key={u} className="font-mono px-2 py-0.5 bg-amber-100 rounded text-amber-900">{u}</span>)}
         </div>
-        <p className="text-xs text-[var(--text-secondary)] mt-2">{t('report.md_rest_exposed_note')}</p>
+        <p className="text-[var(--text-secondary)] mt-2">{t('report.md_users_note')}</p>
       </div>
     )
   }
 
-  // User enumeration
-  if (metricId === 'user_enumeration' && details.username) {
+  // Señales de código malicioso
+  if (metricId === 'malware_signs' && Array.isArray(details.signs) && details.signs.length > 0) {
     return (
-      <div className="mt-2 rounded-lg bg-white/60 border border-amber-200 p-3 text-xs">
-        <span className="font-semibold">{t('report.md_user_enum_label')}</span>{' '}
-        <span className="font-mono text-amber-800">{String(details.username)}</span>
-        <p className="text-[var(--text-secondary)] mt-1">{t('report.md_user_enum_note_prefix')}<br/>
-          <code className="font-mono bg-gray-100 px-1 rounded">RewriteRule ^/?author= - [F,L]</code>
-        </p>
+      <ul className="mt-2 rounded-lg bg-white/60 border border-red-200 p-3 text-xs space-y-1 text-red-700 list-disc list-inside">
+        {(details.signs as string[]).map(s => <li key={s}>{s}</li>)}
+      </ul>
+    )
+  }
+
+  // Velocidad de las visitas reales
+  if (metricId === 'core_web_vitals_field' && details.ratings) {
+    const ratings = Object.entries(details.ratings as Record<string, string>)
+    const values = (details.values || {}) as Record<string, number>
+    if (ratings.length === 0) return null
+    const tone: Record<string, string> = { good: 'text-emerald-700', improve: 'text-amber-800', poor: 'text-red-700' }
+    return (
+      <div className="mt-2 flex flex-wrap gap-2 text-xs">
+        {ratings.map(([id, r]) => (
+          <span key={id} className="px-2 py-1 rounded-lg bg-white/60 border border-[var(--border-default)]">
+            <b>{id.toUpperCase()}</b> {id === 'cls' ? localNumber(values[id], 2) : formatMs(values[id])} · <span className={`font-semibold ${tone[r] ?? ''}`}>{t(`report.md_cwv_${r}`)}</span>
+          </span>
+        ))}
+      </div>
+    )
+  }
+
+  // Registro del dominio
+  if (metricId === 'domain_expiry' && details.expiryDate) {
+    return (
+      <div className="mt-2 rounded-lg bg-white/60 border border-[var(--border-default)] p-3 text-xs space-y-1">
+        {details.registrar != null && <div><span className="font-semibold">{t('report.md_domain_registrar')}</span> {String(details.registrar)}</div>}
+        {details.createdDate != null && <div><span className="font-semibold">{t('report.md_domain_created')}</span> {String(details.createdDate)}</div>}
+        <div><span className="font-semibold">{t('report.md_domain_expires')}</span> {String(details.expiryDate)}</div>
       </div>
     )
   }
@@ -110,18 +135,6 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
             <span key={i} className="text-[10px] font-mono px-2 py-0.5 bg-gray-100 rounded text-[var(--text-secondary)] break-all">{f}</span>
           ))}
         </div>
-      </div>
-    )
-  }
-
-  // Internal links stats
-  if (metricId === 'internal_links' && (details.internal !== undefined || details.external !== undefined)) {
-    return (
-      <div className="mt-2 flex flex-wrap gap-3 text-xs">
-        <span className="px-2 py-1 rounded-lg bg-white/60 border border-[var(--border-default)]">{t('report.md_links_internal')} <b>{String(details.internal ?? 0)}</b></span>
-        <span className="px-2 py-1 rounded-lg bg-white/60 border border-[var(--border-default)]">{t('report.md_links_external')} <b>{String(details.external ?? 0)}</b></span>
-        {Number(details.nofollow) > 0 && <span className="px-2 py-1 rounded-lg bg-white/60 border border-[var(--border-default)]">{t('report.md_links_nofollow')} <b>{String(details.nofollow)}</b></span>}
-        {Number(details.emptyAnchors) > 0 && <span className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200">{t('report.md_links_empty_anchor')} <b>{String(details.emptyAnchors)}</b></span>}
       </div>
     )
   }
@@ -200,7 +213,7 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
   }
 
   // Vulnerabilidades
-  if (metricId === 'plugin_vulnerabilities' && Array.isArray(details.vulnerabilities)) {
+  if (['plugin_vulnerabilities', 'theme_vulnerabilities', 'core_vulnerabilities'].includes(metricId) && Array.isArray(details.vulnerabilities)) {
     const vulns = details.vulnerabilities as Array<Record<string, unknown>>
     if (vulns.length === 0) return null
 
@@ -218,20 +231,21 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-sm text-gray-900">{String(v.pluginName || v.plugin)}</span>
-                  {v.cveId != null && <span className="text-[10px] font-mono text-gray-600">{String(v.cveId)}</span>}
+                  <span className="font-semibold text-sm text-gray-900">{String(v.pluginName || v.plugin || v.theme || (metricId === 'core_vulnerabilities' ? 'WordPress' : t('report.md_vuln_fallback_name')))}</span>
+                  {!!v.cveId && <span className="text-[10px] font-mono text-gray-600">{String(v.cveId)}</span>}
                 </div>
                 {v.name != null && <p className="text-xs text-gray-600 mt-1">{String(v.name)}</p>}
                 <div className="flex items-center gap-3 mt-2 text-[11px] text-gray-600">
                   {v.fixedInVersion != null && !v.unfixed && <span>{t('report.md_vuln_fix', { version: v.fixedInVersion })}</span>}
                   {v.unfixed === true && <span className="font-semibold text-red-700">{t('report.md_vuln_unfixed')}</span>}
-                  {v.affectedVersions != null && <span>{t('report.md_vuln_affects', { range: v.affectedVersions })}</span>}
+                  {v.exploited === true && <span className="font-semibold text-red-700">{t('report.md_vuln_exploited')}</span>}
+                  {!!v.affectedVersions && <span>{t('report.md_vuln_affects', { range: v.affectedVersions })}</span>}
                 </div>
               </div>
               {v.cvssScore != null && Number(v.cvssScore) > 0 && (
                 <div className="shrink-0 text-center">
                   <div className={`inline-block px-2.5 py-1 rounded-md text-sm font-bold ${cvssColor(Number(v.cvssScore))}`}>
-                    {Number(v.cvssScore).toFixed(1)}
+                    {localNumber(Number(v.cvssScore), 1)}
                   </div>
                   <div className="text-[9px] text-gray-600 mt-0.5">{t('report.md_vuln_cvss')}</div>
                 </div>
@@ -275,7 +289,7 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
             <div key={i} className="flex items-center justify-between gap-2">
               <span className="text-[var(--text-primary)]">{String(o.title)}</span>
               {Number(o.savings) > 0 && (
-                <span className="text-amber-800 font-semibold shrink-0">-{(Number(o.savings) / 1000).toFixed(1)}s</span>
+                <span className="text-amber-800 font-semibold shrink-0">-{formatMs(Number(o.savings))}</span>
               )}
             </div>
           ))}
@@ -284,7 +298,6 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
     )
   }
 
-  // Heading hierarchy
   // SERP preview
   if (metricId === 'serp_preview' && details.title) {
     const title = String(details.title)
@@ -372,6 +385,7 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
     )
   }
 
+  // Heading hierarchy
   if (metricId === 'heading_hierarchy') {
     const counts = (details.counts || {}) as Record<string, number>
     const headings = (details.headings || []) as Array<{ level: number; tag: string; text: string }>
@@ -428,18 +442,6 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
     )
   }
 
-  // Oversize headings
-  if (metricId === 'oversize_headings' && Array.isArray(details.oversized) && (details.oversized as Array<Record<string, unknown>>).length > 0) {
-    const items = details.oversized as Array<{ tag: string; text: string; length: number; maxLength: number }>
-    return (
-      <div className="mt-2 rounded-lg bg-white/60 border border-amber-200 p-3 text-xs space-y-1">
-        {items.map((h, i) => (
-          <div key={i}><span className="font-mono font-bold text-amber-800">{h.tag}</span> <span className="text-gray-600">{t('report.md_oversize_heading_meta', { length: h.length, max: h.maxLength })}</span>: <span className="text-gray-700">{h.text}</span></div>
-        ))}
-      </div>
-    )
-  }
-
   // Oversized alt
   if (metricId === 'oversized_alt' && Array.isArray(details.oversized) && (details.oversized as Array<Record<string, unknown>>).length > 0) {
     const items = details.oversized as Array<{ file: string; altLength: number; altPreview: string }>
@@ -447,17 +449,6 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
       <div className="mt-2 rounded-lg bg-white/60 border border-amber-200 p-3 text-xs space-y-1">
         {items.map((a, i) => (
           <div key={i}><span className="font-medium text-gray-700">{a.file}</span> <span className="text-amber-800">{t('report.md_oversize_alt_length', { length: a.altLength })}</span>: <span className="text-gray-600">{a.altPreview}</span></div>
-        ))}
-      </div>
-    )
-  }
-
-  // Exposed emails
-  if (metricId === 'exposed_email' && Array.isArray(details.emails) && (details.emails as string[]).length > 0) {
-    return (
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {(details.emails as string[]).map((e, i) => (
-          <span key={i} className="text-xs font-mono px-2 py-0.5 bg-amber-50 border border-amber-200 rounded text-amber-800">{e}</span>
         ))}
       </div>
     )
@@ -493,19 +484,6 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
     )
   }
 
-  // Text/code ratio
-  if (metricId === 'text_code_ratio' && details.ratio != null) {
-    const ratio = Number(details.ratio)
-    return (
-      <div className="mt-2 flex items-center gap-3 text-xs">
-        <div className="flex-1 bg-gray-100 rounded-full h-3 max-w-xs">
-          <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(ratio, 100)}%`, backgroundColor: ratio >= 15 ? '#10B981' : ratio >= 10 ? '#F59E0B' : '#EF4444' }} />
-        </div>
-        <span className="text-gray-600">{t('report.md_text_code_legend', { text: details.textSize, html: details.htmlSize })}</span>
-      </div>
-    )
-  }
-
   // Safe Browsing threats
   if (metricId === 'safe_browsing' && Array.isArray(details.threatTypes) && (details.threatTypes as string[]).length > 0) {
     return (
@@ -516,23 +494,6 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
             <span key={i} className="text-xs px-2 py-0.5 bg-red-200 rounded text-red-800 font-medium">{t}</span>
           ))}
         </div>
-      </div>
-    )
-  }
-
-  // Theme/core vulnerabilities (same format as plugin vulns)
-  if ((metricId === 'theme_vulnerabilities' || metricId === 'core_vulnerabilities') && Array.isArray(details.vulnerabilities)) {
-    const vulns = details.vulnerabilities as Array<Record<string, unknown>>
-    if (vulns.length === 0) return null
-    return (
-      <div className="mt-2 space-y-1.5">
-        {vulns.map((v, i) => (
-          <div key={i} className="rounded-lg border border-red-200 bg-red-50/50 p-2 text-xs">
-            <span className="font-medium text-gray-900">{String(v.name || v.cve || t('report.md_vuln_fallback_name'))}</span>
-            {v.cvssScore != null && Number(v.cvssScore) > 0 && <span className="ml-2 px-1.5 py-0.5 rounded bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold">{Number(v.cvssScore).toFixed(1)}</span>}
-            {v.fixedInVersion != null && <span className="ml-2 text-emerald-700">{t('report.md_vuln_fix', { version: v.fixedInVersion })}</span>}
-          </div>
-        ))}
       </div>
     )
   }
@@ -575,6 +536,11 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
     return (
       <div className="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
         {t('report.md_mixed_content', { count: details.count })}
+        {Array.isArray(details.resources) && (
+          <ul className="mt-2 space-y-0.5 font-mono text-[11px] break-all">
+            {(details.resources as unknown[]).map((r, i) => <li key={i}>{typeof r === 'string' ? r : String((r as { url?: string }).url ?? '')}</li>)}
+          </ul>
+        )}
       </div>
     )
   }

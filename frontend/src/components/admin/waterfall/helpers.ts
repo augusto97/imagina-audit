@@ -2,7 +2,6 @@
  * Tipos y utilidades compartidas por los componentes del waterfall.
  */
 
-import { localNumber } from '@/lib/utils'
 
 export interface NetworkRequest {
   url: string
@@ -83,13 +82,6 @@ export const TYPE_LABELS: Record<string, string> = {
   Fetch: 'XHR',
   Media: 'Media',
   Other: 'Other',
-}
-
-/** Formatea bytes como B/KB/MB. */
-export function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${localNumber(bytes / 1024, 1)} KB`
-  return `${localNumber(bytes / (1024 * 1024), 2)} MB`
 }
 
 /** Extrae el nombre de archivo del path de una URL (truncado a 45 chars). */

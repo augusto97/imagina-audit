@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button'
 import WaterfallView, { buildMilestones } from '../waterfall/WaterfallView'
 import {
   type PerfRunDetail, type Strategy, type MetricKey, type RunSummary,
-  METRIC_ORDER, rate, delta, formatMetric, formatMs, formatDateTime,
+  METRIC_ORDER, rate, delta, formatMetric, formatDateTime,
   RATING_COLOR, RATING_BG,
 } from './metrics'
+import { formatMs } from '@/lib/utils'
 
 interface Props {
   run: PerfRunDetail

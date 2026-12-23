@@ -31,12 +31,18 @@ export function formatPrice(amount: number, currency: string, lang: string): str
   return new Intl.NumberFormat(lang, { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount)
 }
 
-/**
- * Formatea milisegundos a segundos legibles
- */
-export function formatMs(ms: number): string {
-  if (ms < 1000) return `${Math.round(ms)}ms`
-  return `${(ms / 1000).toFixed(1)}s`
+/** Tiempo legible en el idioma activo: "450 ms", "2,5 s". */
+export function formatMs(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined || !Number.isFinite(ms)) return '—'
+  return ms < 1000 ? `${Math.round(ms)} ms` : `${localNumber(ms / 1000, 1)} s`
+}
+
+/** Tamaño legible en el idioma activo: "12,4 KB", "1,85 MB". */
+export function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${Math.round(bytes)} B`
+  if (bytes < 1024 ** 2) return `${localNumber(bytes / 1024, 1)} KB`
+  if (bytes < 1024 ** 3) return `${localNumber(bytes / 1024 ** 2, 2)} MB`
+  return `${localNumber(bytes / 1024 ** 3, 2)} GB`
 }
 
 /**

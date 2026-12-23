@@ -71,10 +71,11 @@ return [
         'security.source_code_exposure'   => 3.0,
         'security.core_vulnerabilities'   => 3.0,
         'security.plugin_vulnerabilities' => 3.0,
+        'security.theme_vulnerabilities'  => 3.0,
+        'security.malware_signs'          => 3.0,
         'security.safe_browsing'          => 3.0,
         'security.https_redirect'         => 2.0,
         'security.wp_install_files'       => 2.0,
-        'security.php_in_uploads'         => 2.0,
         'security.weak_tls'               => 1.5,
         'security.security_headers'       => 1.0,
         'security.dmarc'                  => 0.6,
@@ -88,15 +89,15 @@ return [
         'performance.lcp'                 => 0,
         'performance.tbt'                 => 0,
         'performance.cls'                 => 0,
-        'performance.si'                  => 0,
-        'performance.speed_index'         => 0,
-        'performance.tti'                 => 0,
+        // Visitas reales según Google: pesa como un problema más
+        'performance.core_web_vitals_field' => 1.0,
         // WordPress
         'wordpress.sensitive_files'       => 3.0,
         'wordpress.debug_mode'            => 2.0,
         'wordpress.wp_version'            => 2.0,
         'wordpress.wp_plugins'            => 2.0,
-        'wordpress.rest_api_exposed'      => 1.0,
+        'wordpress.plugins_abandoned'     => 1.5,
+        'wordpress.user_enumeration'      => 1.0,
         'wordpress.xmlrpc_active'         => 0.7,
         // SEO
         'seo.meta_robots'                 => 3.0,
@@ -104,10 +105,12 @@ return [
         'seo.robots'                      => 1.2,
         'seo.h1'                          => 1.0,
         'seo.favicon'                     => 0.4,
-        'seo.twitter_cards'               => 0.4,
         'seo.language'                    => 0.5,
         // Móvil
         'mobile.viewport'                 => 2.5,
+        // Servidor
+        'infrastructure.domain_expiry'    => 2.5,
+        'infrastructure.php_eol'          => 1.5,
         // Salud de la página
         'page_health.html_errors'         => 1.5,
         'page_health.broken_resources'    => 1.5,
@@ -147,8 +150,6 @@ return [
         ['name' => 'Custom', 'price' => 'Cotizar', 'currency' => 'USD'],
     ],
 
-    // Versión más reciente conocida de WordPress
-    'latest_wp_version' => '6.7.2',
 
     // Cola de auditorías
     'audit_max_concurrent' => 3,           // Audits que pueden correr en paralelo
