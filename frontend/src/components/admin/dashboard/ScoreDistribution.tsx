@@ -5,18 +5,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { DashboardData } from '@/types/dashboard'
 
 /**
- * Distribución histórica de scores en 5 buckets. Usa los mismos colores
- * que los semáforos del informe público para que la asociación sea
+ * Distribución histórica de scores por nivel. Usa los mismos niveles,
+ * umbrales y colores que los semáforos del informe público para que la asociación sea
  * inmediata (rojo=crítico, verde oscuro=excelente).
  */
-export function ScoreDistribution({ data }: { data: DashboardData['scoreDistribution'] }) {
+export function ScoreDistribution({ data, thresholds }: { data: DashboardData['scoreDistribution']; thresholds: DashboardData['scoreThresholds'] }) {
   const { t } = useTranslation()
   const chartData = [
-    { name: t('dashboard.score_level_critical'),  range: '0-29',  value: data.critical,  color: '#EF4444' },
-    { name: t('dashboard.score_level_deficient'), range: '30-49', value: data.deficient, color: '#F97316' },
-    { name: t('dashboard.score_level_regular'),   range: '50-69', value: data.regular,   color: '#FBBF24' },
-    { name: t('dashboard.score_level_good'),      range: '70-89', value: data.good,      color: '#34D399' },
-    { name: t('dashboard.score_level_excellent'), range: '90-100', value: data.excellent, color: '#059669' },
+    { name: t('dashboard.score_level_critical'),  range: `0-${thresholds.warning - 1}`, value: data.critical, color: '#EF4444' },
+    { name: t('dashboard.score_level_warning'),   range: `${thresholds.warning}-${thresholds.good - 1}`, value: data.warning, color: '#FBBF24' },
+    { name: t('dashboard.score_level_good'),      range: `${thresholds.good}-${thresholds.excellent - 1}`, value: data.good, color: '#34D399' },
+    { name: t('dashboard.score_level_excellent'), range: `${thresholds.excellent}-100`, value: data.excellent, color: '#059669' },
   ]
   const total = chartData.reduce((sum, b) => sum + b.value, 0)
 
@@ -36,7 +35,7 @@ export function ScoreDistribution({ data }: { data: DashboardData['scoreDistribu
           <div className="py-8 text-center text-sm text-[var(--text-tertiary)]">{t('dashboard.section_score_distribution_empty')}</div>
         ) : (
           <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={chartData} barCategoryGap="20%">
+            <BarChart data={chartData} barCategoryGap="20%" margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <XAxis
                 dataKey="name"
                 tick={{ fontSize: 11, fill: 'var(--text-secondary)' }}

@@ -8,6 +8,8 @@
  *                                       propuesta sin guardar
  *   POST { action: 'save', config }   → persiste todos los settings de
  *                                       scoring en una sola llamada
+ *   POST { action: 'recalc' }         → pone al día una tanda de notas
+ *                                       guardadas; devuelve cuántas faltan
  */
 require_once dirname(__DIR__) . '/bootstrap.php';
 Auth::requireAuth();
@@ -16,57 +18,10 @@ $db = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
 $defaults = require dirname(__DIR__, 2) . '/config/defaults.php';
 
-/** Lista de keys de settings que controla esta página. */
-function scoringSettingKeys(): array {
-    return [
-        'threshold_excellent','threshold_good','threshold_warning','threshold_critical',
-        'weight_wordpress','weight_security','weight_performance','weight_seo',
-        'weight_mobile','weight_infrastructure','weight_conversion','weight_page_health','weight_wp_internal',
-        'scoring_critical_cap_enabled','scoring_critical_cap_per_module',
-        'scoring_critical_penalty_enabled','scoring_critical_penalties',
-        'scoring_disabled_metrics','scoring_disabled_modules',
-        'scoring_metric_weights',
-    ];
-}
-
-/** Lee los settings actuales (DB > defaults). */
-function loadCurrentConfig(Database $db, array $defaults): array {
-    $keys = scoringSettingKeys();
-    $rows = [];
-    try {
-        $placeholders = implode(',', array_fill(0, count($keys), '?'));
-        $rows = $db->query("SELECT `key`, value FROM settings WHERE `key` IN ($placeholders)", $keys);
-    } catch (Throwable $e) { /* tabla vacía */ }
-
-    $out = [];
-    foreach ($rows as $row) $out[$row['key']] = $row['value'];
-
-    $jsonKeys = [
-        'scoring_critical_cap_per_module','scoring_critical_penalties',
-        'scoring_disabled_metrics','scoring_disabled_modules','scoring_metric_weights',
-    ];
-    foreach ($jsonKeys as $k) {
-        if (isset($out[$k]) && is_string($out[$k])) {
-            $decoded = json_decode($out[$k], true);
-            if (is_array($decoded)) $out[$k] = $decoded;
-        }
-        if (!isset($out[$k])) $out[$k] = $defaults[$k] ?? [];
-    }
-    foreach (['threshold_excellent','threshold_good','threshold_warning','threshold_critical'] as $k) {
-        $out[$k] = (int) ($out[$k] ?? $defaults[$k]);
-    }
-    foreach (['scoring_critical_cap_enabled','scoring_critical_penalty_enabled'] as $k) {
-        $out[$k] = isset($out[$k])
-            ? in_array((string) $out[$k], ['1','true','yes','on'], true)
-            : (bool) ($defaults[$k] ?? true);
-    }
-    // Pesos de módulos
-    foreach (array_keys($defaults) as $k) {
-        if (str_starts_with($k, 'weight_')) {
-            $out[$k] = isset($out[$k]) ? (float) $out[$k] : (float) $defaults[$k];
-        }
-    }
-    return $out;
+/** Config actual con sus tipos (DB > defaults), solo las claves de esta página. */
+function loadCurrentConfig(): array {
+    Scoring::resetConfig();
+    return array_intersect_key(Scoring::config(), array_flip(Scoring::settingKeys()));
 }
 
 if ($method === 'GET') {
@@ -100,7 +55,8 @@ if ($method === 'GET') {
     } catch (Throwable $e) { /* sin audits, catálogo estático solo */ }
 
     // 3. Config actual
-    $config = loadCurrentConfig($db, $defaults);
+    $config = loadCurrentConfig();
+    unset($catalog['modules']['wp_internal']); // tiene nota propia, no entra en la global
 
     // 4. Audit reciente para preview
     $previewAudit = null;
@@ -119,8 +75,9 @@ if ($method === 'GET') {
     Response::success([
         'catalog' => $catalog,
         'config' => $config,
-        'defaults' => array_intersect_key($defaults, array_flip(scoringSettingKeys())),
+        'defaults' => array_intersect_key($defaults, array_flip(Scoring::settingKeys())),
         'previewAudit' => $previewAudit,
+        'pendingRecalc' => ScoreSync::pending($db),
     ]);
 }
 
@@ -140,22 +97,14 @@ if ($method === 'POST') {
             $audit = JsonStore::decode($row['result_json']);
             if (!is_array($audit)) Response::error('audit corrupt', 500);
 
-            // Inyectar config propuesta en el cache de Scoring sin guardar.
-            // Recargamos la clase pero swap el config en memoria.
-            $mergedConfig = array_merge($defaults, $config);
-            $reflection = new ReflectionClass(Scoring::class);
-            $prop = $reflection->getProperty('configCache');
-            $prop->setValue(null, $mergedConfig);
-
-            $recalc = Scoring::recalculate($audit);
-
-            // Reset para que las siguientes requests no usen este config.
-            Scoring::resetConfig();
+            // Aplicar el config propuesto en memoria, sin guardarlo.
+            $current = Scoring::recalculate($audit);
+            $recalc = Scoring::withConfig($config, fn() => Scoring::recalculate($audit));
 
             Response::success([
                 'auditId' => $auditId,
-                'previousGlobal' => $audit['globalScore'] ?? null,
-                'previousLevel' => $audit['globalLevel'] ?? null,
+                'previousGlobal' => $current['globalScore'] ?? null,
+                'previousLevel' => $current['globalLevel'] ?? null,
                 'newGlobal' => $recalc['globalScore'],
                 'newLevel' => $recalc['globalLevel'],
                 'moduleScores' => array_map(fn($m) => [
@@ -175,10 +124,9 @@ if ($method === 'POST') {
 
         try {
             $db->transaction(function ($db) use ($config) {
-                $jsonKeys = ['scoring_critical_cap_per_module','scoring_critical_penalties',
-                             'scoring_disabled_metrics','scoring_disabled_modules','scoring_metric_weights'];
+                $jsonKeys = ['scoring_disabled_metrics','scoring_disabled_modules','scoring_metric_weights'];
                 foreach ($config as $k => $v) {
-                    if (!in_array($k, scoringSettingKeys(), true)) continue;
+                    if (!in_array($k, Scoring::settingKeys(), true)) continue;
                     if (in_array($k, $jsonKeys, true)) {
                         $v = json_encode($v, JSON_UNESCAPED_UNICODE);
                     } elseif (is_bool($v)) {
@@ -190,11 +138,17 @@ if ($method === 'POST') {
                 }
             });
             Scoring::resetConfig();
-            Response::success(['ok' => true]);
+            // Primera tanda ya; si quedan informes, la pantalla llama a
+            // action=recalc hasta terminar (y el cron lo remata).
+            Response::success(['ok' => true] + ScoreSync::run($db, 3000));
         } catch (Throwable $e) {
             Logger::error('scoring save falló: ' . $e->getMessage());
             Response::error('Save failed: ' . $e->getMessage(), 500);
         }
+    }
+
+    if ($action === 'recalc') {
+        Response::success(ScoreSync::run($db, 5000));
     }
 
     Response::error('Unknown action', 400);

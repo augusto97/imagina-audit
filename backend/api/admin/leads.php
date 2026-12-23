@@ -48,10 +48,10 @@ switch ($filter) {
         $where .= " AND ((a.lead_email IS NOT NULL AND a.lead_email != '') OR (a.lead_whatsapp IS NOT NULL AND a.lead_whatsapp != ''))";
         break;
     case 'critical':
-        $where .= " AND a.global_score < 30";
+        $where .= " AND a.global_level = 'critical'";
         break;
     case 'warning':
-        $where .= " AND a.global_score >= 30 AND a.global_score < 50";
+        $where .= " AND a.global_level = 'warning'";
         break;
     case 'this_week':
         $where .= " AND a.created_at >= ?";
@@ -141,7 +141,7 @@ try {
              WHERE (lead_email IS NOT NULL AND lead_email != '')
                 OR (lead_whatsapp IS NOT NULL AND lead_whatsapp != '')"
         ),
-        'critical'      => (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE global_score < 30"),
+        'critical'      => (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE global_level = 'critical'"),
         'wordpress'     => (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE is_wordpress = 1"),
         'pinned'        => 0,
         'withSnapshot'  => 0,

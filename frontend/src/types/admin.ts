@@ -11,8 +11,7 @@ export interface DashboardStats {
   averageScore: number
   scoreDistribution: {
     critical: number
-    deficient: number
-    regular: number
+    warning: number
     good: number
     excellent: number
   }

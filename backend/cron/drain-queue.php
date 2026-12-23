@@ -105,6 +105,9 @@ try {
     // Actualizaciones: consulta GitHub como mucho 1 vez por hora y, si el
     // admin activó la instalación automática, la dispara por HTTP.
     UpdateManager::cronTick();
+
+    // Poner al día las notas guardadas si cambió la fórmula o la configuración.
+    ScoreSync::tick(10000);
 } catch (Throwable $e) {
     Logger::error('drain-queue cron falló: ' . $e->getMessage());
     if (php_sapi_name() === 'cli') {

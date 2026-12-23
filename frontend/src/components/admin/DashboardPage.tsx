@@ -163,7 +163,7 @@ export default function DashboardPage() {
 
       {/* Row 4: Score distribution + Recurring domains */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ScoreDistribution data={data.scoreDistribution} />
+        <ScoreDistribution data={data.scoreDistribution} thresholds={data.scoreThresholds} />
         <RecurringDomains domains={data.recurringDomains} />
       </div>
 

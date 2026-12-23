@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2, Save, ChevronDown, ChevronRight, AlertTriangle, TrendingDown, TrendingUp, Eye, EyeOff, RefreshCw } from 'lucide-react'
+import { Loader2, Save, ChevronDown, ChevronRight, TrendingDown, TrendingUp, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
+import { getLevelLabel } from '@/lib/utils'
 import { ModuleIcon } from './ModuleIcon'
 
 type Config = Record<string, unknown>
@@ -28,23 +29,26 @@ interface PreviewAudit {
 interface PreviewResult {
   previousGlobal: number; previousLevel: string
   newGlobal: number; newLevel: string
-  moduleScores: Array<{ id: string; name: string; score: number; level: string }>
+  moduleScores: Array<{ id: string; name: string; score: number | null; level: string }>
 }
 
+const STRICTNESS = ['soft', 'normal', 'strict'] as const
+
 /**
- * /admin/scoring — control fino del scoring de auditorías.
+ * /admin/scoring — control de la nota de las auditorías.
  *
- * Bloques (de arriba abajo):
- *  1. Umbrales global (Excellent/Good/Warning/Critical)
- *  2. Pesos por módulo + toggle "Incluye en global"
- *  3. Cap por módulo cuando hay críticos
- *  4. Curva exponencial de penalización por críticos totales
- *  5. Por módulo: lista de métricas con toggle (cuenta sí/no) + peso individual
- *  6. Preview en vivo (re-evaluando el último audit con la config propuesta)
+ *  1. Exigencia: cuánto resta cada problema (suave / normal / estricta)
+ *  2. Umbrales del semáforo
+ *  3. Peso de cada módulo + si cuenta en la nota global
+ *  4. Por módulo: qué métricas cuentan y su peso
+ *  5. Vista previa con la última auditoría
+ *
+ * Al guardar se recalculan las notas ya guardadas, por tandas, para que los
+ * listados y los informes muestren siempre el mismo número.
  */
 export default function SettingsScoring() {
   const { t } = useTranslation()
-  const { fetchScoring, previewScoring, saveScoring } = useAdmin()
+  const { fetchScoring, previewScoring, saveScoring, recalcScoring } = useAdmin()
 
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [config, setConfig] = useState<Config>({})
@@ -53,6 +57,7 @@ export default function SettingsScoring() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [previewing, setPreviewing] = useState(false)
+  const [pending, setPending] = useState(0)
   const [openModules, setOpenModules] = useState<Record<string, boolean>>({})
 
   const reload = useCallback(async () => {
@@ -62,9 +67,22 @@ export default function SettingsScoring() {
       setCatalog(data.catalog)
       setConfig(data.config)
       setPreviewAudit(data.previewAudit)
+      setPending(data.pendingRecalc ?? 0)
     }
     setLoading(false)
   }, [fetchScoring])
+
+  // Recalcula por tandas hasta terminar. Se detiene si una tanda no avanza.
+  const recalcAll = useCallback(async (left: number) => {
+    let remaining = left
+    setPending(remaining)
+    while (remaining > 0) {
+      const r = await recalcScoring()
+      if (r.updated === 0) break
+      remaining = r.pending
+      setPending(remaining)
+    }
+  }, [recalcScoring])
 
   useEffect(() => { reload() }, [reload])
 
@@ -81,8 +99,7 @@ export default function SettingsScoring() {
   const disabledModules = (config.scoring_disabled_modules as string[]) || []
   const disabledMetrics = (config.scoring_disabled_metrics as string[]) || []
   const metricWeights = (config.scoring_metric_weights as Record<string, number>) || {}
-  const capPerModule = (config.scoring_critical_cap_per_module as Record<string, number>) || {}
-  const penalties = (config.scoring_critical_penalties as number[]) || [0, 3, 8, 15, 25]
+  const strictness = (config.scoring_strictness as string) || 'normal'
 
   const setConfigKey = (k: string, v: unknown) => setConfig(prev => ({ ...prev, [k]: v }))
 
@@ -104,18 +121,7 @@ export default function SettingsScoring() {
 
   const setMetricWeight = (fullId: string, w: number) => {
     const next = { ...metricWeights, [fullId]: w }
-    if (w === 1) delete next[fullId] // 1.0 es el default, no hace falta override
     setConfigKey('scoring_metric_weights', next)
-  }
-
-  const setModuleCap = (id: string, cap: number) => {
-    setConfigKey('scoring_critical_cap_per_module', { ...capPerModule, [id]: cap })
-  }
-
-  const setPenalty = (idx: number, val: number) => {
-    const next = [...penalties]
-    next[idx] = val
-    setConfigKey('scoring_critical_penalties', next)
   }
 
   const runPreview = useCallback(async () => {
@@ -126,7 +132,7 @@ export default function SettingsScoring() {
       setPreview(res)
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: string } } }
-      toast.error(e.response?.data?.error ?? 'Preview falló')
+      toast.error(e.response?.data?.error ?? t('settings.save_error'))
     }
     setPreviewing(false)
   }, [previewAudit, config, previewScoring])
@@ -134,9 +140,10 @@ export default function SettingsScoring() {
   const save = async () => {
     setSaving(true)
     try {
-      await saveScoring(config)
+      const res = await saveScoring(config)
+      setPreview(null) // la vista previa ya no compara nada
+      await recalcAll(res.pending)
       toast.success(t('settings.scoring_saved'))
-      setPreview(null) // limpiar preview tras guardar
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: string } } }
       toast.error(e.response?.data?.error ?? t('settings.save_error'))
@@ -162,23 +169,63 @@ export default function SettingsScoring() {
         </Button>
       </div>
 
+      {pending > 0 && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          <span>{t('settings.scoring_pending', { count: pending })}</span>
+          {!saving && (
+            <Button variant="outline" size="sm" onClick={() => recalcAll(pending)}>{t('settings.scoring_pending_run')}</Button>
+          )}
+        </div>
+      )}
+
+      {/* ── Exigencia ─────────────────────────────────────────────── */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">{t('settings.scoring_strictness_card')}</CardTitle></CardHeader>
+        <CardContent>
+          <p className="mb-3 text-sm text-[var(--text-secondary)]">{t('settings.scoring_strictness_help')}</p>
+          <div role="radiogroup" aria-label={t('settings.scoring_strictness_card')} className="grid gap-2 sm:grid-cols-3">
+            {STRICTNESS.map(s => (
+              <label
+                key={s}
+                className={`cursor-pointer rounded-lg border p-3 text-sm focus-within:ring-2 focus-within:ring-[var(--accent-primary)] ${strictness === s ? 'border-[var(--accent-primary)] bg-[var(--bg-secondary)]' : 'border-[var(--border-default)]'}`}
+              >
+                <span className="flex items-center gap-2 font-semibold">
+                  <input
+                    type="radio" name="strictness" value={s} checked={strictness === s}
+                    onChange={() => setConfigKey('scoring_strictness', s)}
+                    className="accent-[var(--accent-primary)]"
+                  />
+                  {t(`settings.scoring_strictness_${s}`)}
+                </span>
+                <span className="mt-1 block text-xs text-[var(--text-secondary)]">{t(`settings.scoring_strictness_${s}_hint`)}</span>
+              </label>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* ── Umbrales ───────────────────────────────────────────────── */}
       <Card>
         <CardHeader><CardTitle className="text-base">{t('settings.scoring_thresholds_card')}</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {(['excellent','good','warning','critical'] as const).map(level => (
+          {(['excellent','good','warning'] as const).map(level => (
             <div key={level} className="flex items-center gap-3">
-              <Badge variant={level === 'critical' ? 'destructive' : level === 'warning' ? 'warning' : 'success'} className="w-28 justify-center">
+              <Badge variant={level === 'warning' ? 'warning' : 'success'} className="w-28 justify-center">
                 {t(`settings.scoring_level_${level}`)}
               </Badge>
-              <span className="text-xs text-[var(--text-tertiary)]">{level === 'critical' ? '<' : '≥'}</span>
+              <span className="text-xs text-[var(--text-secondary)]">≥</span>
               <Input
                 type="number" min={0} max={100} className="w-20"
+                aria-label={t('settings.scoring_threshold_aria', { level: t(`settings.scoring_level_${level}`) })}
                 value={Number(config[`threshold_${level}`] ?? 0)}
                 onChange={e => setConfigKey(`threshold_${level}`, parseInt(e.target.value) || 0)}
               />
             </div>
           ))}
+          <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)]">
+            <Badge variant="destructive" className="w-28 justify-center">{t('settings.scoring_level_critical')}</Badge>
+            <span>{t('settings.scoring_critical_below', { value: Number(config.threshold_warning ?? 0) })}</span>
+          </div>
         </CardContent>
       </Card>
 
@@ -191,15 +238,18 @@ export default function SettingsScoring() {
             const enabled = !disabledModules.includes(id)
             return (
               <div key={id} className={`flex items-center gap-3 ${enabled ? '' : 'opacity-50'}`}>
-                <button type="button" onClick={() => toggleModuleEnabled(id)} title={enabled ? 'Incluir' : 'Excluir'}>
-                  {enabled ? <Eye className="h-4 w-4 text-emerald-600" /> : <EyeOff className="h-4 w-4 text-[var(--text-tertiary)]" />}
-                </button>
+                <Switch
+                  checked={enabled}
+                  onCheckedChange={() => toggleModuleEnabled(id)}
+                  aria-label={t('settings.scoring_module_counts_aria', { name: catalog.modules[id]?.name ?? id })}
+                />
                 <Label className="w-40 flex items-center gap-2 text-sm">
                   <ModuleIcon id={id} className="h-4 w-4 text-[var(--text-secondary)]" />
                   {catalog.modules[id]?.name ?? id}
                 </Label>
                 <input
                   type="range" min={0} max={0.5} step={0.01} disabled={!enabled}
+                  aria-label={t('settings.scoring_module_weight_aria', { name: catalog.modules[id]?.name ?? id })}
                   value={weight}
                   onChange={e => setConfigKey(`weight_${id}`, parseFloat(e.target.value))}
                   className="flex-1 accent-[var(--accent-primary)]"
@@ -218,82 +268,6 @@ export default function SettingsScoring() {
         </CardContent>
       </Card>
 
-      {/* ── Cap por módulo cuando hay críticos ────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
-            {t('settings.scoring_cap_card')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-2">
-            <span>{t('settings.scoring_cap_help')}</span>
-            <div className="flex items-center gap-2">
-              <span>{t('settings.scoring_cap_enabled')}</span>
-              <Switch
-                checked={!!config.scoring_critical_cap_enabled}
-                onCheckedChange={v => setConfigKey('scoring_critical_cap_enabled', v)}
-              />
-            </div>
-          </div>
-          {moduleIds.map(id => {
-            const cap = capPerModule[id] ?? 60
-            return (
-              <div key={id} className="flex items-center gap-3">
-                <Label className="w-40 flex items-center gap-2 text-sm">
-                  <ModuleIcon id={id} className="h-4 w-4 text-[var(--text-secondary)]" />
-                  {catalog.modules[id]?.name ?? id}
-                </Label>
-                <input
-                  type="range" min={0} max={100} step={5}
-                  value={cap}
-                  onChange={e => setModuleCap(id, parseInt(e.target.value))}
-                  disabled={!config.scoring_critical_cap_enabled}
-                  className="flex-1 accent-amber-500"
-                />
-                <span className="w-12 text-right text-xs font-mono text-amber-700">{cap}</span>
-              </div>
-            )
-          })}
-        </CardContent>
-      </Card>
-
-      {/* ── Curva de penalización ─────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <TrendingDown className="h-4 w-4 text-red-600" />
-            {t('settings.scoring_penalty_card')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-2">
-            <span>{t('settings.scoring_penalty_help')}</span>
-            <Switch
-              checked={!!config.scoring_critical_penalty_enabled}
-              onCheckedChange={v => setConfigKey('scoring_critical_penalty_enabled', v)}
-            />
-          </div>
-          <div className="grid grid-cols-5 gap-2">
-            {[0, 1, 2, 3, 4].map(i => (
-              <div key={i} className="flex flex-col items-center gap-1">
-                <span className="text-[10px] text-[var(--text-tertiary)]">
-                  {i === 4 ? '4+' : i} {t('settings.scoring_penalty_criticals')}
-                </span>
-                <Input
-                  type="number" min={0} max={100} className="w-full text-center"
-                  value={penalties[i] ?? 0}
-                  onChange={e => setPenalty(i, parseInt(e.target.value) || 0)}
-                  disabled={!config.scoring_critical_penalty_enabled}
-                />
-                <span className="text-[10px] text-red-600">-{penalties[i] ?? 0} pts</span>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
       {/* ── Por módulo: lista de métricas con toggle + peso ───────── */}
       <Card>
         <CardHeader><CardTitle className="text-base">{t('settings.scoring_metrics_card')}</CardTitle></CardHeader>
@@ -305,7 +279,7 @@ export default function SettingsScoring() {
             return (
               <div key={id} className="border border-[var(--border-default)] rounded-lg">
                 <button
-                  type="button" onClick={() => toggleModule(id)}
+                  type="button" onClick={() => toggleModule(id)} aria-expanded={isOpen}
                   className="w-full flex items-center gap-2 px-3 py-2 hover:bg-[var(--bg-secondary)] text-left"
                 >
                   {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -326,7 +300,10 @@ export default function SettingsScoring() {
                       const weight = metricWeights[fullId] ?? 1.0
                       return (
                         <div key={m.id} className={`flex items-center gap-3 px-3 py-1.5 ${enabled ? '' : 'opacity-50'}`}>
-                          <Switch checked={enabled} onCheckedChange={() => toggleMetricEnabled(fullId)} />
+                          <Switch
+                            checked={enabled} onCheckedChange={() => toggleMetricEnabled(fullId)}
+                            aria-label={t('settings.scoring_metric_counts_aria', { name: m.name })}
+                          />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm truncate">{m.name}</p>
                             <p className="text-[10px] font-mono text-[var(--text-tertiary)]">{fullId}</p>
@@ -334,7 +311,8 @@ export default function SettingsScoring() {
                           <div className="flex items-center gap-1">
                             <span className="text-[10px] text-[var(--text-tertiary)]">{t('settings.scoring_weight_label')}</span>
                             <Input
-                              type="number" min={0} max={5} step={0.5}
+                              type="number" min={0} max={5} step={0.1}
+                              aria-label={t('settings.scoring_metric_weight_aria', { name: m.name })}
                               value={weight}
                               onChange={e => setMetricWeight(fullId, parseFloat(e.target.value) || 0)}
                               disabled={!enabled}
@@ -372,14 +350,14 @@ export default function SettingsScoring() {
             {preview && (
               <div className="space-y-2">
                 <div className="flex items-center gap-3 text-sm">
-                  <Badge variant="secondary">{t('settings.scoring_preview_now')}: {preview.previousGlobal} ({preview.previousLevel})</Badge>
+                  <Badge variant="secondary">{t('settings.scoring_preview_now')}: {preview.previousGlobal} ({getLevelLabel(preview.previousLevel)})</Badge>
                   {preview.newGlobal > preview.previousGlobal
                     ? <TrendingUp className="h-4 w-4 text-emerald-600" />
                     : preview.newGlobal < preview.previousGlobal
                     ? <TrendingDown className="h-4 w-4 text-red-600" />
                     : <span className="text-xs">=</span>}
-                  <Badge variant={preview.newGlobal < 60 ? 'destructive' : preview.newGlobal < 80 ? 'warning' : 'success'}>
-                    {t('settings.scoring_preview_after')}: {preview.newGlobal} ({preview.newLevel})
+                  <Badge variant={preview.newLevel === 'critical' ? 'destructive' : preview.newLevel === 'warning' ? 'warning' : 'success'}>
+                    {t('settings.scoring_preview_after')}: {preview.newGlobal} ({getLevelLabel(preview.newLevel)})
                   </Badge>
                 </div>
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-1 text-xs">
@@ -387,7 +365,7 @@ export default function SettingsScoring() {
                     <div key={m.id} className="flex items-center justify-between rounded border border-[var(--border-default)] px-2 py-1 bg-white">
                       <span className="text-[var(--text-secondary)]">{m.name}</span>
                       <span className={`font-mono ${m.level === 'critical' ? 'text-red-600' : m.level === 'warning' ? 'text-amber-600' : 'text-emerald-700'}`}>
-                        {m.score}
+                        {m.score ?? '—'}
                       </span>
                     </div>
                   ))}

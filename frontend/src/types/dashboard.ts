@@ -22,11 +22,11 @@ export interface DashboardData {
   }
   scoreDistribution: {
     critical: number
-    deficient: number
-    regular: number
+    warning: number
     good: number
     excellent: number
   }
+  scoreThresholds: { excellent: number; good: number; warning: number }
   trend30d: Array<{
     date: string
     count: number
@@ -53,6 +53,8 @@ export interface DashboardData {
     bestScore: number
     worstScore: number
     lastAuditId: string
+    lastScore: number
+    lastLevel: string
     trend: 'improving' | 'stable' | 'declining'
   }>
   queue: {

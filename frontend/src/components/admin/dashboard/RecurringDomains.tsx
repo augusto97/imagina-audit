@@ -29,7 +29,6 @@ export function RecurringDomains({ domains }: { domains: DashboardData['recurrin
         ) : (
           <ul className="space-y-1.5">
             {domains.map((d) => {
-              const level = levelFromScore(d.bestScore)
               return (
                 <li key={d.domain} className="flex items-center gap-3 rounded-lg border border-[var(--border-default)] bg-white px-3 py-2">
                   <TrendIcon trend={d.trend} />
@@ -47,7 +46,7 @@ export function RecurringDomains({ domains }: { domains: DashboardData['recurrin
                       {t('dashboard.recurring_summary', { total: d.totalAudits, worst: d.worstScore, best: d.bestScore })}
                     </div>
                   </div>
-                  <span className={`text-sm font-bold tabular-nums ${getLevelClassName(level)}`}>{d.bestScore}</span>
+                  <span className={`text-sm font-bold tabular-nums ${getLevelClassName(d.lastLevel)}`}>{d.lastScore}</span>
                 </li>
               )
             })}
@@ -62,12 +61,4 @@ function TrendIcon({ trend }: { trend: 'improving' | 'stable' | 'declining' }) {
   if (trend === 'improving')  return <TrendingUp className="h-4 w-4 shrink-0 text-emerald-600" strokeWidth={2} />
   if (trend === 'declining')  return <TrendingDown className="h-4 w-4 shrink-0 text-red-600" strokeWidth={2} />
   return <Minus className="h-4 w-4 shrink-0 text-[var(--text-tertiary)]" strokeWidth={2} />
-}
-
-function levelFromScore(score: number): string {
-  if (score >= 90) return 'excellent'
-  if (score >= 70) return 'good'
-  if (score >= 50) return 'regular'
-  if (score >= 30) return 'deficient'
-  return 'critical'
 }
