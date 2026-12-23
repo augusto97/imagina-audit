@@ -292,7 +292,7 @@ $run(Translator::t('diagnostics.check_last_job'), function () {
             'startedAt' => $row['started_at'],
             'completedAt' => $row['completed_at'],
             'stuckSec' => $stuckSec,
-            'errorMessage' => $row['error_message'],
+            'errorMessage' => $row['error_message'] === null ? null : QueueManager::errorText($row['error_message']),
         ],
     ];
 });
@@ -325,7 +325,7 @@ $run(Translator::t('diagnostics.check_updater'), function () {
 });
 
 // ─── Carpetas internas expuestas a internet ─────────────────────────
-$run('Carpetas internas protegidas (descarga real por HTTP)', function () {
+$run(Translator::t('diagnostics.check_exposure'), function () {
     $r = ExposureCheck::run(dirname(__DIR__, 2), QueueManager::appBaseUrl(), null, true, ExposureCheck::dataTargets(dirname(__DIR__, 2)));
     $bad = $r['exposed'] || $r['envExposed'];
     return [

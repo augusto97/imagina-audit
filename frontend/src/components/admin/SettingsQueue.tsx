@@ -40,7 +40,6 @@ interface QueueStatus {
     scriptPath: string
     phpBinary: string
     frequency: string
-    note: string
   }
 }
 

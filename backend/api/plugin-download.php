@@ -13,14 +13,14 @@ require_once __DIR__ . '/bootstrap.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
-    exit('Método no permitido');
+    exit(Translator::t('api.common.method_not_allowed'));
 }
 
 $slug = (string) ($_GET['slug'] ?? '');
 $catalog = PluginVault::catalog();
 if (!isset($catalog[$slug])) {
     http_response_code(404);
-    exit('Plugin no encontrado');
+    exit(Translator::t('plugin_vault.not_found'));
 }
 
 $path = PluginVault::getZipPath($slug);
@@ -57,7 +57,7 @@ header('X-Content-Type-Options: nosniff');
 $fp = fopen($path, 'rb');
 if ($fp === false) {
     http_response_code(500);
-    exit('Error abriendo archivo');
+    exit(Translator::t('plugin_vault.read_error'));
 }
 while (!feof($fp)) {
     echo fread($fp, 8192);

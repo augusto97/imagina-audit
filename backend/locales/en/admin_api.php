@@ -206,4 +206,10 @@ return [
     'dbmigrate.required'      => 'Enter the MySQL database name and user.',
     'dbmigrate.not_ready'     => 'The MySQL database doesn’t respond or doesn’t have the data yet. Nothing was changed.',
     'dbmigrate.env'           => 'The .env file couldn’t be written. Check its permissions.',
+
+    // Queue
+    'queue_status.every_minute' => 'every minute',
+
+    // AI translation: missing key
+    'ai_translate.no_key' => 'The {{provider}} key is missing. Save it in Settings.',
 ];

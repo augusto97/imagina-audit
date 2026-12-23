@@ -206,4 +206,10 @@ return [
     'dbmigrate.required'      => 'Escribe el nombre de la base y el usuario de MySQL.',
     'dbmigrate.not_ready'     => 'La base MySQL no responde o todavía no tiene los datos. No se cambió nada.',
     'dbmigrate.env'           => 'No se pudo escribir el archivo .env. Revisa sus permisos.',
+
+    // Cola
+    'queue_status.every_minute' => 'cada minuto',
+
+    // Traducción con IA: falta la clave
+    'ai_translate.no_key' => 'Falta la clave de {{provider}}. Guárdala en Configuración.',
 ];

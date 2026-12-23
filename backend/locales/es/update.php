@@ -76,4 +76,13 @@ return [
     'redirects'          => 'Demasiadas redirecciones.',
     'https'              => 'Solo se permiten descargas HTTPS.',
     'host'               => 'Las actualizaciones no se pueden descargar de {{host}}',
+
+    // Comprobación de la versión nueva
+    'health.db'         => 'la base de datos no responde',
+    'health.migrations' => 'la base de datos no está al día',
+    'health.folders'    => 'no se puede escribir en cache o logs',
+    'health.version'    => 'responde la versión {{version}} y se esperaba la {{expect}}',
+    'health.no_answer'  => 'sin respuesta',
+    'health.none'       => 'no se pudo comprobar',
+    'health.http'       => 'código {{code}}, versión {{version}}',
 ];

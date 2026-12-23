@@ -477,4 +477,68 @@ trait FeatureCases
             $this->assertSame($value, Proposal::number((string) $text), (string) $text);
         }
     }
+
+    // ─── Textos del análisis en curso ───────────────────────────────
+
+    #[Test]
+    public function a_failed_scan_is_explained_in_the_language_of_whoever_reads_it(): void
+    {
+        $id = AuditOrchestrator::generateUuid();
+        QueueManager::enqueue($id, 'https://lento.test', ['lang' => 'es', 'leadEmail' => 'ana@cliente.test', 'leadName' => 'Ana'], '203.0.113.7');
+        $this->assertSame($id, QueueManager::dequeueNext()['audit_id']);
+        $this->db->execute('UPDATE audit_jobs SET started_at = ?', [date('Y-m-d H:i:s', time() - 3600)]);
+        // El cron lo da por muerto y no sabe en qué idioma mira cada persona.
+        Translator::setLang('en');
+        $this->assertSame(1, QueueManager::reapStaleRunning());
+
+        $this->assertStringContainsString('took too long', AuditProgress::get($id)['error']);
+        Translator::setLang('es');
+        $this->assertStringContainsString('tardó demasiado', AuditProgress::get($id)['error']);
+        $this->assertNull(QueueManager::findRecentFailure('https://lento.test'), 'el fallo es nuestro: se puede volver a pedir');
+
+        $this->assertSame(1, LeadNotifier::sweepFailed());
+        Outbox::flush();
+        $mail = json_encode($this->sent, JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('tardó demasiado', $mail);
+        $this->assertStringNotContainsString('@scan', $mail);
+    }
+
+    #[Test]
+    public function a_recent_failure_is_only_reused_in_the_same_language(): void
+    {
+        $id = AuditOrchestrator::generateUuid();
+        QueueManager::enqueue($id, 'https://caido.test', ['lang' => 'es', 'leadName' => 'x","lang":"en'], '203.0.113.7');
+        QueueManager::markFailed($id, 'El sitio respondió con una página vacía.');
+        $this->assertSame('El sitio respondió con una página vacía.', QueueManager::findRecentFailure('https://caido.test', 'es'));
+        $this->assertNull(QueueManager::findRecentFailure('https://caido.test', 'en'));
+
+        QueueManager::markFailed($id, QueueManager::FAIL_INTERNAL);
+        $this->assertStringContainsString('error al analizar', QueueManager::findRecentFailure('https://caido.test', 'es'));
+        foreach ([QueueManager::FAIL_STALE, QueueManager::FAIL_SAVE, QueueManager::FAIL_RESTORED, QueueManager::FAIL_ATTEMPTS] as $ours) {
+            QueueManager::markFailed($id, $ours);
+            $this->assertNull(QueueManager::findRecentFailure('https://caido.test', 'es'), $ours);
+            foreach (['es', 'en'] as $lang) {
+                Translator::setLang($lang);
+                $this->assertStringStartsNotWith('scan.', QueueManager::errorText($ours));
+            }
+            Translator::setLang('es');
+        }
+    }
+
+    #[Test]
+    public function every_scan_step_has_a_text_in_both_languages(): void
+    {
+        $id = AuditOrchestrator::generateUuid();
+        foreach ([...AuditProgress::STEPS, null] as $step) {
+            if ($step === null) AuditProgress::queued($id, 1, 1);
+            else AuditProgress::update($id, ['status' => 'running', 'currentStep' => $step, 'completedSteps' => 1, 'totalSteps' => 12, 'startedAt' => time()]);
+            $texts = [];
+            foreach (['es', 'en'] as $lang) {
+                Translator::setLang($lang);
+                $texts[] = AuditProgress::get($id)['currentLabel'];
+            }
+            $this->assertCount(2, array_unique($texts), (string) $step);
+            $this->assertNotContains($step, $texts);
+        }
+    }
 }

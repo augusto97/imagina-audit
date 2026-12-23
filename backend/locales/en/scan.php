@@ -18,4 +18,27 @@ return [
 
     // Texts shared by several metrics
     'unverifiable'      => 'Not verifiable',
+
+    // Steps shown while a scan runs
+    'step.queued'         => 'Waiting: your scan starts in a moment',
+    'step.init'           => 'Starting the scan…',
+    'step.fetch'          => 'Downloading the page…',
+    'step.wordpress'      => 'Looking for WordPress, theme and plugins…',
+    'step.security'       => 'Checking security…',
+    'step.performance'    => 'Measuring speed with Google PageSpeed…',
+    'step.seo'            => 'Checking SEO…',
+    'step.mobile'         => 'Checking the mobile version…',
+    'step.infrastructure' => 'Checking the server…',
+    'step.conversion'     => 'Looking for marketing tools…',
+    'step.page_health'    => 'Looking for broken links and files…',
+    'step.wp_internal'    => 'Checking the internal data…',
+    'step.techstack'      => 'Identifying the technologies…',
+    'step.compile'        => 'Preparing the report…',
+
+    // Our own failures (QueueManager::FAIL_*)
+    'fail.stale'    => 'The scan took too long and was cancelled. Try again.',
+    'fail.attempts' => 'The scan failed several times and was stopped. If it keeps happening, contact us.',
+    'fail.save'     => 'The result could not be saved. Try again.',
+    'fail.restored' => 'Cancelled when a backup was restored.',
+    'fail.internal' => 'Something went wrong while scanning the site. Try again.',
 ];

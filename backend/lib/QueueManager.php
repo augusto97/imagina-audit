@@ -25,6 +25,17 @@
  */
 
 class QueueManager {
+    /**
+     * Fallos nuestros, no del sitio analizado. Se guardan como clave y no como
+     * texto porque los escribe el cron y los leen personas en otro idioma.
+     */
+    public const FAIL_STALE = '@scan.fail.stale';
+    public const FAIL_ATTEMPTS = '@scan.fail.attempts';
+    public const FAIL_SAVE = '@scan.fail.save';
+    public const FAIL_RESTORED = '@scan.fail.restored';
+    /** El análisis se rompió por dentro: con el mismo sitio volvería a pasar. */
+    public const FAIL_INTERNAL = '@scan.fail.internal';
+
     /** Default si no hay override en DB. */
     private const DEFAULT_MAX_CONCURRENT = 3;
     private const DEFAULT_STALE_SECONDS = 180;
@@ -59,8 +70,11 @@ class QueueManager {
      *   - Usuarios que hacen clic repetidamente sobre un sitio caído.
      *   - Widget embebido en un sitio de cliente que genera loops si falla.
      *   - Ataques que intentan abrumar la cola con URLs inválidas.
+     *
+     * Solo cuentan los fallos en el idioma de quien pregunta: el motivo se
+     * guardó ya redactado.
      */
-    public static function findRecentFailure(string $url): ?string {
+    public static function findRecentFailure(string $url, ?string $lang = null): ?string {
         $defaults = require dirname(__DIR__) . '/config/defaults.php';
         $windowMin = (int) ($defaults['audit_failure_cache_minutes'] ?? 10);
         if ($windowMin <= 0) return null;
@@ -70,9 +84,9 @@ class QueueManager {
             $row = $db->queryOne(
                 "SELECT error_message FROM audit_jobs
                  WHERE url = ? AND status = 'failed'
-                 AND completed_at > ?
+                 AND completed_at > ? AND lead_data_json LIKE ?
                  ORDER BY completed_at DESC LIMIT 1",
-                [$url, $db->nowMinus($windowMin * 60)]
+                [$url, $db->nowMinus($windowMin * 60), '%"lang":"' . ($lang ?? Translator::getLang()) . '"%']
             );
             if ($row && !empty($row['error_message'])) {
                 $msg = $row['error_message'];
@@ -83,7 +97,7 @@ class QueueManager {
                 // mitigación de aquel commit (panel de rescate manual) era
                 // el síntoma — esto es la causa.
                 if (self::isInfrastructureError($msg)) return null;
-                return $msg;
+                return self::errorText($msg);
             }
         } catch (Throwable $e) {
             Logger::warning('findRecentFailure falló: ' . $e->getMessage());
@@ -98,6 +112,8 @@ class QueueManager {
      * lo intente de nuevo.
      */
     public static function isInfrastructureError(string $msg): bool {
+        if ($msg !== '' && $msg[0] === '@') return $msg !== self::FAIL_INTERNAL;
+        // Trabajos guardados por versiones anteriores a la 2.8.
         $needles = [
             'Job huérfano',
             'Error guardando',
@@ -108,6 +124,12 @@ class QueueManager {
             if (stripos($msg, $n) !== false) return true;
         }
         return false;
+    }
+
+    /** Motivo de un fallo, en el idioma de quien lo lee. */
+    public static function errorText(?string $stored): string {
+        $stored = (string) $stored;
+        return str_starts_with($stored, '@') ? Translator::t(substr($stored, 1)) : $stored;
     }
 
     /**
@@ -385,9 +407,9 @@ class QueueManager {
     public static function dropJobsBefore(string $utc): int {
         $db = Database::getInstance();
         return $db->execute(
-            "UPDATE audit_jobs SET status = 'failed', completed_at = ?, error_message = 'Abandonado tras restaurar un respaldo.'
+            "UPDATE audit_jobs SET status = 'failed', completed_at = ?, error_message = ?
              WHERE status IN ('queued', 'running') AND created_at < ?",
-            [date('Y-m-d H:i:s'), $utc]
+            [date('Y-m-d H:i:s'), self::FAIL_RESTORED, $utc]
         );
     }
 
@@ -458,13 +480,12 @@ class QueueManager {
                 if (((int) $job['attempts']) >= $maxAttempts) {
                     // El job ya gastó sus intentos — claim condicional para
                     // marcarlo failed y seguir.
-                    $msg = 'Abandonado tras ' . (int) $job['attempts'] . ' intentos.';
                     $marked = $db->execute(
                         "UPDATE audit_jobs SET status = 'failed', error_message = ?, completed_at = $now WHERE id = ? AND status = 'queued'",
-                        [$msg, $job['id']]
+                        [self::FAIL_ATTEMPTS, $job['id']]
                     );
                     if ($marked > 0) {
-                        AuditProgress::failed($job['audit_id'], 'El análisis falló repetidamente y fue abandonado. Contacta a soporte si persiste.');
+                        AuditProgress::failed($job['audit_id'], self::FAIL_ATTEMPTS);
                     }
                     continue;
                 }
@@ -509,8 +530,8 @@ class QueueManager {
             // (SQLite: datetime('now', '-N seconds'); MySQL: DATE_SUB(NOW(), INTERVAL N SECOND)).
             $threshold = date('Y-m-d H:i:s', time() - $stale);
             $count = $db->execute(
-                "UPDATE audit_jobs SET status = 'failed', error_message = 'Job huérfano: proceso PHP murió antes de completar el audit.', completed_at = $now WHERE status = 'running' AND started_at IS NOT NULL AND started_at < ?",
-                [$threshold]
+                "UPDATE audit_jobs SET status = 'failed', error_message = ?, completed_at = $now WHERE status = 'running' AND started_at IS NOT NULL AND started_at < ?",
+                [self::FAIL_STALE, $threshold]
             );
             if ($count > 0) {
                 Logger::warning("Reaped $count stale audit jobs");
@@ -518,11 +539,11 @@ class QueueManager {
                 // para que el frontend deje de hacer polling indefinidamente
                 $recentThreshold = date('Y-m-d H:i:s', time() - 60);
                 $staleJobs = $db->query(
-                    "SELECT audit_id FROM audit_jobs WHERE status = 'failed' AND error_message LIKE 'Job huérfano%' AND completed_at > ?",
-                    [$recentThreshold]
+                    "SELECT audit_id FROM audit_jobs WHERE status = 'failed' AND error_message = ? AND completed_at > ?",
+                    [self::FAIL_STALE, $recentThreshold]
                 );
                 foreach ($staleJobs as $j) {
-                    AuditProgress::failed($j['audit_id'], 'El análisis tardó demasiado y fue cancelado. Intenta nuevamente.');
+                    AuditProgress::failed($j['audit_id'], self::FAIL_STALE);
                 }
             }
             return $count;
@@ -558,8 +579,8 @@ class QueueManager {
                 $processed++;
             } catch (Throwable $e) {
                 Logger::error('drain processJob falló: ' . $e->getMessage(), ['audit_id' => $job['audit_id']]);
-                self::markFailed($job['audit_id'], 'Error interno procesando el audit.');
-                AuditProgress::failed($job['audit_id'], 'Ocurrió un error al analizar el sitio.');
+                self::markFailed($job['audit_id'], self::FAIL_INTERNAL);
+                AuditProgress::failed($job['audit_id'], self::FAIL_INTERNAL);
             }
         }
         return $processed;
@@ -601,9 +622,8 @@ class QueueManager {
         $defaults = require dirname(__DIR__) . '/config/defaults.php';
         $maxAttempts = (int) ($defaults['audit_max_attempts'] ?? 3);
         if (((int) ($job['attempts'] ?? 0)) > $maxAttempts) {
-            $msg = 'El análisis se abandonó tras varios intentos fallidos.';
-            self::markFailed($auditId, $msg);
-            AuditProgress::failed($auditId, $msg);
+            self::markFailed($auditId, self::FAIL_ATTEMPTS);
+            AuditProgress::failed($auditId, self::FAIL_ATTEMPTS);
             return;
         }
 
@@ -628,8 +648,8 @@ class QueueManager {
                 return;
             }
             Logger::error('processJob audit error: ' . $e->getMessage(), ['audit_id' => $auditId, 'url' => $url]);
-            self::markFailed($auditId, 'Error al analizar el sitio.');
-            AuditProgress::failed($auditId, 'Ocurrió un error al analizar el sitio. Intenta nuevamente.');
+            self::markFailed($auditId, self::FAIL_INTERNAL);
+            AuditProgress::failed($auditId, self::FAIL_INTERNAL);
             return;
         }
 
@@ -637,8 +657,8 @@ class QueueManager {
             self::saveResult($result, $leadData, $ip);
         } catch (Throwable $e) {
             Logger::error('processJob error guardando: ' . $e->getMessage());
-            self::markFailed($auditId, 'Error guardando el resultado.');
-            AuditProgress::failed($auditId, 'Error guardando el resultado. Intenta nuevamente.');
+            self::markFailed($auditId, self::FAIL_SAVE);
+            AuditProgress::failed($auditId, self::FAIL_SAVE);
             return;
         }
 

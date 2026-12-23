@@ -387,7 +387,7 @@
     function tick() {
       if (stopped) return;
       if (Date.now() > deadline) return onFail(L.error);
-      fetch(API + '/scan-progress.php?id=' + encodeURIComponent(auditId))
+      fetch(API + '/scan-progress.php?lang=' + LANG + '&id=' + encodeURIComponent(auditId))
         .then(function (r) { return r.status === 404 ? null : r.json(); })
         .then(function (json) {
           if (!json || !json.success || !json.data) { setTimeout(tick, INTERVAL); return; }

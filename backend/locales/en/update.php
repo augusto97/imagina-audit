@@ -76,4 +76,13 @@ return [
     'redirects'          => 'Too many redirects.',
     'https'              => 'Only HTTPS downloads are allowed.',
     'host'               => 'Updates can’t be downloaded from {{host}}',
+
+    // Check of the new version
+    'health.db'         => 'the database isn’t answering',
+    'health.migrations' => 'the database isn’t up to date',
+    'health.folders'    => 'cache or logs isn’t writable',
+    'health.version'    => 'version {{version}} is answering, {{expect}} was expected',
+    'health.no_answer'  => 'no answer',
+    'health.none'       => 'it couldn’t be checked',
+    'health.http'       => 'code {{code}}, version {{version}}',
 ];

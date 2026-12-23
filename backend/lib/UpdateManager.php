@@ -82,7 +82,7 @@ class UpdateManager
         $this->workDir = rtrim($workDir, '/');
         $this->deps = $deps + [
             'backup' => fn() => throw new RuntimeException('Backup no configurado'),
-            'health' => fn(string $v) => ['reachable' => false, 'ok' => false, 'detail' => 'sin health-check'],
+            'health' => fn(string $v) => ['reachable' => false, 'ok' => false, 'detail' => Translator::t('update.health.none')],
             'diskFree' => fn(string $p) => @disk_free_space($p),
             'inodesFree' => fn(string $p) => self::probeInodes($p),
             'dbSize' => fn() => 0,
@@ -1087,7 +1087,7 @@ class UpdateManager
      */
     public static function httpHealth(string $base, string $version): array
     {
-        $url = rtrim($base, '/') . '/api/health.php?ready=1&expect=' . urlencode($version) . '&_=' . bin2hex(random_bytes(4));
+        $url = rtrim($base, '/') . '/api/health.php?ready=1&expect=' . urlencode($version) . '&lang=' . Translator::getLang() . '&_=' . bin2hex(random_bytes(4));
         $detail = '';
         for ($attempt = 1; $attempt <= 3; $attempt++) {
             $ch = curl_init($url);
@@ -1101,7 +1101,7 @@ class UpdateManager
             $err = curl_error($ch);
             curl_close($ch);
             if ($code === 0) {
-                $detail = $err ?: 'sin respuesta';
+                $detail = $err ?: Translator::t('update.health.no_answer');
                 if ($attempt < 3) { sleep(1); continue; }
                 return ['reachable' => false, 'ok' => false, 'detail' => $detail];
             }
@@ -1110,7 +1110,7 @@ class UpdateManager
             if ($code === 200 && ($data['ready'] ?? false) === true && ($data['version'] ?? '') === $version) {
                 return ['reachable' => true, 'ok' => true, 'detail' => "health $code, v$version"];
             }
-            $detail = "HTTP $code" . (isset($data['version']) ? ', versión ' . $data['version'] : '') . (isset($data['problems']) ? ', ' . implode('; ', (array) $data['problems']) : '');
+            $detail = (isset($data['version']) ? Translator::t('update.health.http', ['code' => $code, 'version' => $data['version']]) : "HTTP $code") . (isset($data['problems']) ? ', ' . implode('; ', (array) $data['problems']) : '');
             // OPcache puede tardar ~2 s en revalidar: reintentar antes de dar por fallida.
             if ($attempt < 3) sleep(2);
         }

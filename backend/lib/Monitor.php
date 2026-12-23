@@ -176,7 +176,7 @@ final class Monitor {
             $job = $this->db->queryOne("SELECT status, error_message FROM audit_jobs WHERE audit_id = ?", [$run['audit_id']]);
             $lost = strtotime($run['created_at']) < time() - self::LOST_SECONDS;
             if (($job['status'] ?? '') === 'failed' || $lost || !$job) {
-                $this->fail($run, (string) ($job['error_message'] ?? '') ?: Translator::t('admin_api.monitor.lost'));
+                $this->fail($run, (string) ($job['error_message'] ?? '') ?: '@admin_api.monitor.lost');
                 $n++;
             }
         }
@@ -221,7 +221,7 @@ final class Monitor {
         $m = $claimed ? $this->db->queryOne("SELECT * FROM monitors WHERE id = ?", [$run['monitor_id']]) : null;
         if (!$m) return;
         ReportSummary::inLang($m['lang'], function () use ($m, $error) {
-            $vars = ['name' => $m['name'], 'url' => $m['url'], 'domain' => $m['domain'], 'reason' => $error, 'company' => ReportSummary::companyName()];
+            $vars = ['name' => $m['name'], 'url' => $m['url'], 'domain' => $m['domain'], 'reason' => QueueManager::errorText($error), 'company' => ReportSummary::companyName()];
             $this->mail($m, Translator::t('email.monitor_failed.subject', $vars), Translator::t('email.monitor_failed.body', $vars));
         });
     }
@@ -308,7 +308,7 @@ final class Monitor {
             'lastRun' => $last ? [
                 'id' => (int) $last['id'], 'status' => $last['status'],
                 'score' => $last['score'] === null ? null : (int) $last['score'], 'level' => $last['level'],
-                'error' => $last['error'], 'at' => $last['finished_at'] ?: $last['created_at'],
+                'error' => $last['error'] === null ? null : QueueManager::errorText($last['error']), 'at' => $last['finished_at'] ?: $last['created_at'],
             ] : null,
             'scores' => array_map(fn($r) => (int) $r['score'], $scores),
         ];
@@ -344,7 +344,7 @@ final class Monitor {
                 'resolved' => $c ? array_column($c['resolved'], 'name') : [],
                 'appeared' => $c ? array_column([...$c['appeared'], ...$c['worsened']], 'name') : [],
             ];
-            if ($internal) $row += ['auditId' => $r['audit_id'], 'error' => $r['error']];
+            if ($internal) $row += ['auditId' => $r['audit_id'], 'error' => $r['error'] === null ? null : QueueManager::errorText($r['error'])];
             $out[] = $row;
         }
         return ['runs' => $out, 'baselineRunId' => $baseId ?: null, 'progress' => $progress];

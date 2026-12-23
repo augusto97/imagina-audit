@@ -18,4 +18,27 @@ return [
 
     // Textos comunes a varias métricas
     'unverifiable'      => 'No verificable',
+
+    // Pasos que se ven mientras corre el análisis
+    'step.queued'         => 'En espera: tu análisis empieza en un momento',
+    'step.init'           => 'Empezando el análisis…',
+    'step.fetch'          => 'Descargando la página…',
+    'step.wordpress'      => 'Buscando WordPress, tema y plugins…',
+    'step.security'       => 'Revisando la seguridad…',
+    'step.performance'    => 'Midiendo la velocidad con Google PageSpeed…',
+    'step.seo'            => 'Revisando el SEO…',
+    'step.mobile'         => 'Revisando la versión móvil…',
+    'step.infrastructure' => 'Revisando el servidor…',
+    'step.conversion'     => 'Buscando herramientas de marketing…',
+    'step.page_health'    => 'Buscando enlaces y archivos rotos…',
+    'step.wp_internal'    => 'Revisando los datos internos…',
+    'step.techstack'      => 'Identificando las tecnologías…',
+    'step.compile'        => 'Preparando el informe…',
+
+    // Fallos propios (QueueManager::FAIL_*)
+    'fail.stale'    => 'El análisis tardó demasiado y se canceló. Inténtalo de nuevo.',
+    'fail.attempts' => 'El análisis falló varias veces y se detuvo. Si sigue pasando, escríbenos.',
+    'fail.save'     => 'No se pudo guardar el resultado. Inténtalo de nuevo.',
+    'fail.restored' => 'Se canceló al restaurar una copia de seguridad.',
+    'fail.internal' => 'Ocurrió un error al analizar el sitio. Inténtalo de nuevo.',
 ];

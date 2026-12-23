@@ -86,7 +86,7 @@ function getOrRunAudit(string $url, string $lang, string $ip): array {
         return $result;
     } catch (Throwable $e) {
         $known = $e instanceof RuntimeException && !$e instanceof PDOException;
-        QueueManager::markFailed($auditId, $known ? $e->getMessage() : 'Error guardando el resultado.');
+        QueueManager::markFailed($auditId, $known ? $e->getMessage() : QueueManager::FAIL_INTERNAL);
         throw $e;
     } finally {
         // Mientras esto ocupaba el hueco, la cola no podía avanzar.

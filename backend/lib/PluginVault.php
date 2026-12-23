@@ -28,7 +28,7 @@ class PluginVault {
         return [
             'wp-snapshot' => [
                 'displayName' => 'wp-snapshot',
-                'description' => 'Plugin de WordPress que genera un snapshot completo del sitio (plugins, BD, cron, seguridad) en un JSON. Necesario para el análisis interno de Imagina Audit.',
+                'description' => Translator::t('plugin_vault.wp_snapshot.description'),
                 'githubRepo'  => 'mrabro/wp-snapshot',
                 'pluginFolder' => 'wp-snapshot',  // nombre limpio dentro del ZIP
             ],

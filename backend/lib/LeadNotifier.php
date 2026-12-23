@@ -55,13 +55,14 @@ final class LeadNotifier {
                 [$db->nowMinus(3 * 86400)]
             );
             foreach ($rows as $row) {
+                $reason = QueueManager::errorText($row['error_message']);
                 $data = json_decode((string) $row['lead_data_json'], true) ?: [];
                 $lead = LeadCapture::clean($data);
                 if (!empty($data['failNotified']) || ($lead['leadEmail'] === '' && $lead['leadWhatsapp'] === '')) continue;
                 $data['failNotified'] = true;
                 $db->execute("UPDATE audit_jobs SET lead_data_json = ? WHERE audit_id = ?", [json_encode($data, JSON_UNESCAPED_UNICODE), $row['audit_id']]);
-                self::toTeam('lead_failed', ['url' => $row['url'], 'reason' => (string) $row['error_message']], $lead);
-                self::webhook('lead.audit_failed', ['url' => $row['url'], 'domain' => Project::domainFromUrl($row['url']), 'error' => (string) $row['error_message']], $lead);
+                self::toTeam('lead_failed', ['url' => $row['url'], 'reason' => $reason], $lead);
+                self::webhook('lead.audit_failed', ['url' => $row['url'], 'domain' => Project::domainFromUrl($row['url']), 'error' => $reason], $lead);
                 $n++;
             }
         } catch (Throwable $e) {
