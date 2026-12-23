@@ -61,9 +61,9 @@ class SecurityWpChecker {
             '/installer.php' => '/duplicator/i',
         ];
         $open = [];
-        $answered = 0;
-        foreach (self::fetchInstallers($this->urls) as $path => $response) {
-            if ($response['statusCode'] > 0) $answered++;
+        $responses = self::fetchInstallers($this->urls);
+        $answered = Fetcher::conclusive(...array_values($responses));
+        foreach ($responses as $path => $response) {
             if ($response['statusCode'] === 200 && preg_match($signatures[$path], $response['body'])) $open[] = $path;
         }
         $state = $open ? 'open' : ($answered ? 'ok' : 'unknown');
@@ -72,13 +72,12 @@ class SecurityWpChecker {
 
     public function checkDirectoryListing(): array {
         $listings = [];
-        $answered = 0;
+        $responses = [];
         foreach (['/wp-content/uploads/', '/wp-content/plugins/'] as $dir) {
-            $response = Fetcher::get($this->urls->wpSite . $dir, 5, true, 0, self::FILE_BYTES);
-            if ($response['statusCode'] > 0) $answered++;
+            $responses[] = $response = Fetcher::get($this->urls->wpSite . $dir, 5, true, 0, self::FILE_BYTES);
             if ($response['statusCode'] === 200 && preg_match('#<title>\s*(?:Index of|Directory listing for|Índice de)\s+/#iu', $response['body'])) $listings[] = $dir;
         }
-        $state = $listings ? 'exposed' : ($answered ? 'ok' : 'unknown');
+        $state = $listings ? 'exposed' : (Fetcher::conclusive(...$responses) ? 'ok' : 'unknown');
         return $this->metric(
             'directory_listing', 'dir', count($listings), ['exposed' => 65, 'ok' => 100, 'unknown' => null][$state], $state,
             ['count' => count($listings), 'list' => implode(', ', $listings)], ['exposed' => $listings]

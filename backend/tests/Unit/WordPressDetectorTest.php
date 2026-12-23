@@ -233,6 +233,16 @@ final class WordPressDetectorTest extends ScanTestCase
     }
 
     #[Test]
+    public function a_rate_limited_answer_does_not_prove_that_the_site_is_protected(): void
+    {
+        $this->serve('~^https://sitio\.com/(?!$)~', 'Too Many Requests', 429);
+        $module = $this->analyze(self::THEME_CSS);
+        foreach (['xmlrpc_active', 'user_enumeration', 'sensitive_files'] as $id) {
+            $this->assertNull($this->metric($module, $id)['score'], $id);
+        }
+    }
+
+    #[Test]
     public function real_php_errors_are_detected_and_examples_are_not(): void
     {
         $warning = "<br />\n<b>Warning</b>:  Undefined variable \$x in <b>/home/u/public_html/wp-content/themes/a/header.php</b> on line <b>12</b><br />";

@@ -163,9 +163,9 @@ class SecurityTransportChecker {
 
     public function checkSourceCodeExposure(): array {
         $found = [];
-        $answered = 0;
-        foreach (self::fetchSource($this->urls) as $path => $response) {
-            if ($response['statusCode'] > 0) $answered++;
+        $responses = self::fetchSource($this->urls);
+        $answered = Fetcher::conclusive(...array_values($responses));
+        foreach ($responses as $path => $response) {
             if ($response['statusCode'] === 200 && preg_match(self::SOURCE_FILES[$path], $response['body'])) $found[] = $path;
         }
         // En WordPress el .env ya lo revisa "archivos sensibles".

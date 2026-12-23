@@ -91,6 +91,15 @@ class Fetcher {
         return self::$insecureHosts[strtolower($host)] ?? null;
     }
 
+    /**
+     * ¿Estas respuestas permiten decir que un archivo NO está? Un 429, un 5xx o
+     * un corte no prueban nada; deben contestar de verdad al menos la mitad.
+     */
+    public static function conclusive(array ...$responses): bool {
+        $valid = array_filter($responses, fn($r) => $r['statusCode'] > 0 && $r['statusCode'] !== 429 && $r['statusCode'] < 500);
+        return $valid !== [] && count($valid) * 2 >= count($responses);
+    }
+
     /** ¿El resultado falló por el certificado del sitio (y no por la red)? */
     public static function isCertificateError(array $result): bool {
         // 51/60: certificado no válido para el host o cadena no verificable.
