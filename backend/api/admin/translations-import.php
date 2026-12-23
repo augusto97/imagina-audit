@@ -67,9 +67,10 @@ if (!preg_match('/^[a-z]{2}$/', $code)) {
 
 // Si el idioma no existe aún en la DB, lo creamos sobre la marcha para que
 // el admin pueda importar un pack sin haber creado manualmente el idioma antes.
+// En la vista previa no se crea nada: `languageCreated` avisa de que se creará.
 $existingLang = Languages::find($code);
-$createdLanguage = false;
-if (!$existingLang) {
+$createdLanguage = !$existingLang;
+if (!$existingLang && !$dryRun) {
     try {
         Languages::upsert([
             'code' => $code,
@@ -79,9 +80,9 @@ if (!$existingLang) {
             'isPublic' => true,
             'sortOrder' => 100,
         ]);
-        $createdLanguage = true;
     } catch (Throwable $e) {
-        Response::error(Translator::t('admin_api.languages.save_error') . ': ' . $e->getMessage(), 500);
+        Logger::error('translations-import: no se pudo crear el idioma: ' . $e->getMessage());
+        Response::error(Translator::t('admin_api.languages.save_error'), 500);
     }
 }
 
