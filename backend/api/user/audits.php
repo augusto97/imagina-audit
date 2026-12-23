@@ -89,6 +89,8 @@ if ($method === 'DELETE') {
             "UPDATE audits SET is_deleted = 1 WHERE id = ?",
             [$id]
         );
+        // La cola guarda otra copia de los datos de contacto.
+        $db->execute("DELETE FROM audit_jobs WHERE audit_id = ?", [$id]);
         Response::success(['ok' => true]);
     } catch (Throwable $e) {
         Logger::error('user/audits DELETE falló: ' . $e->getMessage());

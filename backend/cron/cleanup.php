@@ -12,6 +12,8 @@
  * Acciones:
  *   - Borra rate_limits de más de 1 hora.
  *   - Borra login_attempts de más de 15 minutos.
+ *   - Olvida la IP de los análisis de más de 30 días.
+ *   - Borra los restos de informes eliminados (cola, snapshots, checklist).
  *   - Borra archivos de cache expirados.
  *   - Rota logs > 30 días (Logger::rotate).
  */
@@ -26,7 +28,7 @@ spl_autoload_register(function (string $class) {
 });
 
 if (php_sapi_name() !== 'cli') {
-    $token = (string) ($_GET['token'] ?? '');
+    $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
     $expected = '';
     try { $expected = QueueManager::ensureCronToken(); } catch (Throwable $e) {}
     // Si no podemos resolver token (DB caída, instalación rota), denegamos:
@@ -40,7 +42,7 @@ if (php_sapi_name() !== 'cli') {
 
 set_time_limit(120);
 
-$stats = ['rate_limits' => 0, 'login_attempts' => 0, 'audit_jobs' => 0, 'audits_retention' => 0, 'cache_files' => 0, 'log_files' => 0, 'errors' => []];
+$stats = ['rate_limits' => 0, 'login_attempts' => 0, 'audit_jobs' => 0, 'audits_retention' => 0, 'ips' => 0, 'orphans' => 0, 'cache_files' => 0, 'log_files' => 0, 'errors' => []];
 
 try {
     $db = Database::getInstance();
@@ -51,7 +53,9 @@ try {
 
     // Login attempts (ventana de 15 minutos)
     try {
-        $stats['login_attempts'] = $db->execute("DELETE FROM login_attempts WHERE attempted_at < ?", [$db->nowMinus(900)]);
+        foreach (['login_attempts', 'user_login_attempts'] as $table) {
+            $stats['login_attempts'] += $db->execute("DELETE FROM $table WHERE attempted_at < ?", [$db->nowMinus(LoginThrottle::WINDOW)]);
+        }
     } catch (Throwable $e) {
         // Tabla podría no existir aún si nadie ha intentado loguearse
     }
@@ -103,6 +107,14 @@ try {
     } catch (Throwable $e) {
         $stats['errors'][] = 'audits retention: ' . $e->getMessage();
     }
+
+    // Datos personales: después de la retención, para barrer también sus restos.
+    try {
+        $stats['orphans'] = AuditData::sweepOrphans($db);
+        $stats['ips'] = AuditData::forgetIps($db);
+    } catch (Throwable $e) {
+        $stats['errors'][] = 'datos personales: ' . $e->getMessage();
+    }
 } catch (Throwable $e) {
     $stats['errors'][] = 'DB cleanup: ' . $e->getMessage();
 }
@@ -135,10 +147,10 @@ try {
 }
 
 $msg = sprintf(
-    '[%s] cleanup: rate_limits=%d login_attempts=%d audit_jobs=%d audits_retention=%d cache_files=%d log_files=%d errors=%d',
+    '[%s] cleanup: rate_limits=%d login_attempts=%d audit_jobs=%d audits_retention=%d ips=%d orphans=%d cache_files=%d log_files=%d errors=%d',
     date('Y-m-d H:i:s'),
     $stats['rate_limits'], $stats['login_attempts'], $stats['audit_jobs'],
-    $stats['audits_retention'], $stats['cache_files'], $stats['log_files'],
+    $stats['audits_retention'], $stats['ips'], $stats['orphans'], $stats['cache_files'], $stats['log_files'],
     count($stats['errors'])
 );
 
