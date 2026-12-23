@@ -25,8 +25,9 @@ if (!isset($catalog[$slug])) {
 
 $path = PluginVault::getZipPath($slug);
 
-// Primera vez: intentar descargar bajo demanda
-if ($path === null) {
+// Primera vez: intentar descargar bajo demanda. Con tope: si GitHub no responde,
+// cada visita ocuparía un proceso hasta 60 segundos.
+if ($path === null && RateLimiter::allow('plugin-refresh', 'todos', 6)) {
     set_time_limit(60);
     PluginVault::refresh($slug);
     $path = PluginVault::getZipPath($slug);
