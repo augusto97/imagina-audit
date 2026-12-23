@@ -16,8 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
-$id = trim($_GET['id'] ?? '');
-if (empty($id)) {
+$id = is_string($_GET['id'] ?? null) ? trim($_GET['id']) : '';
+if ($id === '') {
     Response::error(Translator::t('api.progress.id_required'), 400);
 }
 
@@ -41,7 +41,10 @@ if (($state['status'] ?? '') === 'queued') {
     // 'running' dejamos de kickear (no hay slot libre o ya no está queued).
     try {
         if (QueueManager::runningCount() < QueueManager::getMaxConcurrent()) {
-            QueueManager::kickDrain();
+            // Si lleva rato esperando, la consola no lo está sacando: probar
+            // también por HTTP.
+            $waiting = time() - (int) ($state['startedAt'] ?? time());
+            QueueManager::kickDrain($waiting > 15);
         }
     } catch (Throwable $e) {
         // El kick es best-effort; el cron de fallback drenará igualmente.

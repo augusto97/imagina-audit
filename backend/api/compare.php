@@ -16,15 +16,16 @@ $body = Response::getJsonBody();
 // Idioma activo — el resto del backend (audit.php) lo hace; sin esto los
 // strings del result_json comparado salen en el default (en) aunque el
 // visitante pidió la comparación en español.
-$lang = strtolower(substr(trim($body['lang'] ?? ''), 0, 2));
-if (in_array($lang, Translator::supported(), true)) {
-    Translator::setLang($lang);
+$lang = is_string($body['lang'] ?? null) ? strtolower(substr(trim($body['lang']), 0, 2)) : '';
+if (!in_array($lang, Translator::supported(), true)) {
+    $lang = Translator::getLang();
 }
+Translator::setLang($lang);
 
-$url1 = trim($body['url1'] ?? '');
-$url2 = trim($body['url2'] ?? '');
+$url1 = is_string($body['url1'] ?? null) ? trim($body['url1']) : '';
+$url2 = is_string($body['url2'] ?? null) ? trim($body['url2']) : '';
 
-if (empty($url1) || empty($url2)) {
+if ($url1 === '' || $url2 === '') {
     Response::error(Translator::t('api.compare.urls_required'));
 }
 
@@ -36,76 +37,84 @@ try {
 }
 
 // Rate limiting (no aplica si estás logueado como admin)
-$ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+$ip = RateLimiter::ip();
 $maxPerHour = (int) env('RATE_LIMIT_MAX_PER_HOUR', '10');
 try {
     $row = Database::getInstance()->queryOne("SELECT value FROM settings WHERE `key` = 'rate_limit_max_per_hour'");
     if ($row && is_numeric($row['value'])) $maxPerHour = (int) $row['value'];
 } catch (Throwable $e) { /* usar valor de .env */ }
 $isAdmin = Auth::checkAuth();
-try {
-    $db = Database::getInstance();
-    $db->execute("DELETE FROM rate_limits WHERE request_time < ?", [$db->nowMinus(3600)]);
-    if (!$isAdmin) {
-        $count = (int) $db->scalar(
-            "SELECT COUNT(*) FROM rate_limits WHERE ip_address = ? AND endpoint = 'compare'",
-            [$ip]
-        );
-        if ($count >= $maxPerHour) {
-            Response::error(Translator::t('api.compare.rate_limit'), 429);
-        }
-    }
-    $db->execute("INSERT INTO rate_limits (ip_address, endpoint) VALUES (?, 'compare')", [$ip]);
-} catch (Throwable $e) {
-    // Continuar sin rate limiting
+// Los análisis tardan: sin soltar la sesión, el panel del admin se quedaría
+// esperando a que terminen.
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+
+if (!$isAdmin && !RateLimiter::allow('compare', $ip, $maxPerHour)) {
+    Response::error(Translator::t('api.compare.rate_limit'), 429);
 }
+
+/** No queda ningún hueco para analizar ahora mismo. */
+final class CompareBusy extends RuntimeException {}
 
 /**
- * Obtiene o ejecuta una auditoría para una URL
+ * Obtiene o ejecuta una auditoría para una URL.
+ *
+ * Un análisis nuevo ocupa un hueco de la cola: sin eso, unas cuantas
+ * comparaciones simultáneas saltaban el límite y agotaban el servidor.
  */
-function getOrRunAudit(string $url): array {
-    $cacheTtl = (int) env('CACHE_TTL_SECONDS', '86400');
+function getOrRunAudit(string $url, string $lang, string $ip): array {
     $db = Database::getInstance();
+    $cacheTtl = (int) env('CACHE_TTL_SECONDS', '86400');
+    $setting = $db->scalar("SELECT value FROM settings WHERE `key` = 'cache_ttl_seconds'");
+    if (is_numeric($setting)) $cacheTtl = (int) $setting;
 
-    // Scope del cache: el endpoint es público, no debe devolver audits
-    // que pertenezcan a usuarios registrados (filtra `user_id IS NULL`)
-    // ni audits borrados. Antes podía servir el result_json de un audit
-    // privado a cualquier visitante que conociera la URL del cliente.
-    $cached = $db->queryOne(
-        "SELECT result_json FROM audits WHERE url = ? AND user_id IS NULL AND is_deleted = 0 AND created_at > ? ORDER BY created_at DESC LIMIT 1",
-        [$url, $db->nowMinus($cacheTtl)]
-    );
+    // Endpoint público: solo análisis anónimos, nunca los de una cuenta.
+    $cached = AuditCache::find($db, $url, $lang, $cacheTtl, false, null);
+    $result = $cached ? JsonStore::decode($cached['result_json']) : null;
+    if (is_array($result)) return $result;
 
-    if ($cached) {
-        return JsonStore::decode($cached['result_json']) ?? [];
+    $recentError = QueueManager::findRecentFailure($url);
+    if ($recentError !== null) throw new RuntimeException($recentError);
+
+    $auditId = AuditOrchestrator::generateUuid();
+    $data = ['lang' => $lang, 'source' => 'compare'];
+    if (!QueueManager::reserveSlot($auditId, $url, $data, $ip)) throw new CompareBusy();
+
+    try {
+        $result = (new AuditOrchestrator($url, $data, null, $auditId))->run();
+        $result = QueueManager::saveResult($result, $data, $ip);
+        QueueManager::markCompleted($auditId);
+        return $result;
+    } catch (Throwable $e) {
+        $known = $e instanceof RuntimeException && !$e instanceof PDOException;
+        QueueManager::markFailed($auditId, $known ? $e->getMessage() : 'Error guardando el resultado.');
+        throw $e;
     }
-
-    // Ejecutar auditoría nueva
-    $orchestrator = new AuditOrchestrator($url);
-    $result = $orchestrator->run();
-
-    // Guardar en DB
-    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    $db->execute(
-        "INSERT INTO audits (id, url, domain, global_score, global_level, is_wordpress, scan_duration_ms, result_json, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        [
-            $result['id'], $result['url'], $result['domain'],
-            $result['globalScore'], $result['globalLevel'],
-            $result['isWordPress'] ? 1 : 0, $result['scanDurationMs'],
-            JsonStore::encode($result), $ip,
-        ]
-    );
-
-    return $result;
 }
 
 try {
-    // Ejecutar secuencialmente
-    $audit1 = getOrRunAudit($url1);
-    $audit2 = getOrRunAudit($url2);
+    // Uno detrás de otro: así la comparación ocupa un solo hueco a la vez.
+    [$audit1, $audit2] = array_map(
+        fn($url) => PublicReport::forViewer(
+            Scoring::recalculate(PublicReport::strip(getOrRunAudit($url, $lang, $ip))),
+            [],
+            $isAdmin
+        ),
+        [$url1, $url2]
+    );
+} catch (CompareBusy $e) {
+    header('Retry-After: 60');
+    Response::error(Translator::t('api.compare.busy'), 503);
 } catch (Throwable $e) {
-    Response::error(Translator::t('api.compare.runtime_error', ['details' => $e->getMessage()]), 422);
+    // Solo los mensajes escritos para el visitante; el resto, al registro.
+    $known = $e instanceof RuntimeException && !$e instanceof PDOException;
+    if (!$known) Logger::error('Comparación fallida: ' . $e->getMessage());
+    Response::error($known
+        ? Translator::t('api.compare.runtime_error', ['details' => $e->getMessage()])
+        : Translator::t('api.audit.runtime_error'), 422);
 }
+
+// El informe puede ser de otra persona: su id abriría el completo.
+if (!$isAdmin) unset($audit1['id'], $audit2['id']);
 
 // Generar comparación
 $moduleComparison = [];
@@ -117,14 +126,15 @@ foreach ($audit1['modules'] as $mod1) {
             break;
         }
     }
-    $s1 = $mod1['score'] ?? 0;
-    $s2 = $mod2Score ?? 0;
+    $s1 = $mod1['score'] ?? null;
+    $s2 = $mod2Score;
     $moduleComparison[] = [
         'moduleId' => $mod1['id'],
         'moduleName' => $mod1['name'],
         'score1' => $s1,
         'score2' => $s2,
-        'winner' => $s1 > $s2 ? 'url1' : ($s2 > $s1 ? 'url2' : 'tie'),
+        // Sin nota en uno de los dos (no se pudo medir) no hay ganador.
+        'winner' => $s1 === null || $s2 === null || $s1 === $s2 ? 'tie' : ($s1 > $s2 ? 'url1' : 'url2'),
     ];
 }
 
