@@ -8,30 +8,37 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
-$id = $_GET['id'] ?? '';
-if (empty($id)) {
+$id = is_string($_GET['id'] ?? null) ? trim($_GET['id']) : '';
+if ($id === '') {
     Response::error(Translator::t('api.audit.id_required'));
 }
 
 try {
     $db = Database::getInstance();
-    $audit = $db->queryOne("SELECT result_json, lead_email, lead_whatsapp, lead_name FROM audits WHERE id = ?", [$id]);
-
-    if (!$audit) {
+    $audit = $db->queryOne(
+        "SELECT result_json, user_id, lead_name, lead_email, lead_whatsapp FROM audits WHERE id = ? AND is_deleted = 0",
+        [$id]
+    );
+    $result = $audit ? JsonStore::decode($audit['result_json']) : null;
+    if (!is_array($result)) {
         Response::error(Translator::t('api.audit.not_found'), 404);
     }
 
-    $result = JsonStore::decode($audit['result_json']);
+    $privileged = PublicReport::isPrivileged($audit['user_id'] !== null ? (int) $audit['user_id'] : null);
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+
+    // El análisis interno no sale por esta ruta ni siquiera para el admin: el
+    // panel lo lee de api/admin/lead-detail.php.
+    $result = PublicReport::strip($result);
     // Re-evaluar scores con la config ACTUAL — sin esto, audits viejos
     // muestran su score original aunque el admin haya ajustado pesos /
     // thresholds / disabled metrics. Coherencia para el cliente.
-    if (is_array($result)) {
-        $result = Scoring::recalculate($result);
-        // Meta para el gating del frontend (modo 'gated'): ¿ya hay un lead
-        // asociado a este audit? Si sí, no volvemos a bloquear el informe.
-        // No exponemos los datos del lead — solo el booleano.
-        $result['_leadCaptured'] = !empty($audit['lead_email']) || !empty($audit['lead_whatsapp']);
-    }
+    $result = Scoring::recalculate($result);
+    // `_leadCaptured` y `locked` le dicen al frontend si debe pedir los datos;
+    // los del contacto nunca se exponen.
+    $result = PublicReport::forViewer($result, $audit, $privileged);
+    $result['id'] = $id;
+
     Response::success($result);
 } catch (Throwable $e) {
     Logger::error('Error obteniendo auditoría: ' . $e->getMessage());

@@ -18,6 +18,7 @@ return [
     // ——— /api/compare.php ——————————————————————————————————————
     'compare.urls_required' => 'Ambas URLs son obligatorias.',
     'compare.rate_limit'    => 'Has alcanzado el límite de comparaciones por hora.',
+    'compare.busy'          => 'Ahora mismo hay muchos análisis en marcha. Inténtalo de nuevo en un minuto.',
     'compare.runtime_error' => 'Error al analizar los sitios: {{details}}',
 
     // ——— /api/history.php ——————————————————————————————————————
@@ -33,5 +34,7 @@ return [
     'lead.email_invalid'     => 'El email no es válido.',
     'lead.name_required'     => 'El nombre es obligatorio.',
     'lead.whatsapp_required' => 'El WhatsApp es obligatorio.',
+    'lead.contact_required'  => 'Déjanos un email o un WhatsApp para enviarte el informe.',
+    'lead.rate_limit'        => 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
     'lead.capture_error'     => 'No se pudieron guardar tus datos. Intenta nuevamente.',
 ];

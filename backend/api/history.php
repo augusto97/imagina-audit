@@ -8,53 +8,52 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
-$domain = trim($_GET['domain'] ?? '');
-if (empty($domain)) {
+$domain = is_string($_GET['domain'] ?? null) ? trim($_GET['domain']) : '';
+if ($domain === '') {
     Response::error(Translator::t('api.history.domain_required'));
 }
 
 try {
     $db = Database::getInstance();
-    // Antes el endpoint era totalmente público y devolvía audits de
-    // cualquier dueño para cualquier dominio. Esto leakeaba a competidores
-    // los hallazgos técnicos de un dominio dado más los IDs (utilizables
-    // contra audit-status.php). Ahora el alcance se decide por sesión:
-    //   - admin autenticado → todos los audits del dominio
-    //   - user autenticado → solo audits propios del dominio
-    //   - anónimo → solo audits anónimos (user_id IS NULL) y no borrados
-    $authUser = UserAuth::checkAuth();
+    // El alcance depende de la sesión:
+    //   - admin → todos los análisis del dominio
+    //   - usuario → solo los suyos
+    //   - anónimo → solo los anónimos, y sin `id`: con él, cualquiera podría
+    //     leer el informe completo que otra persona pidió
+    // Las copias servidas desde la caché no cuentan: son el mismo análisis.
     $isAdmin = Auth::checkAuth();
-    if ($isAdmin) {
-        $rows = $db->query(
-            "SELECT id, global_score, global_level, result_json, created_at FROM audits WHERE domain = ? AND is_deleted = 0 ORDER BY created_at DESC LIMIT 12",
-            [$domain]
-        );
-    } elseif ($authUser) {
-        $rows = $db->query(
-            "SELECT id, global_score, global_level, result_json, created_at FROM audits WHERE domain = ? AND user_id = ? AND is_deleted = 0 ORDER BY created_at DESC LIMIT 12",
-            [$domain, (int) $authUser['id']]
-        );
+    $user = $isAdmin ? null : UserAuth::currentUser();
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+
+    $scope = '';
+    $params = [$domain];
+    if ($user) {
+        // Aquí sí entran sus copias: es como se guarda un resultado de la caché.
+        $scope = ' AND user_id = ?';
+        $params[] = (int) $user['id'];
+    } elseif (!$isAdmin) {
+        $scope = ' AND user_id IS NULL AND source_audit_id IS NULL';
     } else {
-        $rows = $db->query(
-            "SELECT id, global_score, global_level, result_json, created_at FROM audits WHERE domain = ? AND user_id IS NULL AND is_deleted = 0 ORDER BY created_at DESC LIMIT 12",
-            [$domain]
-        );
+        $scope = ' AND source_audit_id IS NULL';
     }
+    $rows = $db->query(
+        "SELECT id, global_score, global_level, result_json, created_at FROM audits
+         WHERE domain = ? AND is_deleted = 0$scope ORDER BY created_at DESC LIMIT 12",
+        $params
+    );
 
     $history = [];
     foreach ($rows as $row) {
-        $result = JsonStore::decode($row['result_json']) ?? [];
-        $moduleScores = [];
-        foreach ($result['modules'] ?? [] as $mod) {
-            $moduleScores[$mod['id']] = $mod['score'] ?? 0;
-        }
-        $history[] = [
-            'id' => $row['id'],
-            'globalScore' => (int) $row['global_score'],
-            'globalLevel' => $row['global_level'],
-            'moduleScores' => $moduleScores,
+        $result = JsonStore::decode($row['result_json']);
+        $result = Scoring::recalculate(PublicReport::strip(is_array($result) ? $result : []));
+        $entry = [
+            'globalScore' => (int) ($result['globalScore'] ?? $row['global_score']),
+            'globalLevel' => $result['globalLevel'] ?? $row['global_level'],
+            'moduleScores' => (object) array_column($result['modules'] ?? [], 'score', 'id'),
             'createdAt' => $row['created_at'],
         ];
+        if ($isAdmin || $user) $entry = ['id' => $row['id']] + $entry;
+        $history[] = $entry;
     }
 
     // Calcular tendencia
