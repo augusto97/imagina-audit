@@ -127,7 +127,7 @@ try {
     $ttl = (int) (env('CACHE_TTL_SECONDS', 86400));
     $cutoff = time() - $ttl;
     if (is_dir($cacheDir)) {
-        foreach (glob($cacheDir . '/*.json') ?: [] as $file) {
+        foreach ([...(glob($cacheDir . '/*.json') ?: []), ...(glob($cacheDir . '/og-*.png') ?: [])] as $file) {
             if (filemtime($file) < $cutoff) {
                 @unlink($file);
                 $stats['cache_files']++;

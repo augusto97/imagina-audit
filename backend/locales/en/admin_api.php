@@ -190,4 +190,9 @@ return [
     'monitor.lost'           => 'The scan never ran. Check the cron in Diagnostics.',
     'monitor.not_found'      => 'Monitored site not found.',
     'monitor.invalid_action' => 'Invalid action.',
+
+    // ——— Sitio completo ————————————————————————————————————————————
+    'site_audit.server_timeout' => 'The server stopped the review several times at the same point (hosting time limit). Try with fewer pages.',
+    'site_audit.not_found'      => 'Review not found.',
+    'site_audit.invalid_action' => 'Invalid action.',
 ];

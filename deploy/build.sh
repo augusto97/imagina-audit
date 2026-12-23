@@ -110,6 +110,9 @@ cat > "$DEPLOY_DIR/.htaccess" << 'EOF'
   RewriteCond %{REQUEST_URI} ^/api/
   RewriteRule ^ - [L]
 
+  # Los informes llevan título e imagen propios al compartir el enlace.
+  RewriteRule ^results/([0-9a-fA-F-]{36})/?$ api/report.php?id=$1 [L]
+
   # Dejar pasar archivos reales (assets compilados, widget, etc.)
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d

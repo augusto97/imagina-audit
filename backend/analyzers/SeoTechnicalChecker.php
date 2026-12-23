@@ -128,9 +128,8 @@ class SeoTechnicalChecker {
 
     /** Exige que el contenido sea un sitemap: muchos sitios responden 200 con una página normal. */
     private static function parseSitemap(array $response, string $url): ?array {
-        if ($response['statusCode'] !== 200) return null;
-        $body = $response['body'];
-        if (str_starts_with($body, "\x1f\x8b")) $body = self::gunzip($body);
+        $body = self::sitemapBody($response);
+        if ($body === null) return null;
         if (preg_match('/<(?:\w+:)?sitemapindex[\s>]/i', $body)) {
             return ['url' => $url, 'isIndex' => true, 'count' => (int) preg_match_all('/<(?:\w+:)?sitemap[\s>]/i', $body)];
         }
@@ -142,6 +141,12 @@ class SeoTechnicalChecker {
             return ['url' => $url, 'isIndex' => false, 'count' => (int) preg_match_all('#^https?://\S+$#m', $body)];
         }
         return null;
+    }
+
+    /** Contenido de un sitemap descargado, descomprimido si hace falta. */
+    public static function sitemapBody(array $response): ?string {
+        if ($response['statusCode'] !== 200) return null;
+        return str_starts_with($response['body'], "\x1f\x8b") ? self::gunzip($response['body']) : $response['body'];
     }
 
     /** Descomprime por partes y se detiene pronto: 1 MB comprimido puede ocupar 1 GB. */

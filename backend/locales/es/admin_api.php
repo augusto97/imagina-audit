@@ -190,4 +190,9 @@ return [
     'monitor.lost'           => 'El análisis no llegó a ejecutarse. Comprueba el cron en Diagnóstico.',
     'monitor.not_found'      => 'Sitio vigilado no encontrado.',
     'monitor.invalid_action' => 'Acción no válida.',
+
+    // ——— Sitio completo ————————————————————————————————————————————
+    'site_audit.server_timeout' => 'El servidor cortó la revisión varias veces en el mismo punto (límite de tiempo del hosting). Prueba con menos páginas.',
+    'site_audit.not_found'      => 'Revisión no encontrada.',
+    'site_audit.invalid_action' => 'Acción no válida.',
 ];

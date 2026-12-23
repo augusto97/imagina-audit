@@ -65,4 +65,20 @@ return [
     'two_factor_alert.body'    => "Alguien ha escrito la contraseña correcta del panel de Imagina Audit y está probando códigos de verificación.\n\n"
                                 . "Si no has sido tú, cambia la contraseña cuanto antes: panel → Configuración general → Contraseña.\n\n"
                                 . "Mientras tanto hemos frenado los intentos. Tú puedes seguir entrando desde los navegadores en los que ya habías entrado, o con un código de recuperación.\n",
+
+    // ——— Borrador de propuesta comercial ———————————————————————————
+    'proposal.title' => 'Propuesta para {{domain}}',
+    'proposal.intro' => "Revisamos {{domain}} y obtuvo {{score}}/100. Encontramos {{count}} puntos por mejorar.\n\nEsta propuesta explica qué arreglaríamos primero y cómo mantendríamos el sitio en buen estado.",
+    'proposal.plan'  => 'Plan {{plan}} de soporte y mantenimiento',
+
+    // ——— Vista previa al compartir un informe ————————————————————————
+    'share.kicker'         => 'Auditoría web',
+    'share.title'          => '{{domain}}: {{score}}/100 en la auditoría web',
+    'share.description'    => 'Lo primero que conviene arreglar: {{list}}.',
+    'share.description_ok' => 'Sin problemas importantes. Mira el informe completo.',
+    'share.critical'       => '{{count}} problemas críticos',
+    'share.critical_one'   => '1 problema crítico',
+    'share.warning'        => '{{count}} puntos por mejorar',
+    'share.warning_one'    => '1 punto por mejorar',
+    'share.none'           => 'Sin problemas importantes',
 ];
