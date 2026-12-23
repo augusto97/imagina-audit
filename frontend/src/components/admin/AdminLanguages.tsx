@@ -148,7 +148,7 @@ export default function AdminLanguages() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <LanguagesIcon className="h-6 w-6 text-[var(--accent-primary)]" />
+            <LanguagesIcon className="h-6 w-6 text-[var(--accent-strong)]" />
             {t('admin_languages.title')}
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">{t('admin_languages.subtitle')}</p>
@@ -169,12 +169,12 @@ export default function AdminLanguages() {
       <Card className="border-blue-200 bg-blue-50/40">
         <CardContent className="pt-4 pb-4">
           <div className="flex items-start gap-3">
-            <Info className="h-4 w-4 mt-0.5 text-blue-600 shrink-0" />
+            <Info className="h-4 w-4 mt-0.5 text-blue-700 shrink-0" />
             <div className="space-y-1 text-xs text-[var(--text-secondary)]">
               <p className="font-semibold text-[var(--text-primary)]">{t('admin_languages.info_title')}</p>
               <p>{t('admin_languages.info_line_storage')}</p>
               <p>{t('admin_languages.info_line_share')}</p>
-              <p className="text-amber-700">
+              <p className="text-amber-800">
                 <strong>{t('admin_languages.info_update_strong')}</strong> {t('admin_languages.info_update_body')}
               </p>
             </div>
@@ -209,7 +209,7 @@ export default function AdminLanguages() {
                         {lang.hasFrontendBundle ? (
                           <span className="inline-flex items-center gap-1 text-emerald-700"><FileJson className="h-3 w-3" /> {t('admin_languages.bundle_present')}</span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-amber-700"><FileJson className="h-3 w-3" /> {t('admin_languages.bundle_missing')}</span>
+                          <span className="inline-flex items-center gap-1 text-amber-800"><FileJson className="h-3 w-3" /> {t('admin_languages.bundle_missing')}</span>
                         )}
                       </div>
                     </div>
@@ -218,10 +218,11 @@ export default function AdminLanguages() {
                   <div className="space-y-1.5 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
-                        {lang.isActive ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <XCircle className="h-3.5 w-3.5 text-red-500" />}
+                        {lang.isActive ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" /> : <XCircle className="h-3.5 w-3.5 text-red-700" />}
                         {t('admin_languages.flag_active')}
                       </span>
                       <Switch
+                        aria-label={`${t('admin_languages.flag_active')}: ${lang.nativeName || lang.code}`}
                         checked={lang.isActive}
                         disabled={isDefault || busyCode === lang.code}
                         onCheckedChange={(v) => toggleFlag(lang, 'isActive', v)}
@@ -229,10 +230,11 @@ export default function AdminLanguages() {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
-                        {lang.isPublic ? <Eye className="h-3.5 w-3.5 text-emerald-600" /> : <EyeOff className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />}
+                        {lang.isPublic ? <Eye className="h-3.5 w-3.5 text-emerald-700" /> : <EyeOff className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />}
                         {t('admin_languages.flag_public')}
                       </span>
                       <Switch
+                        aria-label={`${t('admin_languages.flag_public')}: ${lang.nativeName || lang.code}`}
                         checked={lang.isPublic}
                         disabled={isDefault || busyCode === lang.code}
                         onCheckedChange={(v) => toggleFlag(lang, 'isPublic', v)}
@@ -242,12 +244,10 @@ export default function AdminLanguages() {
 
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     {!isDefault && (
-                      <Link to={`/admin/translations?lang=${lang.code}`}>
-                        <Button variant="outline" size="sm">
+                      <Button asChild variant="outline" size="sm"><Link to={`/admin/translations?lang=${lang.code}`}>
                           <Wand2 className="h-3.5 w-3.5" />
                           {t('admin_languages.translate_cta')}
-                        </Button>
-                      </Link>
+                        </Link></Button>
                     )}
                     <Button variant="ghost" size="sm" onClick={() => handleExport(lang)} disabled={busyCode === lang.code}>
                       <Download className="h-3.5 w-3.5" />
@@ -263,7 +263,7 @@ export default function AdminLanguages() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-red-600 hover:text-red-700 ml-auto"
+                        className="text-red-700 hover:text-red-700 ml-auto"
                         onClick={() => setConfirmDelete(lang)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -381,14 +381,14 @@ function CreateLanguageDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Globe2 className="h-5 w-5 text-[var(--accent-primary)]" />
+            <Globe2 className="h-5 w-5 text-[var(--accent-strong)]" />
             {t('admin_languages.create_title')}
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
           <div>
-            <Label>{t('admin_languages.field_code')}</Label>
-            <Input
+            <Label htmlFor="f-field-code">{t('admin_languages.field_code')}</Label>
+            <Input id="f-field-code"
               {...register('code', {
                 required: true,
                 pattern: /^[a-z]{2}$/i,
@@ -400,19 +400,20 @@ function CreateLanguageDialog({
               className="uppercase font-mono"
             />
             <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">{t('admin_languages.field_code_hint')}</p>
-            {errors.code && <p className="mt-1 text-[10px] text-red-600">{t('admin_languages.field_code_invalid')}</p>}
+            {errors.code && <p className="mt-1 text-[10px] text-red-700">{t('admin_languages.field_code_invalid')}</p>}
           </div>
           <div>
-            <Label>{t('admin_languages.field_name')}</Label>
-            <Input {...register('name')} placeholder="Portuguese" />
+            <Label htmlFor="f-field-name">{t('admin_languages.field_name')}</Label>
+            <Input id="f-field-name" {...register('name')} placeholder="Portuguese" />
           </div>
           <div>
-            <Label>{t('admin_languages.field_native_name')}</Label>
-            <Input {...register('nativeName')} placeholder="Português" />
+            <Label htmlFor="f-field-native-name">{t('admin_languages.field_native_name')}</Label>
+            <Input id="f-field-native-name" {...register('nativeName')} placeholder="Português" />
           </div>
           <div className="flex items-center justify-between pt-1">
             <span className="text-sm">{t('admin_languages.flag_active')}</span>
             <Switch
+              aria-label={t('admin_languages.flag_active')}
               checked={watch('isActive')}
               onCheckedChange={(v) => setValue('isActive', v)}
             />
@@ -420,6 +421,7 @@ function CreateLanguageDialog({
           <div className="flex items-center justify-between">
             <span className="text-sm">{t('admin_languages.flag_public')}</span>
             <Switch
+              aria-label={t('admin_languages.flag_public')}
               checked={watch('isPublic')}
               onCheckedChange={(v) => setValue('isPublic', v)}
             />
@@ -528,7 +530,7 @@ function ImportLanguageDialog({
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5 text-[var(--accent-primary)]" />
+            <Upload className="h-5 w-5 text-[var(--accent-strong)]" />
             {targetCode
               ? t('admin_languages.import_title_for', { code: targetCode.toUpperCase() })
               : t('admin_languages.import_title_new')}
@@ -560,7 +562,7 @@ function ImportLanguageDialog({
               />
             </label>
             {parseError && (
-              <p className="mt-2 text-[11px] text-red-600">{parseError}</p>
+              <p className="mt-2 text-[11px] text-red-700">{parseError}</p>
             )}
           </div>
 
@@ -617,7 +619,7 @@ function ImportLanguageDialog({
                       <Badge variant="outline">{t('admin_languages.import_stat_skip', { count: preview.willSkip ?? 0 })}</Badge>
                     </div>
                     {preview.languageCreated && (
-                      <p className="text-[11px] text-amber-700">{t('admin_languages.import_will_create_lang', { code: preview.lang })}</p>
+                      <p className="text-[11px] text-amber-800">{t('admin_languages.import_will_create_lang', { code: preview.lang })}</p>
                     )}
                     {preview.changes && preview.changes.length > 0 ? (
                       <div className="max-h-64 overflow-y-auto rounded-md border border-[var(--border-default)] divide-y divide-[var(--border-default)] text-[11px]">
@@ -635,7 +637,7 @@ function ImportLanguageDialog({
                               </p>
                               {c.action === 'change' && (
                                 <p className="text-[10px]">
-                                  <span className="text-red-600 line-through">{c.currentValue}</span>{' '}
+                                  <span className="text-red-700 line-through">{c.currentValue}</span>{' '}
                                   → <span className="text-emerald-700">{c.incomingValue}</span>
                                 </p>
                               )}

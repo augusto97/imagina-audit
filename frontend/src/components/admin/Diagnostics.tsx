@@ -67,7 +67,7 @@ export default function Diagnostics() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Stethoscope className="h-6 w-6 text-[var(--accent-primary)]" /> {t('settings.diag_title')}
+            <Stethoscope className="h-6 w-6 text-[var(--accent-strong)]" /> {t('settings.diag_title')}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('settings.diag_subtitle')}</p>
         </div>
@@ -77,7 +77,7 @@ export default function Diagnostics() {
             {t('common.refresh')}
           </Button>
           <Button variant="outline" size="sm" onClick={copyJson} disabled={!result}>
-            {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+            {copied ? <Check className="h-4 w-4 text-emerald-700" /> : <Copy className="h-4 w-4" />}
             {t('settings.diag_copy_for_support')}
           </Button>
         </div>
@@ -124,7 +124,7 @@ export default function Diagnostics() {
 function SummaryStat({ label, count, color }: { label: string; count: number; color: 'emerald' | 'amber' | 'red' }) {
   const styles = {
     emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    amber: 'bg-amber-50 text-amber-700 border-amber-200',
+    amber: 'bg-amber-50 text-amber-800 border-amber-200',
     red: 'bg-red-50 text-red-700 border-red-200',
   }
   return (
@@ -135,10 +135,11 @@ function SummaryStat({ label, count, color }: { label: string; count: number; co
 }
 
 function CheckCard({ check }: { check: Check }) {
+  const { t } = useTranslation()
   const icons = {
-    ok: <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />,
-    warn: <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />,
-    fail: <XCircle className="h-5 w-5 text-red-600 shrink-0" />,
+    ok: <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0" />,
+    warn: <AlertTriangle className="h-5 w-5 text-amber-800 shrink-0" />,
+    fail: <XCircle className="h-5 w-5 text-red-700 shrink-0" />,
     skip: <Clock className="h-5 w-5 text-[var(--text-tertiary)] shrink-0" />,
   }
   const borderStyle = {
@@ -159,9 +160,13 @@ function CheckCard({ check }: { check: Check }) {
       </CardHeader>
       {check.detail !== null && check.detail !== undefined && (
         <CardContent className="pt-0">
-          <pre className="overflow-x-auto rounded-lg bg-[var(--bg-secondary)] p-3 text-[11px] leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap">
-            {typeof check.detail === 'string' ? check.detail : JSON.stringify(check.detail, null, 2)}
-          </pre>
+          {/* Lo que va bien, plegado: aquí se viene a buscar lo que falla. */}
+          <details open={check.status !== 'ok'}>
+            <summary className="cursor-pointer text-xs text-[var(--text-tertiary)]">{t('settings.diag_details')}</summary>
+            <pre className="mt-2 overflow-x-auto rounded-lg bg-[var(--bg-secondary)] p-3 text-[11px] leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap">
+              {typeof check.detail === 'string' ? check.detail : JSON.stringify(check.detail, null, 2)}
+            </pre>
+          </details>
         </CardContent>
       )}
     </Card>

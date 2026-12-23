@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
+import { formatSize } from '@/lib/utils'
 
 const MONTH_VALUES = [3, 6, 12, 24] as const
 
@@ -18,13 +19,6 @@ interface Preview {
   wouldDelete: number
   wouldKeep: number
   estimatedBytesFreed: number
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1073741824) return `${(bytes / 1048576).toFixed(1)} MB`
-  return `${(bytes / 1073741824).toFixed(2)} GB`
 }
 
 export default function SettingsRetention() {
@@ -79,7 +73,7 @@ export default function SettingsRetention() {
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('settings.retention_title')}</h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">
           {t('settings.retention_subtitle_prefix')}
-          <Pin className="inline-block h-3 w-3 mx-1 text-amber-500 fill-amber-500" strokeWidth={2} />
+          <Pin className="inline-block h-3 w-3 mx-1 text-amber-800 fill-amber-500" strokeWidth={2} />
           {t('settings.retention_subtitle_suffix')}
         </p>
       </div>
@@ -88,7 +82,7 @@ export default function SettingsRetention() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Archive className="h-5 w-5 text-[var(--accent-primary)]" /> {t('settings.retention_toggle_card')}
+            <Archive className="h-5 w-5 text-[var(--accent-strong)]" /> {t('settings.retention_toggle_card')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -117,7 +111,7 @@ export default function SettingsRetention() {
                     onClick={() => setMonths(value)}
                     className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
                       months === value
-                        ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                        ? 'bg-[var(--accent-solid)] border-[var(--accent-primary)] text-[var(--accent-on)]'
                         : 'bg-white border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)]'
                     }`}
                   >
@@ -158,8 +152,8 @@ export default function SettingsRetention() {
                 </div>
                 {preview.wouldDelete > 0 && (
                   <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-                    <AlertTriangle className="h-4 w-4 inline-block mr-2 text-amber-600" />
-                    <span dangerouslySetInnerHTML={{ __html: t('settings.retention_warn_delete', { count: preview.wouldDelete, size: formatBytes(preview.estimatedBytesFreed) }) }} />
+                    <AlertTriangle className="h-4 w-4 inline-block mr-2 text-amber-800" />
+                    <span dangerouslySetInnerHTML={{ __html: t('settings.retention_warn_delete', { count: preview.wouldDelete, size: formatSize(preview.estimatedBytesFreed) }) }} />
                   </div>
                 )}
                 {preview.wouldDelete === 0 && preview.totalAudits > 0 && (
@@ -177,7 +171,7 @@ export default function SettingsRetention() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Pin className="h-5 w-5 text-amber-500 fill-amber-500" /> {t('settings.retention_how_card')}
+            <Pin className="h-5 w-5 text-amber-800 fill-amber-500" /> {t('settings.retention_how_card')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-[var(--text-secondary)]">
@@ -205,9 +199,9 @@ function StatCard({ label, value, color, icon }: {
   icon?: React.ReactNode
 }) {
   const colors = {
-    emerald: 'text-emerald-600',
-    amber: 'text-amber-600',
-    red: 'text-red-600',
+    emerald: 'text-emerald-700',
+    amber: 'text-amber-800',
+    red: 'text-red-700',
     gray: 'text-[var(--text-primary)]',
   }
   return (

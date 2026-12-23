@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, Database, ArrowRight, CheckCircle2, AlertCircle, Play, RefreshCw, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
@@ -121,7 +121,7 @@ export default function AdminDatabaseMigration() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Database className="h-6 w-6 text-[var(--accent-primary)]" />
+          <Database className="h-6 w-6 text-[var(--accent-strong)]" />
           {t('admin_db_migration.title')}
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">{t('admin_db_migration.subtitle')}</p>
@@ -152,7 +152,7 @@ export default function AdminDatabaseMigration() {
       {!status?.canMigrate ? (
         <Card>
           <CardContent className="py-8 text-center text-sm text-[var(--text-secondary)]">
-            <ShieldCheck className="h-8 w-8 text-emerald-600 mx-auto mb-2" />
+            <ShieldCheck className="h-8 w-8 text-emerald-700 mx-auto mb-2" />
             {t('admin_db_migration.nothing_to_do')}
           </CardContent>
         </Card>
@@ -162,7 +162,7 @@ export default function AdminDatabaseMigration() {
           {status?.sourceTableCounts && (
             <Card>
               <CardContent className="pt-5 space-y-2">
-                <h3 className="font-semibold text-sm">{t('admin_db_migration.source_preview')}</h3>
+                <h2 className="font-semibold text-sm">{t('admin_db_migration.source_preview')}</h2>
                 <p className="text-xs text-[var(--text-tertiary)]">{t('admin_db_migration.source_total', { count: status.sourceTotalRows ?? 0 })}</p>
                 <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3 text-xs">
                   {Object.entries(status.sourceTableCounts).map(([table, count]) => (
@@ -180,10 +180,10 @@ export default function AdminDatabaseMigration() {
           <Card>
             <CardContent className="pt-5 space-y-4">
               <div>
-                <h3 className="font-semibold text-sm flex items-center gap-2">
-                  <ArrowRight className="h-4 w-4 text-[var(--accent-primary)]" />
+                <h2 className="font-semibold text-sm flex items-center gap-2">
+                  <ArrowRight className="h-4 w-4 text-[var(--accent-strong)]" />
                   {t('admin_db_migration.target_title')}
-                </h3>
+                </h2>
                 <p className="text-xs text-[var(--text-tertiary)] mt-1">{t('admin_db_migration.target_subtitle')}</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -200,7 +200,7 @@ export default function AdminDatabaseMigration() {
                   {t('admin_db_migration.test')}
                 </Button>
                 {testResult && (
-                  <span className={`text-xs flex items-center gap-1.5 ${testResult.ok ? 'text-emerald-700' : 'text-red-600'}`}>
+                  <span className={`text-xs flex items-center gap-1.5 ${testResult.ok ? 'text-emerald-700' : 'text-red-700'}`}>
                     {testResult.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
                     {testResult.message}
                   </span>
@@ -271,10 +271,11 @@ export default function AdminDatabaseMigration() {
 function Field({ label, value, onChange, type='text', className }: {
   label: string; value: string; onChange: (v: string) => void; type?: string; className?: string
 }) {
+  const id = useId()
   return (
     <div className={className}>
-      <Label className="text-xs">{label}</Label>
-      <Input type={type} value={value} onChange={e => onChange(e.target.value)} className="mt-1" />
+      <Label htmlFor={id} className="text-xs">{label}</Label>
+      <Input id={id} type={type} value={value} onChange={e => onChange(e.target.value)} className="mt-1" />
     </div>
   )
 }

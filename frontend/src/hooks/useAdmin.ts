@@ -56,9 +56,9 @@ export function useAdmin() {
     } catch (err) { handleError(err) }
   }, [handleError])
 
-  const fetchSettings = useCallback(async () => {
+  const fetchSettings = useCallback(async (textsLang?: string) => {
     try {
-      const res = await api.get('/admin/settings.php')
+      const res = await api.get('/admin/settings.php', { params: { textsLang } })
       return res.data.data
     } catch (err) { handleError(err) }
   }, [handleError])
@@ -364,6 +364,7 @@ export function useAdmin() {
       config: Record<string, unknown>
       defaults: Record<string, unknown>
       previewAudit: { id: string; url: string; domain: string; currentScore: number; currentLevel: string } | null
+      pendingRecalc?: number
     }
   }, [])
 
@@ -374,12 +375,18 @@ export function useAdmin() {
       previousLevel: string
       newGlobal: number
       newLevel: string
-      moduleScores: Array<{ id: string; name: string; score: number; level: string }>
+      moduleScores: Array<{ id: string; name: string; score: number | null; level: string }>
     }
   }, [])
 
   const saveScoring = useCallback(async (config: Record<string, unknown>) => {
-    await api.post('/admin/scoring.php', { action: 'save', config })
+    const res = await api.post('/admin/scoring.php', { action: 'save', config })
+    return res.data.data as { updated: number; pending: number }
+  }, [])
+
+  const recalcScoring = useCallback(async () => {
+    const res = await api.post('/admin/scoring.php', { action: 'recalc' })
+    return res.data.data as { updated: number; pending: number }
   }, [])
 
   // ─── Queue manual actions (v2.2.1) ────────────────────────────────
@@ -456,7 +463,7 @@ export function useAdmin() {
     fetchAdminProjects, deleteAdminProject,
     fetchAdminLanguages, createAdminLanguage, updateAdminLanguage, deleteAdminLanguage,
     exportLanguagePack, importLanguagePack,
-    fetchScoring, previewScoring, saveScoring,
+    fetchScoring, previewScoring, saveScoring, recalcScoring,
     queueAction,
   }
 }

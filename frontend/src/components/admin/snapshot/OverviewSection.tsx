@@ -24,7 +24,7 @@ export default function OverviewSection({ report }: { report: SnapshotReport }) 
     <SectionCard
       title={t('report.snap_overview_title')}
       subtitle={t('report.snap_overview_subtitle')}
-      icon={<LayoutDashboard className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<LayoutDashboard className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       {/* Stack técnico del sitio */}
       <div className="mb-4 grid grid-cols-2 gap-2 rounded-lg bg-[var(--bg-secondary)] p-3 text-xs sm:grid-cols-4">

@@ -173,14 +173,14 @@ class SystemInfo {
      */
     public static function recommendationTable(): array {
         return [
-            ['minMb' => 0,    'maxMb' => 767,   'concurrency' => 1,  'label' => 'Menos de 768 MB'],
+            ['minMb' => 0,    'maxMb' => 767,   'concurrency' => 1,  'label' => Translator::t('diagnostics.ram.under', ['size' => '768 MB'])],
             ['minMb' => 768,  'maxMb' => 1279,  'concurrency' => 2,  'label' => '768 MB – 1.25 GB'],
             ['minMb' => 1280, 'maxMb' => 1791,  'concurrency' => 3,  'label' => '1.25 GB – 1.75 GB'],
             ['minMb' => 1792, 'maxMb' => 2559,  'concurrency' => 4,  'label' => '1.75 GB – 2.5 GB'],
             ['minMb' => 2560, 'maxMb' => 3583,  'concurrency' => 6,  'label' => '2.5 GB – 3.5 GB'],
             ['minMb' => 3584, 'maxMb' => 5119,  'concurrency' => 8,  'label' => '3.5 GB – 5 GB'],
             ['minMb' => 5120, 'maxMb' => 8191,  'concurrency' => 12, 'label' => '5 GB – 8 GB'],
-            ['minMb' => 8192, 'maxMb' => 999999,'concurrency' => 15, 'label' => '8 GB o más'],
+            ['minMb' => 8192, 'maxMb' => 999999,'concurrency' => 15, 'label' => Translator::t('diagnostics.ram.over', ['size' => '8 GB'])],
         ];
     }
 
@@ -233,24 +233,17 @@ class SystemInfo {
         ];
 
         // Causa más probable (el primer bloqueo detectado)
-        $hint = null;
         $openBd = $diag['openBasedir'];
         if ($openBd !== '' && $diag['procMeminfo'] === 'blocked_by_open_basedir') {
-            $hint = 'open_basedir en PHP impide leer /proc/meminfo. '
-                  . 'En ServerAvatar: Sites → (tu sitio) → PHP Settings → PHP Directives → '
-                  . 'agregar ":/proc/" al final de open_basedir, o desactivar open_basedir. '
-                  . 'Como alternativa, ingresa la RAM manualmente en el input de abajo.';
+            $hint = 'basedir';
         } elseif ($openBd === '' && $diag['procMeminfo'] === 'not_readable') {
-            $hint = '/proc/meminfo no es legible desde el usuario PHP. Puede ser un kernel '
-                  . 'con /proc ocultado o restricción del hosting. Ingresa la RAM manualmente.';
+            $hint = 'hidden';
         } elseif ($diag['shellExec'] === 'disabled') {
-            $hint = 'shell_exec está deshabilitado (normal en shared hosting) y /proc tampoco '
-                  . 'es accesible. Usa el input manual.';
+            $hint = 'no_shell';
         } else {
-            $hint = 'No fue posible detectar la RAM automáticamente desde PHP. '
-                  . 'Ingresa la RAM total de tu plan de hosting en el input manual.';
+            $hint = 'unknown';
         }
-        $diag['hint'] = $hint;
+        $diag['hint'] = Translator::t("diagnostics.ram.$hint");
         return $diag;
     }
 

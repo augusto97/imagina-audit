@@ -24,7 +24,10 @@ $um = UpdateManager::forApp();
 
 $exposure = function (bool $force) use ($um) {
     try {
-        return ExposureCheck::run(dirname(__DIR__, 2), QueueManager::appBaseUrl(), $um->workDir() . '/exposure.json', $force);
+        return ExposureCheck::run(
+            dirname(__DIR__, 2), QueueManager::appBaseUrl(), $um->workDir() . '/exposure.json', $force,
+            ExposureCheck::dataTargets(dirname(__DIR__, 2))
+        );
     } catch (Throwable $e) {
         return null;
     }

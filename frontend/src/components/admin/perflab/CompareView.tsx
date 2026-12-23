@@ -61,7 +61,7 @@ export default function CompareView({ a, b, onClose }: Props) {
                     const va = sa[k as keyof RunSummary] as number | null
                     const vb = sb[k as keyof RunSummary] as number | null
                     const d = delta(k, vb, va)
-                    const color = !d || d.better === null ? 'var(--text-tertiary)' : d.better ? '#0c9d58' : '#e5322d'
+                    const color = !d || d.better === null ? 'var(--text-tertiary)' : d.better ? '#047857' : '#B91C1C'
                     return (
                       <tr key={k} className="border-b border-[var(--border-default)] last:border-0">
                         <td className="py-1.5 pr-2 text-xs text-[var(--text-secondary)]">{t(`perflab.metric_${k}`)}</td>

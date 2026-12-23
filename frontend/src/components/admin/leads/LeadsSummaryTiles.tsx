@@ -106,6 +106,6 @@ const toneStyles: Record<Tone, { bg: string; icon: string; text: string }> = {
   neutral:  { bg: 'bg-slate-100',   icon: 'text-slate-600',   text: 'text-[var(--text-primary)]' },
   accent:   { bg: 'bg-sky-100',     icon: 'text-sky-700',     text: 'text-sky-700' },
   good:     { bg: 'bg-emerald-100', icon: 'text-emerald-700', text: 'text-emerald-700' },
-  critical: { bg: 'bg-red-100',     icon: 'text-red-600',     text: 'text-red-600' },
-  amber:    { bg: 'bg-amber-100',   icon: 'text-amber-600',   text: 'text-amber-600' },
+  critical: { bg: 'bg-red-100',     icon: 'text-red-700',     text: 'text-red-700' },
+  amber:    { bg: 'bg-amber-100',   icon: 'text-amber-800',   text: 'text-amber-800' },
 }

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle, Loader2, Clock, AlertCircle, Users } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -42,25 +41,25 @@ export default function ScanningAnimation() {
 
   if (status === 'error') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-secondary)] px-4">
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
+      <main className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--bg-secondary)] px-4 py-8">
+        <div className="animate-reveal">
           <Card className="w-full max-w-md text-center">
             <CardContent className="pt-8 pb-8">
               <AlertCircle className="mx-auto h-12 w-12 text-[var(--color-critical)]" strokeWidth={1.5} />
-              <h2 className="mt-4 text-lg font-semibold text-[var(--text-primary)]">{t('public.scan_error_title')}</h2>
-              <p className="mt-2 text-sm text-[var(--text-secondary)]">{error}</p>
+              <h1 className="mt-4 text-lg font-semibold text-[var(--text-primary)]">{t('public.scan_error_title')}</h1>
+              <p role="alert" className="mt-2 text-sm text-[var(--text-secondary)]">{error}</p>
               <p className="mt-4 text-xs text-[var(--text-tertiary)] whitespace-pre-line">
                 {t('public.scan_error_hint')}
               </p>
               <Button onClick={() => { reset(); navigate('/') }} className="mt-6">{t('public.scan_error_back')}</Button>
             </CardContent>
           </Card>
-        </motion.div>
-      </div>
+        </div>
+      </main>
     )
   }
 
-  const domain = request?.url ? new URL(request.url.startsWith('http') ? request.url : `https://${request.url}`).hostname : ''
+  const domain = (request?.url ?? '').replace(/^https?:\/\//i, '').split(/[/?#]/)[0]
 
   // Pantalla de cola: el audit aún no arrancó
   if (progress?.status === 'queued') {
@@ -74,21 +73,21 @@ export default function ScanningAnimation() {
       : t('public.scan_queue_wait_minutes', { count: Math.ceil(estimatedWaitSec / 60) })
 
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-secondary)] px-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 w-full max-w-md">
+      <main className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--bg-secondary)] px-4 py-8">
+        <div className="animate-reveal relative z-10 w-full max-w-md">
           <div className="mb-8 text-center">
             <p className="text-sm text-[var(--text-tertiary)]">{t('public.scan_queue_waiting')}</p>
-            <h2 className="mt-1 text-2xl font-bold text-[var(--accent-primary)]">{domain}</h2>
+            <h1 className="mt-1 break-words text-2xl font-bold text-[var(--text-primary)]">{domain}</h1>
           </div>
 
           <Card>
             <CardContent className="py-8 px-6 text-center">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent-primary)]/10">
-                <Users className="h-8 w-8 text-[var(--accent-primary)]" strokeWidth={1.5} />
+                <Users className="h-8 w-8 text-[var(--accent-strong)]" strokeWidth={1.5} />
               </div>
-              <h3 className="text-xl font-bold text-[var(--text-primary)]">
+              <h2 className="text-xl font-bold text-[var(--text-primary)]">
                 {t('public.scan_queue_title')}
-              </h3>
+              </h2>
               <p className="mt-3 text-sm text-[var(--text-secondary)]" dangerouslySetInnerHTML={{ __html: t('public.scan_queue_position', { total, position }) }} />
               <p className="mt-2 text-sm text-[var(--text-secondary)]" dangerouslySetInnerHTML={{ __html: t('public.scan_queue_wait', { label: waitLabel }) }} />
               <div className="mt-6">
@@ -103,8 +102,8 @@ export default function ScanningAnimation() {
           <p className="mt-4 text-center text-xs text-[var(--text-tertiary)]">
             {t('public.scan_queue_keep_open')}
           </p>
-        </motion.div>
-      </div>
+        </div>
+      </main>
     )
   }
 
@@ -114,7 +113,7 @@ export default function ScanningAnimation() {
   const allStepIds = DISPLAY_STEPS.map(s => s.id)
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-secondary)] px-4">
+    <main className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--bg-secondary)] px-4 py-8">
       {/* Grid animado de fondo */}
       <div className="absolute inset-0 overflow-hidden opacity-[0.03]">
         <div
@@ -126,10 +125,10 @@ export default function ScanningAnimation() {
         />
       </div>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 w-full max-w-md">
+      <div className="animate-reveal relative z-10 w-full max-w-md">
         <div className="mb-8 text-center">
           <p className="text-sm text-[var(--text-tertiary)]">{t('public.scan_label')}</p>
-          <h2 className="mt-1 text-2xl font-bold text-[var(--accent-primary)]">{domain}</h2>
+          <h1 className="mt-1 break-words text-2xl font-bold text-[var(--text-primary)]">{domain}</h1>
           {elapsedSec > 0 && (
             <p className="mt-1 text-xs text-[var(--text-tertiary)] tabular-nums">
               {t('public.scan_elapsed', { sec: elapsedSec })}
@@ -142,39 +141,33 @@ export default function ScanningAnimation() {
             <span>{t('public.scan_progress')}</span>
             <span className="font-medium tabular-nums">{displayProgress}%</span>
           </div>
-          <Progress value={displayProgress} className="h-2" />
+          <Progress value={displayProgress} className="h-2" aria-label={t('public.scan_progress')} />
         </div>
 
         <Card>
           <CardContent className="py-4 px-4">
             <div className="space-y-0">
-              {DISPLAY_STEPS.map((step, idx) => {
+              {DISPLAY_STEPS.map((step) => {
                 const state = stepStateFor(step.id, progress?.currentStep, allStepIds)
                 return (
-                  <motion.div
-                    key={step.id}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: idx * 0.05 }}
-                    className="flex items-center gap-3 py-2"
-                  >
-                    {state === 'done' && <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" strokeWidth={2} />}
-                    {state === 'scanning' && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--accent-primary)]" strokeWidth={2} />}
+                  <div key={step.id} className="flex items-center gap-3 py-2">
+                    {state === 'done' && <CheckCircle className="h-4 w-4 shrink-0 text-emerald-700" strokeWidth={2} />}
+                    {state === 'scanning' && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--accent-strong)]" strokeWidth={2} />}
                     {state === 'pending' && <Clock className="h-4 w-4 shrink-0 text-[var(--text-tertiary)]" strokeWidth={1.5} />}
                     <span className={`text-sm ${state === 'done' ? 'text-[var(--text-secondary)]' : state === 'scanning' ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-tertiary)]'}`}>
                       {step.label}
                     </span>
-                  </motion.div>
+                  </div>
                 )
               })}
             </div>
           </CardContent>
         </Card>
 
-        <p className="mt-4 text-center text-xs text-[var(--text-tertiary)] animate-scan-pulse">
+        <p className="mt-4 text-center text-sm text-[var(--text-secondary)]" aria-live="polite">
           {currentLabel}
         </p>
-      </motion.div>
-    </div>
+      </div>
+    </main>
   )
 }

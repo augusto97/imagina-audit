@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AuditResult } from '@/types/audit'
+import { localNumber } from '@/lib/utils'
 
 /**
  * Sección con el stack tecnológico detectado y datos de hosting/dominio.
@@ -33,7 +34,7 @@ export const TechStackSummary = memo(function TechStackSummary({
     <div className="rounded-2xl border border-[var(--border-default)] bg-white p-6 space-y-5">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">{t('report.techstack_title')}</h2>
-        {scanDuration > 0 && <span className="text-xs text-[var(--text-tertiary)]">{t('report.techstack_scan_duration', { seconds: (scanDuration / 1000).toFixed(1) })}</span>}
+        {scanDuration > 0 && <span className="text-xs text-[var(--text-tertiary)]">{t('report.techstack_scan_duration', { seconds: localNumber(scanDuration / 1000, 1) })}</span>}
       </div>
 
       {/* Hosting & Domain info */}
@@ -60,7 +61,7 @@ export const TechStackSummary = memo(function TechStackSummary({
                 {domain.expiryDate && (
                   <div>
                     <span className="text-[var(--text-tertiary)]">{t('report.techstack_expires')}:</span>{' '}
-                    <span className={`font-medium ${domain.daysUntilExpiry !== null && domain.daysUntilExpiry !== undefined && domain.daysUntilExpiry < 60 ? 'text-red-600' : ''}`}>
+                    <span className={`font-medium ${domain.daysUntilExpiry !== null && domain.daysUntilExpiry !== undefined && domain.daysUntilExpiry < 60 ? 'text-red-700' : ''}`}>
                       {domain.expiryDate}
                       {domain.daysUntilExpiry !== null && domain.daysUntilExpiry !== undefined && (
                         <span className="text-xs ml-1">{t('report.techstack_days_left', { days: domain.daysUntilExpiry })}</span>

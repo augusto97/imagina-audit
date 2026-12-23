@@ -55,51 +55,42 @@ if ($method === 'GET') {
 }
 
 if ($method !== 'POST') {
-    Response::error('Method not allowed', 405);
+    Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
 $body = Response::getJsonBody();
 $action = $body['action'] ?? '';
+foreach (['host', 'port', 'name', 'user', 'password', 'charset'] as $field) {
+    if (isset($body[$field]) && !is_scalar($body[$field])) Response::error(Translator::t('admin_api.dbmigrate.invalid_field', ['field' => $field]), 400);
+    if (isset($body[$field])) $body[$field] = (string) $body[$field];
+}
 
 // ─── POST test ───────────────────────────────────────────────────────
 if ($action === 'test') {
     try {
-        $dsn = sprintf(
-            "mysql:host=%s;port=%s;dbname=%s;charset=%s",
-            $body['host'] ?? 'localhost',
-            $body['port'] ?? '3306',
-            $body['name'] ?? '',
-            $body['charset'] ?? 'utf8mb4'
-        );
-        $pdo = new PDO($dsn, $body['user'] ?? '', $body['password'] ?? '', [
+        $pdo = new PDO(Database::mysqlDsn($body), $body['user'] ?? '', $body['password'] ?? '', [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_TIMEOUT => 5,
         ]);
         $version = $pdo->query('SELECT VERSION()')->fetchColumn();
         Response::success(['ok' => true, 'version' => $version]);
+    } catch (InvalidArgumentException $e) {
+        Response::error($e->getMessage(), 400);
     } catch (PDOException $e) {
         $msg = preg_replace('/^SQLSTATE\[\w+\](?:\s*\[\d+\])?\s*/', '', $e->getMessage()) ?? $e->getMessage();
-        Response::error("Connection failed: $msg", 400);
+        Response::error(Translator::t('admin_api.dbmigrate.connection', ['details' => $msg]), 400);
     }
 }
 
 // ─── POST run: ejecuta la migración ──────────────────────────────────
 if ($action === 'run') {
     if ($currentDriver !== 'sqlite') {
-        Response::error('You are already on MySQL. Migration is only available from a SQLite install.', 400);
+        Response::error(Translator::t('admin_api.dbmigrate.already'), 400);
     }
 
-    // SQLite path: lo conseguimos del Database actual (singleton ya
-    // resolvió la ruta). Para evitar tocar internals, lo deducimos del
-    // env y del fallback.
-    $sqlitePath = env('DB_SQLITE_PATH', '');
-    if ($sqlitePath === '') {
-        $candidate = dirname(__DIR__, 3) . '/imagina_audit_data/audit.db';
-        if (is_file($candidate)) $sqlitePath = $candidate;
-        else $sqlitePath = dirname(__DIR__, 2) . '/database/audit.db';
-    }
+    $sqlitePath = (string) Database::sqlitePath();
     if (!is_file($sqlitePath)) {
-        Response::error("SQLite source not found at $sqlitePath", 400);
+        Response::error(Translator::t('admin_api.dbmigrate.no_source', ['path' => $sqlitePath]), 400);
     }
 
     $targetMysql = [
@@ -111,7 +102,7 @@ if ($action === 'run') {
         'charset' => $body['charset'] ?? 'utf8mb4',
     ];
     if ($targetMysql['name'] === '' || $targetMysql['user'] === '') {
-        Response::error('MySQL name and user are required', 400);
+        Response::error(Translator::t('admin_api.dbmigrate.required'), 400);
     }
 
     set_time_limit(300); // hasta 5 min para la copia
@@ -119,9 +110,9 @@ if ($action === 'run') {
     try {
         // 1. Aplicar el schema en MySQL usando el Migrator
         $tmpTargetPdo = new PDO(
-            sprintf("mysql:host=%s;port=%s;dbname=%s;charset=%s",
-                $targetMysql['host'], $targetMysql['port'], $targetMysql['name'], $targetMysql['charset']),
-            $targetMysql['user'], $targetMysql['password']
+            Database::mysqlDsn($targetMysql),
+            $targetMysql['user'], $targetMysql['password'],
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
         );
 
         // Para correr el Migrator necesitamos un objeto Database apuntando
@@ -133,6 +124,7 @@ if ($action === 'run') {
         (new ReflectionProperty(Database::class, 'pdo'))->setValue($tmpDb, $tmpTargetPdo);
 
         $tmpTargetPdo->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
+        $tmpTargetPdo->exec("SET time_zone = '+00:00'");
         $tmpTargetPdo->exec("SET FOREIGN_KEY_CHECKS = 1");
         $tmpTargetPdo->exec("SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_ENGINE_SUBSTITUTION'");
 
@@ -152,16 +144,18 @@ if ($action === 'run') {
             'durationSeconds' => $result['durationSeconds'],
             'tables' => $result['tables'],
         ]);
+    } catch (InvalidArgumentException $e) {
+        Response::error($e->getMessage(), 400);
     } catch (Throwable $e) {
         Logger::error('SQLite → MySQL migration failed: ' . $e->getMessage());
-        Response::error('Migration failed: ' . $e->getMessage(), 500);
+        Response::error(Translator::t('admin_api.common.failed', ['details' => $e->getMessage()]), 500);
     }
 }
 
 // ─── POST switch: cambia el .env a DB_DRIVER=mysql ───────────────────
 if ($action === 'switch') {
     if ($currentDriver !== 'sqlite') {
-        Response::error('Already on MySQL — nothing to switch', 400);
+        Response::error(Translator::t('admin_api.dbmigrate.already'), 400);
     }
     $updates = [
         'DB_DRIVER' => 'mysql',
@@ -172,11 +166,27 @@ if ($action === 'switch') {
         'DB_PASSWORD' => $body['password'] ?? env('DB_PASSWORD', ''),
         'DB_CHARSET' => $body['charset'] ?? env('DB_CHARSET', 'utf8mb4'),
     ];
-    if (!EnvWriter::update($updates)) {
-        Response::error('Failed to write .env. Check file permissions.', 500);
+    // Comprobar ANTES de tocar el .env: con datos malos la app entera deja de
+    // arrancar, y sin terminal el admin no podría volver atrás.
+    try {
+        $pdo = new PDO(Database::mysqlDsn([
+            'host' => $updates['DB_HOST'], 'port' => $updates['DB_PORT'],
+            'name' => $updates['DB_NAME'], 'charset' => $updates['DB_CHARSET'],
+        ]), (string) $updates['DB_USER'], (string) $updates['DB_PASSWORD'], [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5,
+        ]);
+        $pdo->query('SELECT 1 FROM schema_migrations LIMIT 1');
+    } catch (InvalidArgumentException $e) {
+        Response::error($e->getMessage(), 400);
+    } catch (PDOException $e) {
+        Logger::error('Cambio a MySQL cancelado: ' . $e->getMessage());
+        Response::error(Translator::t('admin_api.dbmigrate.not_ready'), 400);
+    }
+    if (!EnvWriter::update(array_map('strval', $updates))) {
+        Response::error(Translator::t('admin_api.dbmigrate.env'), 500);
     }
     Logger::info('Switched DB driver to MySQL via admin endpoint');
     Response::success(['ok' => true, 'nextSteps' => 'Reload the page; the next request boots on MySQL.']);
 }
 
-Response::error('Unknown action', 400);
+Response::error(Translator::t('admin_api.common.unknown_action'), 400);

@@ -14,8 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
         Response::error(Translator::t('admin_api.leads.protected_report'), 409);
     }
 
-    $db->execute("DELETE FROM audits WHERE id = ?", [$id]);
-    try { $db->execute("DELETE FROM wp_snapshots WHERE audit_id = ?", [$id]); } catch (Throwable $e) {}
+    AuditData::delete($db, [$id]);
     Response::success();
 }
 
@@ -24,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 // ─── GET — filtros, paginación, búsqueda, summary ────────────────────
+ScoreSync::tick();
 
 $page   = max(1, (int) ($_GET['page'] ?? 1));
 $limit  = min(100, max(1, (int) ($_GET['limit'] ?? 20)));
@@ -40,7 +40,8 @@ $filterPinned = $_GET['pinned'] ?? 'any';       // any|yes|no
 // LEFT JOIN con wp_snapshots para saber cuáles leads tienen snapshot cargado
 $fromClause = "FROM audits a LEFT JOIN wp_snapshots s ON s.audit_id = a.id";
 
-$where = '1=1';
+// Los informes de la vigilancia tienen su propia pantalla.
+$where = 'a.monitor_id IS NULL';
 $params = [];
 
 switch ($filter) {
@@ -48,10 +49,10 @@ switch ($filter) {
         $where .= " AND ((a.lead_email IS NOT NULL AND a.lead_email != '') OR (a.lead_whatsapp IS NOT NULL AND a.lead_whatsapp != ''))";
         break;
     case 'critical':
-        $where .= " AND a.global_score < 30";
+        $where .= " AND a.global_level = 'critical'";
         break;
     case 'warning':
-        $where .= " AND a.global_score >= 30 AND a.global_score < 50";
+        $where .= " AND a.global_level = 'warning'";
         break;
     case 'this_week':
         $where .= " AND a.created_at >= ?";
@@ -135,19 +136,19 @@ try {
 
     // Summary global (no filtrado por filter/search — es el panorama completo)
     $summary = [
-        'total'         => (int) $db->scalar("SELECT COUNT(*) FROM audits"),
+        'total'         => (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL"),
         'withContact'   => (int) $db->scalar(
             "SELECT COUNT(*) FROM audits
-             WHERE (lead_email IS NOT NULL AND lead_email != '')
-                OR (lead_whatsapp IS NOT NULL AND lead_whatsapp != '')"
+             WHERE monitor_id IS NULL AND ((lead_email IS NOT NULL AND lead_email != '')
+                OR (lead_whatsapp IS NOT NULL AND lead_whatsapp != ''))"
         ),
-        'critical'      => (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE global_score < 30"),
-        'wordpress'     => (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE is_wordpress = 1"),
+        'critical'      => (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL AND global_level = 'critical'"),
+        'wordpress'     => (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL AND is_wordpress = 1"),
         'pinned'        => 0,
         'withSnapshot'  => 0,
-        'thisWeek'      => (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE created_at >= ?", [$db->nowMinus(7 * 86400)]),
+        'thisWeek'      => (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL AND created_at >= ?", [$db->nowMinus(7 * 86400)]),
     ];
-    try { $summary['pinned'] = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE is_pinned = 1"); } catch (Throwable $e) {}
+    try { $summary['pinned'] = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL AND is_pinned = 1"); } catch (Throwable $e) {}
     try { $summary['withSnapshot'] = (int) $db->scalar("SELECT COUNT(DISTINCT audit_id) FROM wp_snapshots"); } catch (Throwable $e) {}
 
     Response::success([

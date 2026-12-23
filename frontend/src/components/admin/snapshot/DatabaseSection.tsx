@@ -21,7 +21,7 @@ export default function DatabaseSection({ report }: { report: SnapshotReport }) 
         tables: s.tables,
         rows: s.rows?.toLocaleString?.(localeTag) ?? s.rows,
       })}
-      icon={<DbIcon className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<DbIcon className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       {/* KPIs */}
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -55,7 +55,7 @@ export default function DatabaseSection({ report }: { report: SnapshotReport }) 
       <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
         {t('report.snap_db_top_tables')}
       </h4>
-      <div className="mb-4 overflow-x-auto rounded-lg border border-[var(--border-default)]">
+      <div className="relative mb-4 overflow-x-auto rounded-lg border border-[var(--border-default)]">
         <table className="w-full text-xs">
           <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
             <tr>
@@ -73,7 +73,7 @@ export default function DatabaseSection({ report }: { report: SnapshotReport }) 
                 <td className="px-3 py-1.5 text-right tabular-nums">{formatRows(Number(tbl.rows ?? 0))}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums font-medium">{Number(tbl.sizeMb ?? 0)} MB</td>
                 <td className="px-3 py-1.5">
-                  <span className={`font-mono text-[10px] ${String(tbl.engine).toLowerCase() === 'myisam' ? 'text-amber-600' : 'text-[var(--text-secondary)]'}`}>
+                  <span className={`font-mono text-[10px] ${String(tbl.engine).toLowerCase() === 'myisam' ? 'text-amber-800' : 'text-[var(--text-secondary)]'}`}>
                     {String(tbl.engine || '—')}
                   </span>
                 </td>

@@ -1,46 +1,43 @@
-import { motion } from 'framer-motion'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { useConfigStore } from '@/store/configStore'
 import SemaphoreIcon from './SemaphoreIcon'
 import type { SolutionItem } from '@/types/audit'
 
-interface SolutionMappingProps {
-  solutions: SolutionItem[]
-}
+const FIRST = 8
 
-export default function SolutionMapping({ solutions }: SolutionMappingProps) {
+export default function SolutionMapping({ solutions }: { solutions: SolutionItem[] }) {
   const { t } = useTranslation()
+  const company = useConfigStore((s) => s.config.companyName)
+  const [all, setAll] = useState(false)
   if (solutions.length === 0) return null
+  const visible = all ? solutions : solutions.slice(0, FIRST)
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-    >
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('public.solutions_title')}</CardTitle>
-          <p className="text-sm text-[var(--text-secondary)]">
-            {t('public.solutions_subtitle')}
-          </p>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {solutions.map((item, idx) => (
-              <div key={idx} className="flex gap-3 border-b border-[var(--border-default)] pb-3 last:border-0 last:pb-0">
-                <div className="shrink-0 mt-0.5"><SemaphoreIcon level={item.level} /></div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-[var(--text-secondary)] break-words">{item.problem}</p>
-                  <p className="text-sm text-[var(--text-primary)] mt-1 break-words">{item.solution}</p>
-                </div>
-                <Badge variant="outline" className="shrink-0 self-start">{item.includedInPlan}</Badge>
+    <section aria-labelledby="titulo-soluciones" className="rounded-xl border border-[var(--border-default)] bg-white p-5 sm:p-6">
+      <h2 id="titulo-soluciones" className="text-xl font-bold text-[var(--text-primary)]">{t('public.solutions_title')}</h2>
+      <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('public.solutions_subtitle', { company })}</p>
+      <ul className="mt-4 divide-y divide-[var(--border-default)]">
+        {visible.map((item, i) => (
+          <li key={`${item.moduleId}-${item.metricId ?? i}`} className="flex gap-3 py-3">
+            <span className="mt-0.5"><SemaphoreIcon level={item.level} /></span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">{item.name || item.problem}</h3>
+                {item.includedInPlan && <Badge variant="outline">{t('public.solutions_plan', { plan: item.includedInPlan })}</Badge>}
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    </motion.div>
+              <p className="mt-0.5 break-words text-sm text-[var(--text-secondary)]">{item.solution}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {!all && solutions.length > FIRST && (
+        <Button variant="outline" className="mt-3 w-full" onClick={() => setAll(true)}>
+          {t('public.solutions_show_all', { count: solutions.length })}
+        </Button>
+      )}
+    </section>
   )
 }

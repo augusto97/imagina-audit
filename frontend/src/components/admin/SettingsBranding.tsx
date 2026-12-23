@@ -5,10 +5,10 @@ import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
 import { useConfigStore } from '@/store/configStore'
+import { brandPalette } from '@/lib/brandColor'
 
 type AssetType = 'logo' | 'logo_collapsed' | 'favicon'
 
@@ -83,6 +83,9 @@ export default function SettingsBranding() {
 
   if (loading) return <Skeleton className="h-96 rounded-2xl" />
 
+  // Los mismos tonos que usará la app: ajustados para que el texto se lea.
+  const palette = brandPalette(color)
+
   return (
     <div className="space-y-6">
       <div>
@@ -99,6 +102,7 @@ export default function SettingsBranding() {
           <div className="flex items-center gap-3">
             <input
               type="color"
+              aria-label={t('settings.branding_color_card')}
               value={color}
               onChange={(e) => setColor(e.target.value)}
               className="h-10 w-16 cursor-pointer rounded border border-[var(--border-default)] bg-transparent"
@@ -107,6 +111,7 @@ export default function SettingsBranding() {
               value={color}
               onChange={(e) => setColor(e.target.value)}
               className="w-32 font-mono"
+              aria-label={t('settings.branding_color_card')}
               maxLength={7}
             />
             <div className="flex items-center gap-2">
@@ -127,10 +132,10 @@ export default function SettingsBranding() {
           <div className="rounded-lg border border-[var(--border-default)] p-4 bg-[var(--bg-secondary)]">
             <p className="text-xs uppercase tracking-wider text-[var(--text-tertiary)] mb-3">{t('settings.branding_preview')}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <button style={{ backgroundColor: color }} className="rounded px-4 py-2 text-sm font-medium text-white shadow">
+              <button type="button" style={{ backgroundColor: palette?.solid ?? color, color: palette?.on ?? '#fff' }} className="rounded px-4 py-2 text-sm font-medium shadow">
                 {t('settings.branding_preview_button')}
               </button>
-              <span style={{ color }} className="text-sm font-semibold underline">
+              <span style={{ color: palette?.strong ?? color }} className="text-sm font-semibold underline">
                 {t('settings.branding_preview_text')}
               </span>
               <span className="inline-flex h-2 w-24 overflow-hidden rounded-full bg-gray-200">
@@ -204,7 +209,7 @@ function AssetUploader({
   const inputRef = useRef<HTMLInputElement>(null)
   return (
     <div className="space-y-2">
-      <Label>{label}</Label>
+      <p className="text-sm font-medium">{label}</p>
       <p className="text-xs text-[var(--text-tertiary)]">{hint}</p>
       <div className="flex flex-wrap items-center gap-3">
         <div

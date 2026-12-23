@@ -31,11 +31,11 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex min-h-screen items-center justify-center bg-[var(--bg-primary)] p-8">
           <div className="max-w-md text-center">
-            <p className="text-lg font-semibold text-red-600">{i18n.t('dashboard.error_title')}</p>
+            <p className="text-lg font-semibold text-red-700">{i18n.t('dashboard.error_title')}</p>
             <pre className="mt-3 max-h-64 overflow-auto rounded bg-red-50 p-3 text-left text-xs text-red-700">{this.state.error}</pre>
             <button
               onClick={() => window.location.reload()}
-              className="mt-4 text-sm text-blue-600 underline"
+              className="mt-4 text-sm text-blue-700 underline"
             >
               {i18n.t('common.reload')}
             </button>

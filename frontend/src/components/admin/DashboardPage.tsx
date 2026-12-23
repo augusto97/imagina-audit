@@ -12,6 +12,7 @@ import { RecurringDomains } from './dashboard/RecurringDomains'
 import { RecentAuditsTable } from './dashboard/RecentAuditsTable'
 import { IntegrationsCard } from './dashboard/IntegrationsCard'
 import type { DashboardData } from '@/types/dashboard'
+import { localNumber } from '@/lib/utils'
 
 /**
  * Dashboard admin — vista consolidada del estado del sistema y de la
@@ -93,7 +94,6 @@ export default function DashboardPage() {
           icon={<FileSearch className="h-5 w-5 text-white" strokeWidth={1.5} />}
           gradient="from-[#0CC0DF] to-[#0A9DB8]"
           bgGlow="bg-[#0CC0DF]/8"
-          delay={0}
           subtext={
             <div className="flex gap-3">
               <span><b className="text-[var(--text-primary)]">{data.audits.today}</b> {t('dashboard.kpi_today')}</span>
@@ -109,7 +109,6 @@ export default function DashboardPage() {
           icon={<Gauge className="h-5 w-5 text-white" strokeWidth={1.5} />}
           gradient="from-violet-400 to-violet-600"
           bgGlow="bg-violet-500/8"
-          delay={0.08}
           subtext={<TrendDelta current={data.audits.averageScore7d} overall={data.audits.averageScore} label={t('dashboard.kpi_avg_last_7d')} noDataLabel={t('dashboard.kpi_avg_no_data_7d')} />}
         />
         <KPICard
@@ -119,7 +118,6 @@ export default function DashboardPage() {
           icon={<UserCheck className="h-5 w-5 text-white" strokeWidth={1.5} />}
           gradient="from-emerald-400 to-emerald-600"
           bgGlow="bg-emerald-500/8"
-          delay={0.16}
           subtext={
             <>
               <b className="text-[var(--text-primary)]">{data.leads.total}</b> {t('dashboard.kpi_with_contact')}
@@ -134,7 +132,6 @@ export default function DashboardPage() {
           icon={<Blocks className="h-5 w-5 text-white" strokeWidth={1.5} />}
           gradient="from-amber-400 to-amber-600"
           bgGlow="bg-amber-500/8"
-          delay={0.24}
           subtext={
             <>
               <b className="text-[var(--text-primary)]">{data.audits.wpCount}</b> {t('dashboard.kpi_wordpress_count')}
@@ -163,7 +160,7 @@ export default function DashboardPage() {
 
       {/* Row 4: Score distribution + Recurring domains */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ScoreDistribution data={data.scoreDistribution} />
+        <ScoreDistribution data={data.scoreDistribution} thresholds={data.scoreThresholds} />
         <RecurringDomains domains={data.recurringDomains} />
       </div>
 
@@ -184,15 +181,15 @@ function TrendDelta({ current, overall, label, noDataLabel }: { current: number;
     return <span className="text-[var(--text-tertiary)]">{noDataLabel}</span>
   }
   if (abs < 0.5) {
-    return <span><b className="text-[var(--text-primary)]">{current}</b> {label}</span>
+    return <span><b className="text-[var(--text-primary)]">{localNumber(current, Number.isInteger(current) ? 0 : 1)}</b> {label}</span>
   }
   const up = diff > 0
-  const color = up ? 'text-emerald-600' : 'text-red-600'
+  const color = up ? 'text-emerald-700' : 'text-red-700'
   const arrow = up ? '▲' : '▼'
   return (
     <span>
-      <b className="text-[var(--text-primary)]">{current}</b> {label}{' '}
-      <span className={color}>{arrow} {abs.toFixed(1)}</span>
+      <b className="text-[var(--text-primary)]">{localNumber(current, Number.isInteger(current) ? 0 : 1)}</b> {label}{' '}
+      <span className={color}>{arrow} {localNumber(abs, 1)}</span>
     </span>
   )
 }

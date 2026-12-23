@@ -1,32 +1,23 @@
-type SortField = 'default' | 'url' | 'status' | 'size' | 'duration' | 'start'
+import type { SortField } from './helpers'
 
 /**
- * Encabezado clickeable de columna con indicador de dirección de sort.
- * 3 clicks: asc → desc → default (sin sort).
+ * Encabezado de columna que ordena al pulsarlo, con indicador de sentido.
+ * Tercer clic: vuelve al orden de carga.
  */
-export function SortHeader({
-  label,
-  field,
-  current,
-  dir,
-  onSort,
-  className = '',
-}: {
+export function SortHeader({ label, field, current, dir, onSort, className = '' }: {
   label: string
-  field: string
-  current: string
+  field: Exclude<SortField, 'default'>
+  current: SortField
   dir: 'asc' | 'desc'
-  onSort: (f: SortField) => void
+  onSort: (f: Exclude<SortField, 'default'>) => void
   className?: string
 }) {
   const active = current === field
   return (
-    <div
-      className={`flex items-center gap-1 cursor-pointer hover:text-gray-700 ${active ? 'text-gray-700' : ''} ${className}`}
-      onClick={() => onSort(field as Exclude<SortField, 'default'>)}
-    >
+    <button type="button" onClick={() => onSort(field)} aria-pressed={active}
+      className={`flex cursor-pointer items-center gap-1 text-left hover:text-gray-900 ${active ? 'text-gray-900' : ''} ${className}`}>
       {label}
-      {active && <span className="text-[10px]">{dir === 'asc' ? '▲' : '▼'}</span>}
-    </div>
+      {active && <span aria-hidden="true" className="text-[10px]">{dir === 'asc' ? '▲' : '▼'}</span>}
+    </button>
   )
 }

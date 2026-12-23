@@ -17,6 +17,11 @@ function settingsParseBool(mixed $value, bool $default = false): bool {
     return $default;
 }
 
+/** Idioma de los textos que se editan; sin indicarlo, el del panel. */
+function settingsTextsLang(mixed $lang): string {
+    return in_array($lang, Translator::supported(), true) ? $lang : Translator::getLang();
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     try {
         $defaults = require dirname(__DIR__, 2) . '/config/defaults.php';
@@ -27,6 +32,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         foreach ($rows as $row) {
             $dbSettings[$row['key']] = $row['value'];
         }
+
+        // Los textos públicos se editan por idioma (?textsLang=xx).
+        $textsLang = settingsTextsLang($_GET['textsLang'] ?? null);
+        $texts = PublicTexts::all($textsLang);
 
         // Derivar la lista de módulos dinámicamente desde los defaults + DB.
         // Al agregar un nuevo módulo (weight_* en defaults.php) aparece
@@ -47,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $salesMessages = [];
         foreach ($moduleIds as $id) {
             $weights[$id] = (float) ($dbSettings["weight_$id"] ?? $defaults["weight_$id"] ?? 0.1);
-            $salesMessages[$id] = $dbSettings["sales_$id"] ?? $defaults["sales_$id"] ?? '';
+            $salesMessages[$id] = $texts["sales_$id"] ?? '';
         }
 
         $plans = isset($dbSettings['plans'])
@@ -64,30 +73,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             'logoCollapsedUrl' => $dbSettings['logo_collapsed_url'] ?? $defaults['logo_collapsed_url'] ?? '',
             'faviconUrl' => $dbSettings['favicon_url'] ?? $defaults['favicon_url'] ?? '',
             'brandPrimaryColor' => $dbSettings['brand_primary_color'] ?? $defaults['brand_primary_color'] ?? '#3B82F6',
-            'homeSeoTitle' => $dbSettings['home_seo_title'] ?? $defaults['home_seo_title'] ?? '',
-            'homeSeoDescription' => $dbSettings['home_seo_description'] ?? $defaults['home_seo_description'] ?? '',
+            'homeSeoTitle' => $texts['home_seo_title'],
+            'homeSeoDescription' => $texts['home_seo_description'],
             'homeSeoOgImage' => $dbSettings['home_seo_og_image'] ?? $defaults['home_seo_og_image'] ?? '',
-            'homeHeroHeadline' => $dbSettings['home_hero_headline'] ?? $defaults['home_hero_headline'] ?? '',
-            'homeHeroSubheadline' => $dbSettings['home_hero_subheadline'] ?? $defaults['home_hero_subheadline'] ?? '',
-            'homeFormButtonText' => $dbSettings['home_form_button_text'] ?? $defaults['home_form_button_text'] ?? '',
-            'homeFormMicrocopy' => $dbSettings['home_form_microcopy'] ?? $defaults['home_form_microcopy'] ?? '',
-            'homeFeaturesTitle' => $dbSettings['home_features_title'] ?? $defaults['home_features_title'] ?? '',
-            'homeTrustText' => $dbSettings['home_trust_text'] ?? $defaults['home_trust_text'] ?? '',
+            'homeHeroHeadline' => $texts['home_hero_headline'],
+            'homeHeroSubheadline' => $texts['home_hero_subheadline'],
+            'homeFormButtonText' => $texts['home_form_button_text'],
+            'homeFormMicrocopy' => $texts['home_form_microcopy'],
+            'homeFeaturesTitle' => $texts['home_features_title'],
+            'homeTrustText' => $texts['home_trust_text'],
 
             // Placeholders del form público
-            'formPlaceholderUrl'      => $dbSettings['form_placeholder_url']      ?? $defaults['form_placeholder_url'] ?? '',
-            'formPlaceholderName'     => $dbSettings['form_placeholder_name']     ?? $defaults['form_placeholder_name'] ?? '',
-            'formPlaceholderEmail'    => $dbSettings['form_placeholder_email']    ?? $defaults['form_placeholder_email'] ?? '',
-            'formPlaceholderWhatsapp' => $dbSettings['form_placeholder_whatsapp'] ?? $defaults['form_placeholder_whatsapp'] ?? '',
+            'formPlaceholderUrl'      => $texts['form_placeholder_url'],
+            'formPlaceholderName'     => $texts['form_placeholder_name'],
+            'formPlaceholderEmail'    => $texts['form_placeholder_email'],
+            'formPlaceholderWhatsapp' => $texts['form_placeholder_whatsapp'],
 
             // Header y footer del sitio público
-            'headerCompareText'    => $dbSettings['header_compare_text']    ?? $defaults['header_compare_text'] ?? '',
-            'headerExternalText'   => $dbSettings['header_external_text']   ?? $defaults['header_external_text'] ?? '',
+            'headerCompareText'    => $texts['header_compare_text'],
+            'headerExternalText'   => $texts['header_external_text'],
             'headerExternalUrl'    => $dbSettings['header_external_url']    ?? $defaults['header_external_url'] ?? '',
-            'footerTagline'        => $dbSettings['footer_tagline']         ?? $defaults['footer_tagline'] ?? '',
-            'footerExperienceText' => $dbSettings['footer_experience_text'] ?? $defaults['footer_experience_text'] ?? '',
+            'footerTagline'        => $texts['footer_tagline'],
+            'footerExperienceText' => $texts['footer_experience_text'],
             'footerPrivacyUrl'     => $dbSettings['footer_privacy_url']     ?? $defaults['footer_privacy_url'] ?? '',
-            'footerPrivacyText'    => $dbSettings['footer_privacy_text']    ?? $defaults['footer_privacy_text'] ?? '',
+            'footerPrivacyText'    => $texts['footer_privacy_text'],
 
             // Retención + cola (faltaban y por eso el toggle no persistía en la UI)
             'auditsRetentionEnabled'   => settingsParseBool($dbSettings['audits_retention_enabled'] ?? null, $defaults['audits_retention_enabled'] ?? false),
@@ -109,6 +118,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             'anthropicModel'         => $dbSettings['anthropic_model']           ?? 'claude-sonnet-4-5',
             'googleTranslateApiKey'  => !empty($dbSettings['google_translate_api_key']) ? '••••••••' : '',
             'leadNotificationEmail' => $dbSettings['lead_notification_email'] ?? '',
+            'appUrl' => $dbSettings['app_url'] ?? '',
+            'leadWebhookUrl' => $dbSettings['lead_webhook_url'] ?? '',
+            'leadWebhookSecret' => Outbox::secret(),
+            'prospectEmailEnabled' => settingsParseBool($dbSettings['prospect_email_enabled'] ?? null, true),
+            'prospectEmailNote' => $dbSettings['prospect_email_note'] ?? '',
+            'impactEnabled' => settingsParseBool($dbSettings['impact_enabled'] ?? null, $defaults['impact_enabled']),
+            'impactMonthlyVisits' => (int) ($dbSettings['impact_monthly_visits'] ?? $defaults['impact_monthly_visits']),
+            'impactConversionRate' => (float) ($dbSettings['impact_conversion_rate'] ?? $defaults['impact_conversion_rate']),
+            'impactAvgTicket' => (float) ($dbSettings['impact_avg_ticket'] ?? $defaults['impact_avg_ticket']),
+            'impactCurrency' => $dbSettings['impact_currency'] ?? $defaults['impact_currency'],
             'leadCaptureMode' => $dbSettings['lead_capture_mode'] ?? $defaults['lead_capture_mode'],
             'leadGateRequireEmail'    => isset($dbSettings['lead_gate_require_email'])    ? ($dbSettings['lead_gate_require_email'] === '1')    : $defaults['lead_gate_require_email'],
             'leadGateRequireName'     => isset($dbSettings['lead_gate_require_name'])     ? ($dbSettings['lead_gate_require_name'] === '1')     : $defaults['lead_gate_require_name'],
@@ -128,13 +147,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 'excellent' => (int) ($dbSettings['threshold_excellent'] ?? $defaults['threshold_excellent']),
                 'good' => (int) ($dbSettings['threshold_good'] ?? $defaults['threshold_good']),
                 'warning' => (int) ($dbSettings['threshold_warning'] ?? $defaults['threshold_warning']),
-                'critical' => (int) ($dbSettings['threshold_critical'] ?? $defaults['threshold_critical']),
             ],
+            'textsLang' => $textsLang,
             'salesMessages' => $salesMessages,
-            'ctaTitle' => $dbSettings['cta_title'] ?? $defaults['cta_title'],
-            'ctaDescription' => $dbSettings['cta_description'] ?? $defaults['cta_description'],
-            'ctaButtonWhatsappText' => $dbSettings['cta_button_whatsapp_text'] ?? $defaults['cta_button_whatsapp_text'],
-            'ctaButtonPlansText' => $dbSettings['cta_button_plans_text'] ?? $defaults['cta_button_plans_text'],
+            'ctaTitle' => $texts['cta_title'],
+            'ctaDescription' => $texts['cta_description'],
+            'ctaButtonWhatsappText' => $texts['cta_button_whatsapp_text'],
+            'ctaButtonPlansText' => $texts['cta_button_plans_text'],
             'plans' => $plans,
         ];
 
@@ -150,7 +169,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
     $body = Response::getJsonBody();
 
     try {
+        $texts = [];
         foreach ($body as $key => $value) {
+            if ($key === 'textsLang') continue;
+            if ($key === 'salesMessages' && is_array($value)) {
+                foreach ($value as $id => $text) $texts["sales_$id"] = $text;
+                continue;
+            }
             // No sobreescribir contraseña SMTP con el placeholder
             if ($key === 'smtpPassword' && ($value === '••••••••' || $value === '')) {
                 continue;
@@ -184,8 +209,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
                 continue;
             }
 
+            // Direcciones que la app usa para enviar datos o enlaces: mejor
+            // avisar ahora que descubrirlo cuando un aviso no llega.
+            if (in_array($key, ['appUrl', 'leadWebhookUrl'], true)) {
+                $value = trim((string) $value);
+                if ($value !== '' && (!preg_match('#^https?://[^/\s]+#i', $value) || !filter_var($value, FILTER_VALIDATE_URL))) {
+                    Response::error(Translator::t("admin_api.settings.invalid_$key"), 400);
+                }
+                if ($key === 'appUrl') $value = rtrim($value, '/');
+            }
+            // La clave la genera la app y solo se muestra.
+            if ($key === 'leadWebhookSecret') continue;
+            if (in_array($key, ['impactMonthlyVisits', 'impactConversionRate', 'impactAvgTicket'], true)) {
+                $value = max(0, (float) str_replace(',', '.', (string) $value));
+                if ($key === 'impactConversionRate') $value = min(100, $value);
+            }
+            if ($key === 'impactCurrency') {
+                $value = strtoupper(trim((string) $value));
+                if (!preg_match('/^[A-Z]{3}$/', $value)) Response::error(Translator::t('admin_api.settings.invalid_currency'), 400);
+            }
+
             // Convertir camelCase a snake_case para la DB
             $dbKey = strtolower(preg_replace('/[A-Z]/', '_$0', $key));
+
+            if (PublicTexts::isText($dbKey) && is_scalar($value)) {
+                $texts[$dbKey] = $value;
+                continue;
+            }
 
             // Si es array/objeto, codificar como JSON
             if (is_array($value)) {
@@ -198,6 +248,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
 
             $db->setting($dbKey, (string) $value);
         }
+        if ($texts !== []) PublicTexts::save(settingsTextsLang($body['textsLang'] ?? null), $texts);
         Response::success();
     } catch (Throwable $e) {
         Logger::error('Error en settings PUT: ' . $e->getMessage());

@@ -21,6 +21,7 @@ $db = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
+    ScoreSync::tick();
     $page = max(1, (int) ($_GET['page'] ?? 1));
     $limit = min(100, max(1, (int) ($_GET['limit'] ?? 20)));
     $offset = ($page - 1) * $limit;
@@ -89,6 +90,8 @@ if ($method === 'DELETE') {
             "UPDATE audits SET is_deleted = 1 WHERE id = ?",
             [$id]
         );
+        // La cola guarda otra copia de los datos de contacto.
+        $db->execute("DELETE FROM audit_jobs WHERE audit_id = ?", [$id]);
         Response::success(['ok' => true]);
     } catch (Throwable $e) {
         Logger::error('user/audits DELETE falló: ' . $e->getMessage());

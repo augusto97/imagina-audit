@@ -38,6 +38,13 @@ class CrossDbMigrator
         'rate_limits',
         'login_attempts',  // migración 0002 — sin esto los intentos fallidos del admin no se migran
         'perf_runs',       // migración 0004 — laboratorio de rendimiento
+        // Migración 0007
+        'outbox',
+        'monitors',
+        'monitor_runs',
+        'site_scans',
+        'proposals',
+        'guides',
     ];
 
     private const BATCH_SIZE = 200;
@@ -47,7 +54,7 @@ class CrossDbMigrator
     // a ~400MB, OOM-eando workers de hosting compartido a 256M. Batch
     // adaptativo: estas usan 20.
     private const HEAVY_BATCH = 20;
-    private const HEAVY_TABLES = ['audits', 'wp_snapshots', 'perf_runs'];
+    private const HEAVY_TABLES = ['audits', 'wp_snapshots', 'perf_runs', 'monitor_runs', 'site_scans', 'proposals'];
 
     private PDO $source;   // SQLite
     private PDO $target;   // MySQL
@@ -75,13 +82,9 @@ class CrossDbMigrator
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
 
-        $host = $targetMysql['host'] ?? 'localhost';
-        $port = $targetMysql['port'] ?? '3306';
-        $name = $targetMysql['name'] ?? '';
         $user = $targetMysql['user'] ?? '';
         $pass = $targetMysql['password'] ?? '';
-        $charset = $targetMysql['charset'] ?? 'utf8mb4';
-        $dsn = "mysql:host=$host;port=$port;dbname=$name;charset=$charset";
+        $dsn = Database::mysqlDsn($targetMysql);
         $target = new PDO($dsn, $user, $pass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

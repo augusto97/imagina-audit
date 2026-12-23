@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitest/config'
 import path from 'path'
+import { localesPlugin } from './locales-plugin'
 
 export default defineConfig({
+  plugins: [localesPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

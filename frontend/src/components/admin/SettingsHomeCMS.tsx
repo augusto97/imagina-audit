@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Loader2, Save, Search, FileText, Eye, Globe, Layout as LayoutIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -11,7 +12,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAdmin } from '@/hooks/useAdmin'
 import { useConfigStore } from '@/store/configStore'
+import { translatorFor } from '@/i18n'
+import { MODULE_EMOJIS } from '@/lib/constants'
 import { renderStyledText } from '@/lib/styled-text'
+import TextsLanguage from './TextsLanguage'
 
 interface HomeForm {
   seoTitle: string
@@ -65,7 +69,10 @@ const SETTING_KEYS: Record<keyof HomeForm, string> = {
 }
 
 export default function SettingsHomeCMS() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [lang, setLang] = useState(i18n.language.slice(0, 2))
+  const [saved, setSaved] = useState('')
+  const [siteT, setSiteT] = useState<TFunction | null>(null)
   const { fetchSettings, updateSettings } = useAdmin()
   const reloadConfig = useConfigStore((s) => s.reload)
   const [loading, setLoading] = useState(true)
@@ -83,32 +90,38 @@ export default function SettingsHomeCMS() {
   })
 
   useEffect(() => {
-    fetchSettings().then((data: Record<string, string>) => {
-      setForm({
-        seoTitle:        data.homeSeoTitle        ?? data.home_seo_title        ?? '',
-        seoDescription:  data.homeSeoDescription  ?? data.home_seo_description  ?? '',
-        seoOgImage:      data.homeSeoOgImage      ?? data.home_seo_og_image     ?? '',
-        heroHeadline:    data.homeHeroHeadline    ?? data.home_hero_headline    ?? '',
-        heroSubheadline: data.homeHeroSubheadline ?? data.home_hero_subheadline ?? '',
-        formButtonText:  data.homeFormButtonText  ?? data.home_form_button_text ?? '',
-        formMicrocopy:   data.homeFormMicrocopy   ?? data.home_form_microcopy   ?? '',
-        featuresTitle:   data.homeFeaturesTitle   ?? data.home_features_title   ?? '',
-        trustText:       data.homeTrustText       ?? data.home_trust_text       ?? '',
-        formPlaceholderUrl:      data.formPlaceholderUrl      ?? data.form_placeholder_url      ?? '',
-        formPlaceholderName:     data.formPlaceholderName     ?? data.form_placeholder_name     ?? '',
-        formPlaceholderEmail:    data.formPlaceholderEmail    ?? data.form_placeholder_email    ?? '',
-        formPlaceholderWhatsapp: data.formPlaceholderWhatsapp ?? data.form_placeholder_whatsapp ?? '',
-        headerCompareText:    data.headerCompareText     ?? data.header_compare_text     ?? '',
-        headerExternalText:   data.headerExternalText    ?? data.header_external_text    ?? '',
-        headerExternalUrl:    data.headerExternalUrl     ?? data.header_external_url     ?? '',
-        footerTagline:        data.footerTagline         ?? data.footer_tagline          ?? '',
-        footerExperienceText: data.footerExperienceText  ?? data.footer_experience_text  ?? '',
-        footerPrivacyUrl:     data.footerPrivacyUrl      ?? data.footer_privacy_url      ?? '',
-        footerPrivacyText:    data.footerPrivacyText     ?? data.footer_privacy_text     ?? '',
-      })
+    let active = true
+    Promise.all([fetchSettings(lang), translatorFor(lang)]).then(([data, tr]: [Record<string, string>, TFunction]) => {
+      if (!active || !data) return
+      const next: HomeForm = {
+        seoTitle: data.homeSeoTitle ?? '',
+        seoDescription: data.homeSeoDescription ?? '',
+        seoOgImage: data.homeSeoOgImage ?? '',
+        heroHeadline: data.homeHeroHeadline ?? '',
+        heroSubheadline: data.homeHeroSubheadline ?? '',
+        formButtonText: data.homeFormButtonText ?? '',
+        formMicrocopy: data.homeFormMicrocopy ?? '',
+        featuresTitle: data.homeFeaturesTitle ?? '',
+        trustText: data.homeTrustText ?? '',
+        formPlaceholderUrl: data.formPlaceholderUrl ?? '',
+        formPlaceholderName: data.formPlaceholderName ?? '',
+        formPlaceholderEmail: data.formPlaceholderEmail ?? '',
+        formPlaceholderWhatsapp: data.formPlaceholderWhatsapp ?? '',
+        headerCompareText: data.headerCompareText ?? '',
+        headerExternalText: data.headerExternalText ?? '',
+        headerExternalUrl: data.headerExternalUrl ?? '',
+        footerTagline: data.footerTagline ?? '',
+        footerExperienceText: data.footerExperienceText ?? '',
+        footerPrivacyUrl: data.footerPrivacyUrl ?? '',
+        footerPrivacyText: data.footerPrivacyText ?? '',
+      }
+      setForm(next)
+      setSaved(JSON.stringify(next))
+      setSiteT(() => tr)
       setLoading(false)
     })
-  }, [fetchSettings])
+    return () => { active = false }
+  }, [fetchSettings, lang])
 
   const update = <K extends keyof HomeForm>(key: K, value: HomeForm[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -117,11 +130,12 @@ export default function SettingsHomeCMS() {
   const save = async () => {
     setSaving(true)
     try {
-      const payload: Record<string, string> = {}
+      const payload: Record<string, string> = { textsLang: lang }
       for (const k of Object.keys(SETTING_KEYS) as (keyof HomeForm)[]) {
         payload[SETTING_KEYS[k]] = form[k]
       }
       await updateSettings(payload)
+      setSaved(JSON.stringify(form))
       toast.success(t('settings.home_saved'))
       reloadConfig()
     } catch { toast.error(t('settings.save_error')) }
@@ -138,6 +152,8 @@ export default function SettingsHomeCMS() {
           {t('settings.home_subtitle', { origin: window.location.origin })}
         </p>
       </div>
+
+      <TextsLanguage value={lang} dirty={JSON.stringify(form) !== saved} onChange={setLang} />
 
       <Tabs defaultValue="seo">
         <TabsList>
@@ -156,7 +172,7 @@ export default function SettingsHomeCMS() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label>{t('settings.home_seo_title')}</Label>
-                  <span className={`text-[11px] ${form.seoTitle.length > FIELD_LIMITS.seoTitle ? 'text-red-500' : 'text-[var(--text-tertiary)]'}`}>
+                  <span className={`text-[11px] ${form.seoTitle.length > FIELD_LIMITS.seoTitle ? 'text-red-700' : 'text-[var(--text-tertiary)]'}`}>
                     {form.seoTitle.length} / {FIELD_LIMITS.seoTitle}
                   </span>
                 </div>
@@ -170,7 +186,7 @@ export default function SettingsHomeCMS() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label>{t('settings.home_seo_description')}</Label>
-                  <span className={`text-[11px] ${form.seoDescription.length > FIELD_LIMITS.seoDescription ? 'text-red-500' : 'text-[var(--text-tertiary)]'}`}>
+                  <span className={`text-[11px] ${form.seoDescription.length > FIELD_LIMITS.seoDescription ? 'text-red-700' : 'text-[var(--text-tertiary)]'}`}>
                     {form.seoDescription.length} / {FIELD_LIMITS.seoDescription}
                   </span>
                 </div>
@@ -183,8 +199,8 @@ export default function SettingsHomeCMS() {
               </div>
 
               <div className="space-y-1.5">
-                <Label>{t('settings.home_seo_og_image')}</Label>
-                <Input
+                <Label htmlFor="f-home-seo-og-image">{t('settings.home_seo_og_image')}</Label>
+                <Input id="f-home-seo-og-image"
                   value={form.seoOgImage}
                   onChange={(e) => update('seoOgImage', e.target.value)}
                   placeholder={t('settings.home_seo_og_image_placeholder')}
@@ -218,7 +234,7 @@ export default function SettingsHomeCMS() {
                   dangerouslySetInnerHTML={{
                     __html: t('settings.home_texts_highlight_body')
                       .replace(/<code>/g, '<code class="px-1 py-0.5 bg-white rounded font-mono">')
-                      .replace(/<accent>/g, '<span class="text-[var(--accent-primary)] font-semibold">')
+                      .replace(/<accent>/g, '<span class="text-[var(--accent-strong)] font-semibold">')
                       .replace(/<\/accent>/g, '</span>')
                       .replace(/<yellow>/g, '<span class="highlight-yellow">')
                       .replace(/<\/yellow>/g, '</span>')
@@ -228,35 +244,35 @@ export default function SettingsHomeCMS() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label>{t('settings.home_texts_hero_headline')}</Label>
-                <Input value={form.heroHeadline} onChange={(e) => update('heroHeadline', e.target.value)} />
+                <Label htmlFor="f-home-texts-hero-headline">{t('settings.home_texts_hero_headline')}</Label>
+                <Input id="f-home-texts-hero-headline" value={form.heroHeadline} onChange={(e) => update('heroHeadline', e.target.value)} />
                 <p className="text-xs text-[var(--text-tertiary)]">{t('settings.home_texts_hero_headline_hint')}</p>
               </div>
 
               <div className="space-y-1.5">
-                <Label>{t('settings.home_texts_hero_subheadline')}</Label>
-                <Textarea rows={2} value={form.heroSubheadline} onChange={(e) => update('heroSubheadline', e.target.value)} />
+                <Label htmlFor="f-home-texts-hero-subheadline">{t('settings.home_texts_hero_subheadline')}</Label>
+                <Textarea id="f-home-texts-hero-subheadline" rows={2} value={form.heroSubheadline} onChange={(e) => update('heroSubheadline', e.target.value)} />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_texts_form_btn')}</Label>
-                  <Input value={form.formButtonText} onChange={(e) => update('formButtonText', e.target.value)} />
+                  <Label htmlFor="f-home-texts-form-btn">{t('settings.home_texts_form_btn')}</Label>
+                  <Input id="f-home-texts-form-btn" value={form.formButtonText} onChange={(e) => update('formButtonText', e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_texts_form_microcopy')}</Label>
-                  <Input value={form.formMicrocopy} onChange={(e) => update('formMicrocopy', e.target.value)} />
+                  <Label htmlFor="f-home-texts-form-microcopy">{t('settings.home_texts_form_microcopy')}</Label>
+                  <Input id="f-home-texts-form-microcopy" value={form.formMicrocopy} onChange={(e) => update('formMicrocopy', e.target.value)} />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label>{t('settings.home_texts_features_title')}</Label>
-                <Input value={form.featuresTitle} onChange={(e) => update('featuresTitle', e.target.value)} />
+                <Label htmlFor="f-home-texts-features-title">{t('settings.home_texts_features_title')}</Label>
+                <Input id="f-home-texts-features-title" value={form.featuresTitle} onChange={(e) => update('featuresTitle', e.target.value)} />
               </div>
 
               <div className="space-y-1.5">
-                <Label>{t('settings.home_texts_trust')}</Label>
-                <Input value={form.trustText} onChange={(e) => update('trustText', e.target.value)} />
+                <Label htmlFor="f-home-texts-trust">{t('settings.home_texts_trust')}</Label>
+                <Input id="f-home-texts-trust" value={form.trustText} onChange={(e) => update('trustText', e.target.value)} />
               </div>
             </CardContent>
           </Card>
@@ -273,21 +289,21 @@ export default function SettingsHomeCMS() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label>{t('settings.home_form_url')}</Label>
-                <Input value={form.formPlaceholderUrl} onChange={(e) => update('formPlaceholderUrl', e.target.value)} />
+                <Label htmlFor="f-home-form-url">{t('settings.home_form_url')}</Label>
+                <Input id="f-home-form-url" value={form.formPlaceholderUrl} onChange={(e) => update('formPlaceholderUrl', e.target.value)} />
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_form_name')}</Label>
-                  <Input value={form.formPlaceholderName} onChange={(e) => update('formPlaceholderName', e.target.value)} />
+                  <Label htmlFor="f-home-form-name">{t('settings.home_form_name')}</Label>
+                  <Input id="f-home-form-name" value={form.formPlaceholderName} onChange={(e) => update('formPlaceholderName', e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_form_email')}</Label>
-                  <Input value={form.formPlaceholderEmail} onChange={(e) => update('formPlaceholderEmail', e.target.value)} />
+                  <Label htmlFor="f-home-form-email">{t('settings.home_form_email')}</Label>
+                  <Input id="f-home-form-email" value={form.formPlaceholderEmail} onChange={(e) => update('formPlaceholderEmail', e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_form_whatsapp')}</Label>
-                  <Input value={form.formPlaceholderWhatsapp} onChange={(e) => update('formPlaceholderWhatsapp', e.target.value)} />
+                  <Label htmlFor="f-home-form-whatsapp">{t('settings.home_form_whatsapp')}</Label>
+                  <Input id="f-home-form-whatsapp" value={form.formPlaceholderWhatsapp} onChange={(e) => update('formPlaceholderWhatsapp', e.target.value)} />
                 </div>
               </div>
             </CardContent>
@@ -301,17 +317,17 @@ export default function SettingsHomeCMS() {
               <CardHeader><CardTitle>{t('settings.home_nav_header_card')}</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_nav_compare')}</Label>
-                  <Input value={form.headerCompareText} onChange={(e) => update('headerCompareText', e.target.value)} />
+                  <Label htmlFor="f-home-nav-compare">{t('settings.home_nav_compare')}</Label>
+                  <Input id="f-home-nav-compare" value={form.headerCompareText} onChange={(e) => update('headerCompareText', e.target.value)} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label>{t('settings.home_nav_ext_text')}</Label>
-                    <Input value={form.headerExternalText} onChange={(e) => update('headerExternalText', e.target.value)} />
+                    <Label htmlFor="f-home-nav-ext-text">{t('settings.home_nav_ext_text')}</Label>
+                    <Input id="f-home-nav-ext-text" value={form.headerExternalText} onChange={(e) => update('headerExternalText', e.target.value)} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>{t('settings.home_nav_ext_url')}</Label>
-                    <Input value={form.headerExternalUrl} onChange={(e) => update('headerExternalUrl', e.target.value)} placeholder="https://..." />
+                    <Label htmlFor="f-home-nav-ext-url">{t('settings.home_nav_ext_url')}</Label>
+                    <Input id="f-home-nav-ext-url" value={form.headerExternalUrl} onChange={(e) => update('headerExternalUrl', e.target.value)} placeholder="https://..." />
                   </div>
                 </div>
               </CardContent>
@@ -321,23 +337,23 @@ export default function SettingsHomeCMS() {
               <CardHeader><CardTitle>{t('settings.home_nav_footer_card')}</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_nav_footer_tagline')}</Label>
-                  <Input value={form.footerTagline} onChange={(e) => update('footerTagline', e.target.value)} />
+                  <Label htmlFor="f-home-nav-footer-tagline">{t('settings.home_nav_footer_tagline')}</Label>
+                  <Input id="f-home-nav-footer-tagline" value={form.footerTagline} onChange={(e) => update('footerTagline', e.target.value)} />
                   <p className="text-xs text-[var(--text-tertiary)]">{t('settings.home_nav_footer_tagline_hint')}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_nav_footer_experience')}</Label>
-                  <Input value={form.footerExperienceText} onChange={(e) => update('footerExperienceText', e.target.value)} />
+                  <Label htmlFor="f-home-nav-footer-experience">{t('settings.home_nav_footer_experience')}</Label>
+                  <Input id="f-home-nav-footer-experience" value={form.footerExperienceText} onChange={(e) => update('footerExperienceText', e.target.value)} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label>{t('settings.home_nav_footer_privacy_text')}</Label>
-                    <Input value={form.footerPrivacyText} onChange={(e) => update('footerPrivacyText', e.target.value)} />
+                    <Label htmlFor="f-home-nav-footer-privacy-text">{t('settings.home_nav_footer_privacy_text')}</Label>
+                    <Input id="f-home-nav-footer-privacy-text" value={form.footerPrivacyText} onChange={(e) => update('footerPrivacyText', e.target.value)} />
                     <p className="text-xs text-[var(--text-tertiary)]">{t('settings.home_nav_footer_privacy_text_hint')}</p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label>{t('settings.home_nav_footer_privacy_url')}</Label>
-                    <Input value={form.footerPrivacyUrl} onChange={(e) => update('footerPrivacyUrl', e.target.value)} placeholder="https://..." />
+                    <Label htmlFor="f-home-nav-footer-privacy-url">{t('settings.home_nav_footer_privacy_url')}</Label>
+                    <Input id="f-home-nav-footer-privacy-url" value={form.footerPrivacyUrl} onChange={(e) => update('footerPrivacyUrl', e.target.value)} placeholder="https://..." />
                   </div>
                 </div>
               </CardContent>
@@ -355,7 +371,7 @@ export default function SettingsHomeCMS() {
               </p>
             </CardHeader>
             <CardContent>
-              <HomePreview form={form} />
+              <HomePreview form={form} siteT={siteT ?? t} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -374,19 +390,9 @@ export default function SettingsHomeCMS() {
  * editando. Replica la estructura visual del HomePage real: hero + grid
  * de 8 módulos + trust bar.
  */
-function HomePreview({ form }: { form: HomeForm }) {
+function HomePreview({ form, siteT }: { form: HomeForm; siteT: TFunction }) {
   const { t } = useTranslation()
   const moduleIds = ['security', 'performance', 'seo', 'wordpress', 'mobile', 'infrastructure', 'conversion', 'page_health']
-  const moduleLabels: Record<string, { icon: string; name: string }> = {
-    security: { icon: '🛡️', name: 'Seguridad' },
-    performance: { icon: '⚡', name: 'Rendimiento' },
-    seo: { icon: '🔍', name: 'SEO' },
-    wordpress: { icon: '🧩', name: 'WordPress' },
-    mobile: { icon: '📱', name: 'Móvil' },
-    infrastructure: { icon: '🖥️', name: 'Infraestructura' },
-    conversion: { icon: '📊', name: 'Conversión' },
-    page_health: { icon: '🩺', name: 'Salud de Página' },
-  }
   const microItems = (form.formMicrocopy || '').split(/\s*[·•|]\s*/).filter(Boolean)
   const tools = ['Elementor', 'WP Rocket', 'Rank Math', 'Gravity Forms', 'Cloudflare', 'WooCommerce']
 
@@ -397,7 +403,7 @@ function HomePreview({ form }: { form: HomeForm }) {
         <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-        <span className="ml-3 text-[11px] text-[#666] font-mono">{window.location.hostname}/</span>
+        <span className="ml-3 text-[11px] text-[#595959] font-mono">{window.location.hostname}/</span>
       </div>
 
       {/* Hero */}
@@ -412,7 +418,7 @@ function HomePreview({ form }: { form: HomeForm }) {
         {/* Form fake */}
         <div className="mx-auto mt-8 max-w-md rounded-xl border border-[var(--border-default)] bg-white p-4 shadow-sm">
           <div className="rounded border border-[var(--border-default)] px-3 py-2 text-left text-xs text-[var(--text-tertiary)]">
-            {form.formPlaceholderUrl || 'https://tusitio.com'}
+            {form.formPlaceholderUrl || 'https://…'}
           </div>
           <button className="mt-3 w-full rounded px-5 py-2.5 text-sm font-medium text-white" style={{ backgroundColor: 'var(--accent-primary)' }}>
             {form.formButtonText || t('settings.home_preview_empty_btn')}
@@ -431,8 +437,8 @@ function HomePreview({ form }: { form: HomeForm }) {
         <div className="mx-auto grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {moduleIds.map((id) => (
             <div key={id} className="flex flex-col items-center gap-1 rounded-lg border border-[var(--border-default)] bg-white p-3 text-center">
-              <span className="text-xl">{moduleLabels[id].icon}</span>
-              <span className="text-[11px] font-semibold text-[var(--text-primary)]">{moduleLabels[id].name}</span>
+              <span className="text-xl">{MODULE_EMOJIS[id]}</span>
+              <span className="text-[11px] font-semibold text-[var(--text-primary)]">{siteT(`public.module_name_${id}`)}</span>
             </div>
           ))}
         </div>

@@ -8,25 +8,37 @@ class Auth {
     /**
      * Inicia la sesión PHP si no está activa, con cookies endurecidas.
      * Debe llamarse antes de cualquier header/output para que los flags apliquen.
+     *
+     * Es el ÚNICO sitio que abre sesiones (admin, usuarios y paso 2FA): un
+     * session_start() suelto crea la cookie sin HttpOnly, Secure ni SameSite.
      */
-    private static function ensureSession(): void {
+    public static function ensureSession(): void {
         if (session_status() === PHP_SESSION_NONE) {
-            $isHttps =
-                (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off') ||
-                (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443) ||
-                (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
-
             session_set_cookie_params([
                 'lifetime' => 0,
                 'path' => '/',
                 'domain' => '',
-                'secure' => $isHttps,
+                'secure' => self::isHttps(),
                 'httponly' => true,
                 'samesite' => 'Strict',
             ]);
 
             session_start();
         }
+    }
+
+    public static function isHttps(): bool {
+        return (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off')
+            || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443
+            || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    }
+
+    /**
+     * ¿El navegador trae una sesión? Permite consultar "¿es el admin?" en rutas
+     * públicas sin crearle una sesión a cada visitante anónimo.
+     */
+    public static function hasSession(): bool {
+        return session_status() === PHP_SESSION_ACTIVE || !empty($_COOKIE[session_name()]);
     }
 
     /**
@@ -94,7 +106,7 @@ class Auth {
         $headerToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
 
         if (empty($sessionToken) || empty($headerToken) || !hash_equals($sessionToken, $headerToken)) {
-            Response::error('Token CSRF inválido o ausente', 403);
+            Response::error(Translator::t('api.common.csrf'), 403);
         }
     }
 
@@ -102,6 +114,7 @@ class Auth {
      * Verifica si el admin está autenticado y la sesión no expiró (8 horas)
      */
     public static function checkAuth(): bool {
+        if (!self::hasSession()) return false;
         self::ensureSession();
 
         if (!isset($_SESSION['admin_authenticated']) || $_SESSION['admin_authenticated'] !== true) {
@@ -124,7 +137,7 @@ class Auth {
      */
     public static function requireAuth(): void {
         if (!self::checkAuth()) {
-            Response::error('No autorizado', 401);
+            Response::error(Translator::t('api.common.unauthorized'), 401);
         }
         self::verifyCsrf();
     }

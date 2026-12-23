@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
+import { formatSize, localNumber } from '@/lib/utils'
 
 interface QueueStatus {
   concurrency: { running: number; queued: number; maxConcurrent: number; utilizationPct: number }
@@ -39,7 +40,6 @@ interface QueueStatus {
     scriptPath: string
     phpBinary: string
     frequency: string
-    note: string
   }
 }
 
@@ -106,7 +106,7 @@ export default function SettingsQueue() {
 
   const recommended = status?.system.recommendedConcurrency
   const ramMb = status?.system.totalRamMb
-  const ramLabel = ramMb ? `${(ramMb / 1024).toFixed(1)} GB (${ramMb} MB)` : t('settings.queue_ram_not_detected')
+  const ramLabel = ramMb ? `${formatSize(ramMb * 1024 ** 2)} (${localNumber(ramMb)} MB)` : t('settings.queue_ram_not_detected')
   const detectionSource = status?.system.detectionSource ?? 'none'
   const sourceLabel: Record<string, string> = {
     proc: t('settings.queue_source_proc'),
@@ -134,7 +134,7 @@ export default function SettingsQueue() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Server className="h-5 w-5 text-[var(--accent-primary)]" /> {t('settings.queue_live_card')}
+            <Server className="h-5 w-5 text-[var(--accent-strong)]" /> {t('settings.queue_live_card')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -164,7 +164,7 @@ export default function SettingsQueue() {
 
           {status && status.lastHour.avgDurationSec > 0 && (
             <p className="mt-4 text-sm text-[var(--text-secondary)]">
-              <span dangerouslySetInnerHTML={{ __html: t('settings.queue_avg_duration', { sec: status.lastHour.avgDurationSec.toFixed(1) }) }} />
+              <span dangerouslySetInnerHTML={{ __html: t('settings.queue_avg_duration', { sec: localNumber(status.lastHour.avgDurationSec, 1) }) }} />
               {status.concurrency.queued > 0 && (
                 <span dangerouslySetInnerHTML={{ __html: t('settings.queue_eta', { min: Math.ceil((status.concurrency.queued * status.lastHour.avgDurationSec) / Math.max(1, status.concurrency.maxConcurrent) / 60) }) }} />
               )}
@@ -180,8 +180,8 @@ export default function SettingsQueue() {
                 {status.runningJobs.map((j) => (
                   <div key={j.auditId} className="flex items-center justify-between gap-2 p-2 rounded bg-[var(--bg-secondary)]">
                     <span className="truncate font-mono">{new URL(j.url).hostname}</span>
-                    <span className={`tabular-nums ${j.ageSec > 120 ? 'text-amber-600' : 'text-[var(--text-tertiary)]'}`}>
-                      {j.ageSec.toFixed(0)}s
+                    <span className={`tabular-nums ${j.ageSec > 120 ? 'text-amber-800' : 'text-[var(--text-tertiary)]'}`}>
+                      {Math.round(j.ageSec)} s
                     </span>
                   </div>
                 ))}
@@ -191,7 +191,7 @@ export default function SettingsQueue() {
 
           {status && status.problematicUrls.length > 0 && (
             <div className="mt-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-red-600 mb-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-red-700 mb-2">
                 {t('settings.queue_problematic')}
               </p>
               <div className="space-y-1 text-xs">
@@ -225,7 +225,7 @@ export default function SettingsQueue() {
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">{t('settings.queue_ram_available')}</p>
               <p className="font-bold text-[var(--text-primary)]">
-                {status?.system.availableRamMb ? `${(status.system.availableRamMb / 1024).toFixed(1)} GB` : '—'}
+                {status?.system.availableRamMb ? formatSize(status.system.availableRamMb * 1024 ** 2) : '—'}
               </p>
             </div>
             <div>
@@ -237,7 +237,7 @@ export default function SettingsQueue() {
           {detectionSource === 'none' && status?.system.diagnostics && (
             <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm space-y-2">
               <div className="flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                <AlertTriangle className="h-4 w-4 text-amber-800 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-semibold text-amber-900">{t('settings.queue_detect_warning')}</p>
                   <p className="text-amber-900">{status.system.diagnostics.hint}</p>
@@ -277,8 +277,8 @@ export default function SettingsQueue() {
 
           {recommended !== null && recommended !== undefined && (
             <div className={`rounded-lg border p-3 text-sm ${isAtRecommended ? 'bg-emerald-50 border-emerald-200' : isOverRecommended ? 'bg-amber-50 border-amber-200' : 'bg-blue-50 border-blue-200'}`}>
-              {isAtRecommended && <CheckCircle className="h-4 w-4 inline-block mr-2 text-emerald-600" />}
-              {isOverRecommended && <AlertTriangle className="h-4 w-4 inline-block mr-2 text-amber-600" />}
+              {isAtRecommended && <CheckCircle className="h-4 w-4 inline-block mr-2 text-emerald-700" />}
+              {isOverRecommended && <AlertTriangle className="h-4 w-4 inline-block mr-2 text-amber-800" />}
               <span>
                 <span dangerouslySetInnerHTML={{ __html: t('settings.queue_recommend', { count: recommended }) }} />
                 {isAtRecommended && t('settings.queue_recommend_match')}
@@ -334,6 +334,7 @@ export default function SettingsQueue() {
             </Label>
             <div className="flex items-center gap-3 mt-1">
               <input
+                aria-label={t('settings.queue_max_concurrent')}
                 type="range" min={1} max={15} step={1}
                 value={maxConcurrent}
                 onChange={(e) => setMaxConcurrent(parseInt(e.target.value))}
@@ -347,8 +348,8 @@ export default function SettingsQueue() {
           </div>
 
           <div>
-            <Label>{t('settings.queue_stale')}</Label>
-            <Input
+            <Label htmlFor="f-queue-stale">{t('settings.queue_stale')}</Label>
+            <Input id="f-queue-stale"
               type="number" min={30} max={600}
               value={staleSeconds}
               onChange={(e) => setStaleSeconds(parseInt(e.target.value) || 180)}
@@ -360,8 +361,8 @@ export default function SettingsQueue() {
           </div>
 
           <div>
-            <Label>{t('settings.queue_failure_cache')}</Label>
-            <Input
+            <Label htmlFor="f-queue-failure-cache">{t('settings.queue_failure_cache')}</Label>
+            <Input id="f-queue-failure-cache"
               type="number" min={0} max={60}
               value={failureCacheMin}
               onChange={(e) => setFailureCacheMin(parseInt(e.target.value) || 0)}
@@ -373,8 +374,8 @@ export default function SettingsQueue() {
           </div>
 
           <div>
-            <Label>{t('settings.queue_max_attempts')}</Label>
-            <Input
+            <Label htmlFor="f-queue-max-attempts">{t('settings.queue_max_attempts')}</Label>
+            <Input id="f-queue-max-attempts"
               type="number" min={1} max={10}
               value={maxAttempts}
               onChange={(e) => setMaxAttempts(parseInt(e.target.value) || 3)}
@@ -431,7 +432,7 @@ function QueueRescueCard() {
     <Card className="border-amber-200 bg-amber-50/30">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          <AlertTriangle className="h-4 w-4 text-amber-800" />
           {t('settings.queue_rescue_title')}
         </CardTitle>
       </CardHeader>
@@ -505,7 +506,7 @@ function CronCard({ cron }: { cron: NonNullable<QueueStatus['cron']> }) {
     <Card className="border-[var(--accent-primary)]/30 bg-[var(--accent-primary)]/[0.03]">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <Clock className="h-5 w-5 text-[var(--accent-primary)]" />
+          <Clock className="h-5 w-5 text-[var(--accent-strong)]" />
           {t('settings.queue_cron_title')}
         </CardTitle>
       </CardHeader>
@@ -518,7 +519,7 @@ function CronCard({ cron }: { cron: NonNullable<QueueStatus['cron']> }) {
             {cron.command}
           </code>
           <Button variant="outline" size="sm" onClick={copy} className="shrink-0">
-            {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+            {copied ? <Check className="h-4 w-4 text-emerald-700" /> : <Copy className="h-4 w-4" />}
             {copied ? t('common.copied') : t('common.copy')}
           </Button>
         </div>
@@ -541,9 +542,9 @@ function StatCard({ label, value, suffix, color }: {
   color: 'emerald' | 'amber' | 'red' | 'gray'
 }) {
   const colors = {
-    emerald: 'text-emerald-600',
-    amber: 'text-amber-600',
-    red: 'text-red-600',
+    emerald: 'text-emerald-700',
+    amber: 'text-amber-800',
+    red: 'text-red-700',
     gray: 'text-[var(--text-primary)]',
   }
   return (

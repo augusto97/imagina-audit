@@ -17,7 +17,7 @@ export default function CronSection({ report }: { report: SnapshotReport }) {
     <SectionCard
       title={t('report.snap_cron_title')}
       subtitle={subtitle}
-      icon={<Clock className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<Clock className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <KpiTile label={t('report.snap_cron_kpi_total')} value={Number(s.total ?? 0)} />
@@ -46,7 +46,7 @@ export default function CronSection({ report }: { report: SnapshotReport }) {
               <div key={i} className="flex items-center gap-2 text-red-900">
                 <code className="font-mono">{String(e.hook)}</code>
                 <span className="text-red-700">{String(e.diff || '')}</span>
-                <span className="ml-auto text-[10px] text-red-600">{String(e.schedule || '')}</span>
+                <span className="ml-auto text-[10px] text-red-700">{String(e.schedule || '')}</span>
               </div>
             ))}
           </div>
@@ -99,7 +99,7 @@ export default function CronSection({ report }: { report: SnapshotReport }) {
                   <tr key={i}>
                     <td className="px-2 py-1 font-mono text-[10px] max-w-[220px] truncate" title={h.hook}>{h.hook}</td>
                     <td className="px-2 py-1 text-right tabular-nums">
-                      <span className={h.count >= 10 ? 'font-bold text-amber-600' : ''}>{h.count}</span>
+                      <span className={h.count >= 10 ? 'font-bold text-amber-800' : ''}>{h.count}</span>
                     </td>
                   </tr>
                 ))}

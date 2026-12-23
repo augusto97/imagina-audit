@@ -1,627 +1,323 @@
 <?php
 /**
- * Analiza la salud técnica de la página: status code, recursos rotos,
- * contenido mixto, canonical, codificación, frames, enlaces, etc.
+ * Salud técnica de la página: archivos que ya no existen, contenido mixto,
+ * dirección con y sin www, página 404 y errores de estructura.
+ *
+ * Los defectos que casi nadie tiene (frames, redirección por meta) solo se
+ * mencionan cuando aparecen: aprobarlos siempre inflaba la nota.
  */
 
 class PageHealthAnalyzer {
-    private string $url;
-    private string $html;
-    private array $headers;
-    private HtmlParser $parser;
-    private bool $isHttps;
-    private string $domain;
+    /** Bytes que bastan para saber si un archivo existe */
+    public const RESOURCE_BYTES = 1024;
 
-    public function __construct(string $url, string $html, array $headers) {
-        $this->url = rtrim($url, '/');
-        $this->html = $html;
-        $this->headers = $headers;
-        $this->parser = new HtmlParser();
-        $this->parser->loadHtml($html);
-        $this->isHttps = str_starts_with($url, 'https');
-        $this->domain = parse_url($url, PHP_URL_HOST) ?: '';
+    private HtmlParser $parser;
+    private DOMXPath $xpath;
+    private string $host;
+
+    /** @param array $soft404 Resultado de PageLoader::detectSoft404() */
+    public function __construct(private string $url, private string $html, private array $headers, private array $soft404 = []) {
+        $this->parser = (new HtmlParser())->loadHtml($html);
+        $this->xpath = new DOMXPath($this->parser->dom());
+        $this->host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    }
+
+    /** Direcciones que se piden junto al resto de la página (con redirecciones). */
+    public static function requests(string $url): array {
+        $twin = self::twinHost((string) parse_url($url, PHP_URL_HOST));
+        return $twin === null ? [] : ["https://$twin/"];
     }
 
     public function analyze(): array {
-        $metrics = [];
-
-        $metrics[] = $this->checkStatusCode();
-        $metrics[] = $this->checkMixedContent();
-        $metrics[] = $this->checkMetaRefresh();
-        $metrics[] = $this->checkCharset();
-        $metrics[] = $this->checkFrames();
-        $metrics[] = $this->checkDuplicateCanonical();
-        $metrics[] = $this->checkHtmlErrors();
-        $metrics[] = $this->checkTextCodeRatio();
-        $metrics[] = $this->checkLinkStats();
-        $metrics[] = $this->checkBrokenResources();
-        $metrics[] = $this->checkDoctype();
-        $metrics[] = $this->checkCustom404();
-        $metrics[] = $this->checkUrlResolution();
-
-        $defaults = require dirname(__DIR__) . '/config/defaults.php';
-        $score = Scoring::calculateModuleScore($metrics);
-
-        return [
-            'id' => 'page_health',
-            'name' => Translator::t('modules.page_health.name'),
-            'icon' => 'heart-pulse',
-            'score' => $score,
-            'level' => Scoring::getLevel($score),
-            'weight' => $defaults['weight_page_health'] ?? 0.10,
-            'metrics' => $metrics,
-            'summary' => Translator::t('page_health.summary', ['score' => $score]),
-            'salesMessage' => !empty($defaults['sales_page_health']) ? $defaults['sales_page_health'] : Translator::t('modules.sales.page_health'),
-        ];
+        return ModuleResult::build('page_health', 'heart-pulse', [
+            $this->checkMixedContent(),
+            $this->checkBrokenResources(),
+            $this->checkUrlResolution(),
+            $this->checkCustom404(),
+            $this->checkHtmlErrors(),
+            $this->checkDoctype(),
+            $this->checkCharset(),
+            $this->checkMetaRefresh(),
+            $this->checkFrames(),
+            $this->checkLinkStats(),
+        ]);
     }
 
-    private function checkStatusCode(): array {
-        $status = (int)($this->headers['_status_code'] ?? 200);
-        $score = $status === 200 ? 100 : ($status < 400 ? 70 : 0);
+    /** Archivos pedidos por http:// dentro de una página https. Un enlace a un sitio http no lo es. */
+    private function checkMixedContent(): ?array {
+        if (!str_starts_with($this->url, 'https://')) return null; // ya lo cuenta el certificado
+        $find = function (string $query): array {
+            $urls = [];
+            foreach ($this->xpath->query($query) ?: [] as $node) $urls[] = trim($node->nodeValue);
+            return array_values(array_unique($urls));
+        };
+        $http = fn(string $attr) => "starts-with(translate(normalize-space(@$attr), 'HTP', 'htp'), 'http://')";
+        $blocked = $find("//script[{$http('src')}]/@src | //iframe[{$http('src')}]/@src | //link[contains(concat(' ', translate(@rel, 'STYLEH', 'styleh'), ' '), ' stylesheet ')][{$http('href')}]/@href | //object[{$http('data')}]/@data");
+        $forms = $find("//form[{$http('action')}]/@action");
+        $media = $find("//img[{$http('src')}]/@src | //img[{$http('data-src')}]/@data-src | //video[{$http('src')}]/@src | //audio[{$http('src')}]/@src | //source[{$http('src')}]/@src");
 
-        return Scoring::createMetric(
-            'status_code',
-            Translator::t('page_health.status.name'),
-            $status,
-            Translator::t('page_health.status.display', ['code' => $status]),
-            $status === 200 ? null : $score, // 200 es informativo, otros sí afectan
-            $status === 200
-                ? Translator::t('page_health.status.desc.ok')
-                : Translator::t('page_health.status.desc.bad', ['code' => $status]),
-            $status !== 200 ? Translator::t('page_health.status.recommend') : '',
-            Translator::t('page_health.status.solution')
-        );
-    }
+        $csp = ($this->headers['content-security-policy'] ?? '') . ' ' . implode(' ', $find('//meta[translate(@http-equiv, "CONTESURIYPL", "contesuriypl")="content-security-policy"]/@content'));
+        // Con esta orden el navegador pide todo por https sin tocar la página.
+        $upgraded = stripos($csp, 'upgrade-insecure-requests') !== false;
 
-    private function checkMixedContent(): array {
-        if (!$this->isHttps) {
-            return Scoring::createMetric(
-                'mixed_content',
-                Translator::t('page_health.mixed.name'),
-                null,
-                Translator::t('page_health.mixed.display.na'),
-                70,
-                Translator::t('page_health.mixed.desc.na'),
-                Translator::t('page_health.mixed.recommend.na'),
-                Translator::t('page_health.mixed.solution.na')
-            );
-        }
-
-        $mixedPatterns = [
-            'src="http://', "src='http://",
-            'href="http://', "href='http://",
-            'url(http://', "url('http://",
-        ];
-        $found = 0;
-        foreach ($mixedPatterns as $p) {
-            $found += substr_count($this->html, $p);
-        }
-
-        $score = $found === 0 ? 100 : ($found <= 3 ? 60 : 20);
+        $all = array_merge($blocked, $forms, $media);
+        [$state, $score] = match (true) {
+            $all === [] || $upgraded => ['ok', 100],
+            $blocked !== [] => ['blocked', 45],
+            $forms !== [] => ['form', 65],
+            default => ['media', 75],
+        };
+        $vars = ['count' => count($all), 'list' => implode(', ', array_slice($all, 0, 3))];
         return Scoring::createMetric(
             'mixed_content',
             Translator::t('page_health.mixed.name'),
-            $found,
-            $found === 0
-                ? Translator::t('page_health.mixed.display.ok')
-                : Translator::t('page_health.mixed.display.bad', ['count' => $found]),
+            $state === 'ok' ? 0 : count($all),
+            Translator::t($state === 'ok' ? 'page_health.mixed.display.ok' : 'page_health.mixed.display.bad', $vars),
             $score,
-            $found === 0
-                ? Translator::t('page_health.mixed.desc.ok')
-                : Translator::t('page_health.mixed.desc.bad', ['count' => $found]),
-            $found > 0 ? Translator::t('page_health.mixed.recommend.bad') : '',
+            Translator::t("page_health.mixed.desc.$state", $vars),
+            $state === 'ok' ? '' : Translator::t('page_health.mixed.recommend'),
             Translator::t('page_health.mixed.solution'),
-            ['count' => $found]
+            ['count' => $state === 'ok' ? 0 : count($all), 'resources' => array_slice($all, 0, 10)]
         );
     }
 
-    private function checkMetaRefresh(): array {
-        $metaRefresh = $this->parser->getMeta('refresh');
-        $hasRefresh = $metaRefresh !== null;
-
-        return Scoring::createMetric(
-            'meta_refresh',
-            Translator::t('page_health.mrefresh.name'),
-            $hasRefresh,
-            $hasRefresh ? Translator::t('page_health.mrefresh.display.bad') : Translator::t('page_health.mrefresh.display.ok'),
-            $hasRefresh ? 30 : 100,
-            $hasRefresh ? Translator::t('page_health.mrefresh.desc.bad') : Translator::t('page_health.mrefresh.desc.ok'),
-            $hasRefresh ? Translator::t('page_health.mrefresh.recommend') : '',
-            Translator::t('page_health.mrefresh.solution')
-        );
-    }
-
-    private function checkCharset(): array {
-        $charset = $this->parser->getMeta('charset');
-        // Also check <meta charset="...">
-        $hasCharset = $charset !== null || preg_match('/<meta\s+charset=["\']?([^"\'>\s]+)/i', $this->html, $m);
-        $detectedCharset = $charset ?? ($m[1] ?? null);
-        $isUtf8 = $detectedCharset && stripos($detectedCharset, 'utf-8') !== false;
-
-        $score = $isUtf8 ? 100 : ($hasCharset ? 70 : 30);
-        return Scoring::createMetric(
-            'charset',
-            Translator::t('page_health.charset.name'),
-            $detectedCharset,
-            $detectedCharset ?: Translator::t('page_health.charset.display.none'),
-            $score,
-            $isUtf8
-                ? Translator::t('page_health.charset.desc.utf8')
-                : ($hasCharset
-                    ? Translator::t('page_health.charset.desc.other', ['charset' => $detectedCharset])
-                    : Translator::t('page_health.charset.desc.none')),
-            !$isUtf8 ? Translator::t('page_health.charset.recommend') : '',
-            Translator::t('page_health.charset.solution')
-        );
-    }
-
-    private function checkFrames(): array {
-        $hasFrame = preg_match('/<frame[\s>]/i', $this->html);
-        $iframeCount = substr_count(strtolower($this->html), '<iframe');
-
-        $score = $hasFrame ? 20 : ($iframeCount > 5 ? 60 : 100);
-        if ($hasFrame) {
-            $display = Translator::t('page_health.frames.display.frame');
-            $desc = Translator::t('page_health.frames.desc.frame');
-        } elseif ($iframeCount > 5) {
-            $display = Translator::t('page_health.frames.display.many', ['count' => $iframeCount]);
-            $desc = Translator::t('page_health.frames.desc.many', ['count' => $iframeCount]);
-        } elseif ($iframeCount > 0) {
-            $display = Translator::t('page_health.frames.display.many', ['count' => $iframeCount]);
-            $desc = Translator::t('page_health.frames.desc.some', ['count' => $iframeCount]);
-        } else {
-            $display = Translator::t('page_health.frames.display.none');
-            $desc = Translator::t('page_health.frames.desc.none');
-        }
-
-        return Scoring::createMetric(
-            'frames',
-            Translator::t('page_health.frames.name'),
-            $iframeCount,
-            $display,
-            $score,
-            $desc,
-            $hasFrame ? Translator::t('page_health.frames.recommend') : '',
-            Translator::t('page_health.frames.solution')
-        );
-    }
-
-    private function checkDuplicateCanonical(): array {
-        $canonicals = $this->parser->findInHtml('/<link[^>]+rel=["\']canonical["\'][^>]*>/i');
-        $count = count($canonicals);
-
-        $score = $count === 1 ? 100 : ($count === 0 ? 50 : 20);
-        if ($count === 1) {
-            $display = Translator::t('page_health.dupcan.display.ok');
-            $desc = Translator::t('page_health.dupcan.desc.ok');
-        } elseif ($count === 0) {
-            $display = Translator::t('page_health.dupcan.display.none');
-            $desc = Translator::t('page_health.dupcan.desc.none');
-        } else {
-            $display = Translator::t('page_health.dupcan.display.dup', ['count' => $count]);
-            $desc = Translator::t('page_health.dupcan.desc.dup', ['count' => $count]);
-        }
-
-        return Scoring::createMetric(
-            'duplicate_canonical',
-            Translator::t('page_health.dupcan.name'),
-            $count,
-            $display,
-            $score,
-            $desc,
-            $count > 1 ? Translator::t('page_health.dupcan.recommend') : '',
-            Translator::t('page_health.dupcan.solution')
-        );
-    }
-
-    private function checkIndexability(): array {
-        // Check X-Robots-Tag header
-        $xRobots = $this->headers['x-robots-tag'] ?? '';
-        $headerNoindex = stripos($xRobots, 'noindex') !== false;
-
-        // Check meta robots
-        $metaRobots = $this->parser->getMeta('robots') ?? '';
-        $metaNoindex = stripos($metaRobots, 'noindex') !== false;
-
-        // Check noindex in response
-        $blocked = $headerNoindex || $metaNoindex;
-        $reasons = [];
-        if ($headerNoindex) $reasons[] = "Header X-Robots-Tag: $xRobots";
-        if ($metaNoindex) $reasons[] = "Meta robots: $metaRobots";
-
-        $score = $blocked ? 0 : 100;
-        return Scoring::createMetric(
-            'indexability', 'Restricción de indexación', $blocked, $blocked ? 'Bloqueada' : 'Indexable',
-            $score,
-            $blocked
-                ? 'La página está bloqueada para indexación: ' . implode('. ', $reasons) . '. Google NO la mostrará en los resultados.'
-                : 'La página es indexable. No tiene restricciones de indexación.',
-            $blocked ? 'Verificar si el bloqueo es intencional. Si no, eliminar las directivas noindex.' : '',
-            'Verificamos la configuración de indexación en todas las páginas.',
-            ['headerNoindex' => $headerNoindex, 'metaNoindex' => $metaNoindex, 'reasons' => $reasons]
-        );
-    }
-
-    private function checkHtmlErrors(): array {
-        // Basic HTML validation: unclosed tags, common errors
-        $errors = [];
-
-        // Check for unclosed common tags
-        $importantTags = ['html', 'head', 'body', 'title'];
-        foreach ($importantTags as $tag) {
-            $opens = substr_count(strtolower($this->html), "<$tag");
-            $closes = substr_count(strtolower($this->html), "</$tag>");
-            if ($opens > 0 && $closes === 0) {
-                $errors[] = Translator::t('page_health.htmlerr.err.unclosed', ['tag' => $tag]);
-            }
-        }
-
-        // Check for deprecated tags
-        $deprecated = ['<center', '<font ', '<marquee', '<blink', '<strike'];
-        foreach ($deprecated as $tag) {
-            if (stripos($this->html, $tag) !== false) {
-                $errors[] = Translator::t('page_health.htmlerr.err.deprecated', ['tag' => $tag]);
-            }
-        }
-
-        // Check for inline styles (excessive)
-        $inlineStyles = substr_count($this->html, 'style="');
-        if ($inlineStyles > 30) {
-            $errors[] = Translator::t('page_health.htmlerr.err.inline_styles', ['count' => $inlineStyles]);
-        }
-
-        $count = count($errors);
-        $score = $count === 0 ? 100 : ($count <= 2 ? 70 : 40);
-
-        return Scoring::createMetric(
-            'html_errors',
-            Translator::t('page_health.htmlerr.name'),
-            $count,
-            $count === 0
-                ? Translator::t('page_health.htmlerr.display.ok')
-                : Translator::t('page_health.htmlerr.display.bad', ['count' => $count]),
-            $score,
-            $count === 0
-                ? Translator::t('page_health.htmlerr.desc.ok')
-                : Translator::t('page_health.htmlerr.desc.bad', ['list' => implode(', ', array_slice($errors, 0, 5))]),
-            $count > 0 ? Translator::t('page_health.htmlerr.recommend') : '',
-            Translator::t('page_health.htmlerr.solution'),
-            ['errors' => $errors, 'inlineStyles' => $inlineStyles]
-        );
-    }
-
-    private function checkLinkStats(): array {
-        $links = $this->parser->getLinks();
-        $internal = 0;
-        $external = 0;
-        $nofollow = 0;
-        $dofollow = 0;
-        $broken = [];
-
-        $linkDetails = [];
-        foreach ($links as $link) {
-            $href = $link['href'] ?? '';
-            if (empty($href) || str_starts_with($href, '#') || str_starts_with($href, 'javascript:') || str_starts_with($href, 'mailto:') || str_starts_with($href, 'tel:')) continue;
-
-            $linkHost = parse_url($href, PHP_URL_HOST);
-            $isInternal = $linkHost === null || $linkHost === $this->domain || str_ends_with($linkHost, '.' . $this->domain);
-
-            if ($isInternal) $internal++;
-            else $external++;
-
-            $rel = strtolower($link['rel'] ?? '');
-            $isNofollow = str_contains($rel, 'nofollow');
-            if ($isNofollow) $nofollow++;
-            else $dofollow++;
-
-            $linkDetails[] = [
-                'href' => mb_substr($href, 0, 120),
-                'anchor' => mb_substr(trim($link['text'] ?? ''), 0, 60) ?: '',
-                'type' => $isInternal ? 'internal' : 'external',
-                'follow' => $isNofollow ? 'nofollow' : 'dofollow',
-            ];
-        }
-
-        $total = $internal + $external;
-        $extDofollow = count(array_filter($linkDetails, fn($l) => $l['type'] === 'external' && $l['follow'] === 'dofollow'));
-
-        $params = [
-            'total' => $total,
-            'internal' => $internal,
-            'external' => $external,
-            'extDofollow' => $extDofollow,
-            'dofollow' => $dofollow,
-            'nofollow' => $nofollow,
-        ];
-
-        return Scoring::createMetric(
-            'link_stats',
-            Translator::t('page_health.links.name'),
-            $total,
-            Translator::t('page_health.links.display', $params),
-            null, // Informativo — no afecta score
-            Translator::t('page_health.links.desc', $params),
-            $total > 200 ? Translator::t('page_health.links.recommend') : '',
-            Translator::t('page_health.links.solution'),
-            ['total' => $total, 'internal' => $internal, 'external' => $external, 'dofollow' => $dofollow, 'nofollow' => $nofollow, 'extDofollow' => $extDofollow, 'links' => array_slice($linkDetails, 0, 50)]
-        );
-    }
-
-    private function checkBrokenResources(): array {
-        // Check images and scripts for broken URLs (limited to 10 checks)
-        $images = $this->parser->getImages();
-        $scripts = $this->parser->getScripts();
-        $broken = [];
+    /** Solo cuenta 404 y 410 a una descarga normal: un 403 o una demora no prueban que falte. */
+    private function checkBrokenResources(): ?array {
+        $sample = (new PageResources($this->url, $this->parser))->sample();
+        if (!$sample) return null;
+        $responses = Fetcher::multiGet(array_column($sample, 'url'), 8, true, self::RESOURCE_BYTES);
         $checked = 0;
-        $maxChecks = 10;
-
-        $resources = [];
-        foreach ($images as $img) {
-            if (!empty($img['src']) && !str_starts_with($img['src'], 'data:')) {
-                $resources[] = ['url' => $img['src'], 'type' => 'image'];
-            }
+        $broken = [];
+        foreach ($sample as $i => $resource) {
+            $status = $responses[$i]['statusCode'] ?? 0;
+            if ($status > 0) $checked++;
+            if (in_array($status, [404, 410], true)) $broken[] = ['url' => $resource['raw'], 'type' => $resource['type'], 'status' => $status];
         }
-        foreach ($scripts as $s) {
-            if (!empty($s['src'])) {
-                $resources[] = ['url' => $s['src'], 'type' => 'script'];
-            }
-        }
-
-        // Shuffle and check a random sample
-        shuffle($resources);
-        foreach ($resources as $res) {
-            if ($checked >= $maxChecks) break;
-            $resUrl = $res['url'];
-            if (!str_starts_with($resUrl, 'http')) {
-                $resUrl = rtrim($this->url, '/') . '/' . ltrim($resUrl, '/');
-            }
-            try {
-                $response = Fetcher::head($resUrl, 3);
-                if ($response['statusCode'] >= 400) {
-                    $broken[] = ['url' => $res['url'], 'type' => $res['type'], 'status' => $response['statusCode']];
-                }
-            } catch (Throwable $e) {
-                // skip
-            }
-            $checked++;
-        }
-
         $count = count($broken);
-        $score = $count === 0 ? 100 : ($count <= 2 ? 60 : 20);
-        $brokenDisplay = array_map(fn($b) => basename(parse_url($b['url'], PHP_URL_PATH) ?: $b['url']) . " ({$b['status']})", $broken);
-
+        $state = $checked === 0 ? 'unknown' : ($count === 0 ? 'ok' : 'bad');
+        $vars = ['count' => $count, 'checked' => $checked, 'list' => implode(', ', array_map(fn($b) => basename((string) parse_url($b['url'], PHP_URL_PATH)) ?: $b['url'], array_slice($broken, 0, 5)))];
         return Scoring::createMetric(
             'broken_resources',
             Translator::t('page_health.broken.name'),
             $count,
-            $count === 0
-                ? Translator::t('page_health.broken.display.ok')
-                : Translator::t('page_health.broken.display.bad', ['count' => $count]),
-            $score,
-            $count === 0
-                ? Translator::t('page_health.broken.desc.ok', ['checked' => $checked])
-                : Translator::t('page_health.broken.desc.bad', ['count' => $count, 'checked' => $checked, 'list' => implode(', ', $brokenDisplay)]),
+            Translator::t("page_health.broken.display.$state", $vars),
+            match (true) { $state === 'unknown' => null, $count === 0 => 100, $count === 1 => 75, $count <= 3 => 65, default => 45 },
+            Translator::t("page_health.broken.desc.$state", $vars),
             $count > 0 ? Translator::t('page_health.broken.recommend') : '',
             Translator::t('page_health.broken.solution'),
-            ['broken' => $broken, 'checked' => $checked, 'totalResources' => count($resources)]
+            ['broken' => $broken, 'checked' => $checked]
         );
     }
 
-    private function checkUrlHealth(): array {
-        $url = $this->url;
-        $parsedUrl = parse_url($url);
-        $issues = [];
-
-        // Dynamic URL (has query parameters)
-        $isDynamic = !empty($parsedUrl['query']);
-        if ($isDynamic) $issues[] = 'URL dinámica con parámetros (?key=value)';
-
-        // URL length
-        $length = strlen($url);
-        if ($length > 100) $issues[] = "URL larga ($length caracteres)";
-
-        // Uppercase in URL
-        $path = $parsedUrl['path'] ?? '/';
-        if ($path !== strtolower($path)) $issues[] = 'URL contiene mayúsculas';
-
-        // Underscores (Google prefers hyphens)
-        if (str_contains($path, '_')) $issues[] = 'URL usa guiones bajos en vez de guiones';
-
-        // Double slashes
-        if (str_contains($path, '//')) $issues[] = 'URL tiene doble barra (//)';
-
-        $count = count($issues);
-        $score = $count === 0 ? 100 : Scoring::clamp(100 - ($count * 15));
-
-        return Scoring::createMetric(
-            'url_health', 'Salud de la URL', $count,
-            $count === 0 ? 'URL limpia' : "$count problemas",
-            $score,
-            $count === 0
-                ? "URL limpia y amigable para SEO ($length caracteres)."
-                : 'Problemas en la URL: ' . implode('. ', $issues) . '.',
-            $count > 0 ? 'Usar URLs cortas, en minúsculas, con guiones, sin parámetros innecesarios.' : '',
-            'Optimizamos la estructura de URLs para mejorar el SEO.',
-            ['length' => $length, 'isDynamic' => $isDynamic, 'issues' => $issues]
-        );
+    /** El mismo dominio con o sin www, o null si es un subdominio (blog.sitio.com no lleva www). */
+    private static function twinHost(string $host): ?string {
+        $host = strtolower($host);
+        $domain = DomainName::registrable($host);
+        if ($domain === null || DomainName::isHostedSubdomain($host)) return null;
+        if ($host === $domain) return "www.$domain";
+        return $host === "www.$domain" ? $domain : null;
     }
 
-    private function checkDoctype(): array {
-        $hasDoctype = (bool)preg_match('/<!DOCTYPE\s+html/i', $this->html);
+    /** La gente escribe la dirección con y sin www: ambas deben llegar al mismo sitio. */
+    private function checkUrlResolution(): ?array {
+        $twin = self::twinHost($this->host);
+        if ($twin === null) return null;
 
-        return Scoring::createMetric(
-            'doctype',
-            Translator::t('page_health.doctype.name'),
-            $hasDoctype,
-            $hasDoctype ? Translator::t('page_health.doctype.display.ok') : Translator::t('page_health.doctype.display.none'),
-            $hasDoctype ? 100 : 40,
-            $hasDoctype ? Translator::t('page_health.doctype.desc.ok') : Translator::t('page_health.doctype.desc.none'),
-            $hasDoctype ? '' : Translator::t('page_health.doctype.recommend'),
-            Translator::t('page_health.doctype.solution')
-        );
-    }
-
-    private function checkOpenGraphComplete(): array {
-        $requiredOg = ['og:title', 'og:description', 'og:image', 'og:url', 'og:type'];
-        $requiredTw = ['twitter:card', 'twitter:title', 'twitter:description'];
-
-        $ogPresent = 0;
-        $twPresent = 0;
-        foreach ($requiredOg as $tag) {
-            if ($this->parser->getMeta($tag)) $ogPresent++;
+        $variant = "https://$twin/";
+        $response = Fetcher::get($variant, 8, true, 0);
+        $badCertificate = Fetcher::isCertificateError($response);
+        if ($response['statusCode'] === 0 && !$badCertificate) {
+            // Un navegador prueba https y luego http.
+            $http = Fetcher::get("http://$twin/", 8, true, 0);
+            if ($http['statusCode'] > 0) [$variant, $response] = ["http://$twin/", $http];
         }
-        foreach ($requiredTw as $tag) {
-            if ($this->parser->getMeta($tag)) $twPresent++;
-        }
-
-        $total = count($requiredOg) + count($requiredTw);
-        $found = $ogPresent + $twPresent;
-        $score = (int)round(($found / $total) * 100);
-
-        return Scoring::createMetric(
-            'social_tags_complete', 'Tags sociales completos', $found,
-            "$found/$total tags sociales",
-            $score,
-            "$ogPresent/" . count($requiredOg) . " Open Graph y $twPresent/" . count($requiredTw) . " Twitter Cards configurados.",
-            $found < $total ? 'Completar las etiquetas Open Graph y Twitter Cards faltantes para mejor presentación al compartir.' : '',
-            'Configuramos todas las etiquetas sociales para una presentación profesional.',
-            ['ogPresent' => $ogPresent, 'ogTotal' => count($requiredOg), 'twPresent' => $twPresent, 'twTotal' => count($requiredTw)]
-        );
-    }
-
-    private function checkTextCodeRatio(): array {
-        $htmlSize = strlen($this->html);
-        $textContent = $this->parser->getTextContent();
-        $textSize = strlen($textContent);
-
-        if ($htmlSize === 0) {
-            return Scoring::createMetric(
-                'text_code_ratio',
-                Translator::t('page_health.ratio.name'),
-                0,
-                Translator::t('page_health.ratio.display.none'),
-                50,
-                Translator::t('page_health.ratio.desc.none'),
-                '',
-                Translator::t('page_health.ratio.solution')
-            );
-        }
-
-        $ratio = round(($textSize / $htmlSize) * 100, 1);
-        $score = $ratio >= 25 ? 100 : ($ratio >= 15 ? 80 : ($ratio >= 10 ? 60 : ($ratio >= 5 ? 40 : 15)));
-
-        if ($ratio >= 15) {
-            $desc = Translator::t('page_health.ratio.desc.good', ['ratio' => $ratio]);
-        } else {
-            $desc = Translator::t('page_health.ratio.desc.low_prefix', ['ratio' => $ratio])
-                . ($ratio < 10 ? Translator::t('page_health.ratio.desc.very_low') : Translator::t('page_health.ratio.desc.below_rec'));
-        }
-
-        return Scoring::createMetric(
-            'text_code_ratio',
-            Translator::t('page_health.ratio.name'),
-            $ratio,
-            Translator::t('page_health.ratio.display', ['ratio' => $ratio]),
-            $score,
-            $desc,
-            $ratio < 15 ? Translator::t('page_health.ratio.recommend') : '',
-            Translator::t('page_health.ratio.solution'),
-            ['textSize' => $textSize, 'htmlSize' => $htmlSize, 'ratio' => $ratio]
-        );
-    }
-
-    private function checkCustom404(): array {
-        // Fetch a URL that shouldn't exist
-        $testUrl = $this->url . '/imagina-audit-test-404-' . time();
-        $response = Fetcher::get($testUrl, 5, false, 0);
         $status = $response['statusCode'];
-        $hasCustom = $status === 404;
-        $returns200 = $status === 200;
+        $finalHost = strtolower((string) parse_url($response['finalUrl'] ?: $variant, PHP_URL_HOST));
 
-        if ($hasCustom) {
-            return Scoring::createMetric(
-                'custom_404',
-                Translator::t('page_health.n404.name'),
-                true,
-                Translator::t('page_health.n404.display.ok'),
-                100,
-                Translator::t('page_health.n404.desc.ok'),
-                '',
-                Translator::t('page_health.n404.solution')
-            );
-        }
+        $state = match (true) {
+            $badCertificate => 'certificate',
+            $status === 0 => 'missing',
+            $finalHost === $this->host => 'ok',
+            $status >= 300 => 'unknown',
+            $finalHost === $twin => $this->sharesCanonical($response['body']) ? 'ok' : 'split',
+            default => 'unknown', // termina en otro dominio: puede ser a propósito
+        };
+        $score = ['ok' => 100, 'missing' => 75, 'certificate' => 65, 'split' => 65, 'unknown' => null][$state];
+        $vars = ['host' => $this->host, 'twin' => $twin];
+        return Scoring::createMetric(
+            'url_resolution',
+            Translator::t('page_health.urlres.name'),
+            $state === 'unknown' ? null : $state === 'ok',
+            Translator::t("page_health.urlres.display.$state", $vars),
+            $score,
+            Translator::t("page_health.urlres.desc.$state", $vars),
+            $score !== null && $score < 100 ? Translator::t('page_health.urlres.recommend', $vars) : '',
+            Translator::t('page_health.urlres.solution'),
+            ['results' => [['variant' => $variant, 'redirectsTo' => $status > 0 ? $response['finalUrl'] : '—', 'matches' => $state === 'ok', 'status' => $status]]]
+        );
+    }
 
+    /** Dos direcciones abiertas no duplican contenido si ambas señalan la misma como principal. */
+    private function sharesCanonical(string $twinHtml): bool {
+        $twin = (new HtmlParser())->loadHtml($twinHtml)->getLinkByRel('canonical');
+        $own = $this->parser->getLinkByRel('canonical');
+        return $twin !== null && $own !== null && rtrim($twin, '/') === rtrim($own, '/');
+    }
+
+    private function checkCustom404(): ?array {
+        $status = (int) ($this->soft404['status'] ?? 0);
+        if ($status === 0) return null;
+        $state = match (true) {
+            in_array($status, [404, 410], true) => 'ok',
+            $status >= 200 && $status < 300 => 'soft',
+            $status >= 300 && $status < 400 => 'redirect',
+            default => 'other', // 403, 429 o 503: el sitio bloqueó la prueba
+        };
+        $vars = ['code' => $status];
+        $score = ['ok' => 100, 'soft' => 60, 'redirect' => 75, 'other' => null][$state];
         return Scoring::createMetric(
             'custom_404',
             Translator::t('page_health.n404.name'),
-            false,
-            $returns200
-                ? Translator::t('page_health.n404.display.soft')
-                : Translator::t('page_health.n404.display.other', ['code' => $status]),
-            $returns200 ? 30 : 50,
-            $returns200
-                ? Translator::t('page_health.n404.desc.soft')
-                : Translator::t('page_health.n404.desc.other', ['code' => $status]),
-            Translator::t('page_health.n404.recommend'),
+            $state === 'other' ? null : $state === 'ok',
+            Translator::t("page_health.n404.display.$state", $vars),
+            $score,
+            Translator::t("page_health.n404.desc.$state", $vars),
+            $score !== null && $score < 100 ? Translator::t('page_health.n404.recommend') : '',
             Translator::t('page_health.n404.solution')
         );
     }
 
-    private function checkUrlResolution(): array {
-        $parsed = parse_url($this->url);
-        $host = $parsed['host'] ?? '';
-        $scheme = $parsed['scheme'] ?? 'https';
+    /**
+     * Fallos de estructura que sí cambian lo que ven Google o el navegador.
+     * Omitir </body> es HTML válido, y los estilos en línea no son un error.
+     */
+    private function checkHtmlErrors(): array {
+        $markup = preg_replace('#<!--.*?-->|<(script|style|template|textarea|noscript|svg)\b.*?</\1\s*>#is', '', $this->html) ?? $this->html;
+        $count = fn(string $pattern) => (int) preg_match_all($pattern, $markup);
 
-        // Build 4 URL variants
-        $variants = [
-            "http://$host/",
-            "https://$host/",
-        ];
-        // Add www/non-www variant
-        if (str_starts_with($host, 'www.')) {
-            $bare = substr($host, 4);
-            $variants[] = "http://$bare/";
-            $variants[] = "https://$bare/";
-        } else {
-            $variants[] = "http://www.$host/";
-            $variants[] = "https://www.$host/";
+        $errors = [];
+        if ($count('/<title[\s>]/i') > $count('#</title\s*>#i')) $errors[] = Translator::t('page_health.htmlerr.err.unclosed', ['tag' => 'title']);
+        foreach (['title' => $count('/<title[\s>]/i'), 'body' => $count('/<body[\s>]/i'), 'meta description' => count($this->parser->getMetaAll('description'))] as $tag => $times) {
+            if ($times > 1) $errors[] = Translator::t('page_health.htmlerr.err.repeated', ['tag' => $tag, 'count' => $times]);
+        }
+        $deprecated = [];
+        foreach (['center', 'font', 'marquee', 'blink', 'strike'] as $tag) {
+            if ($this->xpath->query("//$tag")->length > 0) $deprecated[] = Translator::t('page_health.htmlerr.err.deprecated', ['tag' => $tag]);
         }
 
-        $results = [];
-        $allResolve = true;
-        $targetUrl = rtrim($this->url, '/') . '/';
-
-        foreach ($variants as $v) {
-            try {
-                $resp = Fetcher::get($v, 5, false, 0);
-                $finalUrl = $resp['finalUrl'] ?? $v;
-                // Follow redirects manually (check Location header)
-                if (in_array($resp['statusCode'], [301, 302, 307, 308])) {
-                    $finalUrl = $resp['headers']['location'] ?? $finalUrl;
-                }
-                $matches = rtrim(strtolower($finalUrl), '/') === rtrim(strtolower($targetUrl), '/');
-                $results[] = ['variant' => $v, 'redirectsTo' => $finalUrl, 'matches' => $matches, 'status' => $resp['statusCode']];
-                if (!$matches) $allResolve = false;
-            } catch (Throwable $e) {
-                $results[] = ['variant' => $v, 'redirectsTo' => 'Error', 'matches' => false, 'status' => 0];
-                $allResolve = false;
-            }
-        }
-
-        $score = $allResolve ? 100 : 60;
-        $desc = $allResolve
-            ? Translator::t('page_health.urlres.desc.ok')
-            : Translator::t('page_health.urlres.desc.bad');
-
+        $all = array_merge($errors, $deprecated);
+        $state = $errors ? 'bad' : ($deprecated ? 'old' : 'ok');
+        $vars = ['count' => count($all), 'list' => implode(', ', $all)];
         return Scoring::createMetric(
-            'url_resolution',
-            Translator::t('page_health.urlres.name'),
-            $allResolve,
-            $allResolve ? Translator::t('page_health.urlres.display.ok') : Translator::t('page_health.urlres.display.bad'),
-            $score, $desc,
-            $allResolve ? '' : Translator::t('page_health.urlres.recommend'),
-            Translator::t('page_health.urlres.solution'),
-            ['results' => $results]
+            'html_errors',
+            Translator::t('page_health.htmlerr.name'),
+            count($all),
+            Translator::t($all ? 'page_health.htmlerr.display.bad' : 'page_health.htmlerr.display.ok', $vars),
+            ['ok' => 100, 'bad' => 75, 'old' => null][$state],
+            Translator::t("page_health.htmlerr.desc.$state", $vars),
+            $all ? Translator::t('page_health.htmlerr.recommend') : '',
+            Translator::t('page_health.htmlerr.solution'),
+            ['errors' => $all, 'inlineStyles' => $this->xpath->query('//*[@style]')->length]
+        );
+    }
+
+    private function checkDoctype(): array {
+        $found = (bool) preg_match('/^(?:\xEF\xBB\xBF)?\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*)*<!doctype\s+html/is', $this->html);
+        $state = $found ? 'ok' : 'none';
+        return Scoring::createMetric(
+            'doctype',
+            Translator::t('page_health.doctype.name'),
+            $found,
+            Translator::t("page_health.doctype.display.$state"),
+            $found ? 100 : 65,
+            Translator::t("page_health.doctype.desc.$state"),
+            $found ? '' : Translator::t('page_health.doctype.recommend'),
+            Translator::t('page_health.doctype.solution')
+        );
+    }
+
+    /** Vale la codificación del header o la de la página: el navegador usa cualquiera. */
+    private function checkCharset(): array {
+        $charset = '';
+        if (preg_match('/charset\s*=\s*["\']?([\w\-]+)/i', $this->headers['content-type'] ?? '', $m)) $charset = strtoupper($m[1]);
+        elseif (preg_match('/<meta\s[^>]*charset\s*=\s*["\']?\s*([\w\-]+)/i', $this->html, $m)) $charset = strtoupper($m[1]);
+        $state = match ($charset) { '' => 'none', 'UTF-8', 'UTF8' => 'utf8', default => 'other' };
+        return Scoring::createMetric(
+            'charset',
+            Translator::t('page_health.charset.name'),
+            $charset !== '' ? $charset : null,
+            $charset !== '' ? $charset : Translator::t('page_health.charset.display.none'),
+            ['utf8' => 100, 'other' => 80, 'none' => 65][$state],
+            Translator::t("page_health.charset.desc.$state", ['charset' => $charset]),
+            $state === 'utf8' ? '' : Translator::t('page_health.charset.recommend'),
+            Translator::t('page_health.charset.solution')
+        );
+    }
+
+    /** Solo la que lleva a otra dirección; recargar la portada de un diario es normal. */
+    private function checkMetaRefresh(): ?array {
+        foreach ($this->xpath->query('//meta[translate(@http-equiv, "REFSH", "refsh")="refresh"][not(ancestor::noscript)]/@content') ?: [] as $node) {
+            if (!preg_match('/^\s*[\d.]*\s*[;,]\s*url\s*=\s*["\']?([^"\']+)/i', $node->nodeValue, $m)) continue;
+            $target = PageResources::absolute($this->url, trim($m[1]));
+            if ($target === null || rtrim($target, '/') === rtrim($this->url, '/')) continue;
+            return Scoring::createMetric(
+                'meta_refresh',
+                Translator::t('page_health.mrefresh.name'),
+                true,
+                Translator::t('page_health.mrefresh.display'),
+                60,
+                Translator::t('page_health.mrefresh.desc', ['url' => $target]),
+                Translator::t('page_health.mrefresh.recommend'),
+                Translator::t('page_health.mrefresh.solution')
+            );
+        }
+        return null;
+    }
+
+    private function checkFrames(): ?array {
+        if (!preg_match('/<frameset[\s>]/i', $this->html)) return null;
+        return Scoring::createMetric(
+            'frames',
+            Translator::t('page_health.frames.name'),
+            true,
+            Translator::t('page_health.frames.display'),
+            45,
+            Translator::t('page_health.frames.desc'),
+            Translator::t('page_health.frames.recommend'),
+            Translator::t('page_health.frames.solution')
+        );
+    }
+
+    /** Informativo: no existe un número correcto de enlaces. */
+    private function checkLinkStats(): array {
+        $details = [];
+        $internal = $nofollow = $extDofollow = 0;
+        foreach ($this->parser->getLinks() as $link) {
+            $href = trim($link['href']);
+            if ($href === '' || $href[0] === '#' || preg_match('#^(?!https?:)[a-z][a-z0-9+.\-]*:#i', $href)) continue;
+            $target = (string) parse_url(PageResources::absolute($this->url, $href) ?? '', PHP_URL_HOST);
+            $isInternal = DomainName::sameSite($target, $this->host);
+            $isNofollow = (bool) preg_match('/\b(?:nofollow|ugc|sponsored)\b/i', $link['rel']);
+            if ($isInternal) $internal++;
+            elseif (!$isNofollow) $extDofollow++;
+            if ($isNofollow) $nofollow++;
+            $details[] = [
+                'href' => $href, 'anchor' => mb_substr($link['text'], 0, 80),
+                'type' => $isInternal ? 'internal' : 'external', 'follow' => $isNofollow ? 'nofollow' : 'dofollow',
+            ];
+        }
+        $total = count($details);
+        $vars = ['total' => $total, 'internal' => $internal, 'external' => $total - $internal, 'nofollow' => $nofollow, 'dofollow' => $total - $nofollow, 'extDofollow' => $extDofollow];
+        return Scoring::createMetric(
+            'link_stats',
+            Translator::t('page_health.links.name'),
+            $total,
+            Translator::t('page_health.links.display', $vars),
+            null,
+            Translator::t('page_health.links.desc', $vars),
+            '',
+            Translator::t('page_health.links.solution'),
+            $vars + ['links' => array_slice($details, 0, 100)]
         );
     }
 }

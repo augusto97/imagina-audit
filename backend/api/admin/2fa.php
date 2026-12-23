@@ -48,22 +48,17 @@ function twoFaVerifyPassword(string $password): bool {
 }
 
 /**
- * Consume un recovery code si es válido. Devuelve true si coincide
- * con alguno de los hashes almacenados (y lo remueve del set).
+ * Código de la app o de recuperación, con el mismo límite de intentos que el
+ * login: una sesión robada no debe poder probar códigos sin fin.
  */
-function twoFaConsumeRecoveryCode(string $code): bool {
-    $stored = twoFaGetSetting('admin_2fa_recovery_codes');
-    if (empty($stored)) return false;
-    $hashes = json_decode($stored, true);
-    if (!is_array($hashes)) return false;
-
-    $targetHash = Totp::hashRecoveryCode($code);
-    $idx = array_search($targetHash, $hashes, true);
-    if ($idx === false) return false;
-
-    array_splice($hashes, (int) $idx, 1);
-    twoFaSetSetting('admin_2fa_recovery_codes', json_encode($hashes));
-    return true;
+function twoFaAttempt(string $code, string $error): void {
+    global $db;
+    $check = AdminTwoFactor::attempt($db, $code, RateLimiter::ip());
+    if ($check['wait'] > 0) {
+        header("Retry-After: {$check['wait']}");
+        Response::error(Translator::t('admin_auth.login2fa.blocked', ['minutes' => (int) ceil($check['wait'] / 60)]), 429);
+    }
+    if (!$check['ok']) Response::error(Translator::t($error), 401);
 }
 
 // ─── GET status ─────────────────────────────────────────────────────
@@ -168,14 +163,7 @@ if ($action === 'disable') {
         Response::error(Translator::t('admin_auth.2fa.password_incorrect'), 401);
     }
 
-    // Aceptar TOTP o recovery code
-    $secret = twoFaGetSetting('admin_2fa_secret') ?? '';
-    $totpValid = !empty($secret) && Totp::verify($secret, $code);
-    $recoveryValid = !$totpValid && twoFaConsumeRecoveryCode($code);
-
-    if (!$totpValid && !$recoveryValid) {
-        Response::error(Translator::t('admin_auth.2fa.invalid_totp_or_recovery'), 401);
-    }
+    twoFaAttempt($code, 'admin_auth.2fa.invalid_totp_or_recovery');
 
     twoFaDeleteSetting('admin_2fa_enabled');
     twoFaDeleteSetting('admin_2fa_secret');
@@ -195,10 +183,7 @@ if ($action === 'regenerate-recovery') {
         Response::error(Translator::t('admin_auth.2fa.not_enabled'), 409);
     }
     $code = trim((string) ($body['code'] ?? ''));
-    $secret = twoFaGetSetting('admin_2fa_secret') ?? '';
-    if (empty($code) || !Totp::verify($secret, $code)) {
-        Response::error(Translator::t('admin_auth.2fa.invalid_totp_only'), 401);
-    }
+    twoFaAttempt($code, 'admin_auth.2fa.invalid_totp_only');
 
     $recoveryCodes = Totp::generateRecoveryCodes(8);
     $hashes = array_map([Totp::class, 'hashRecoveryCode'], $recoveryCodes);

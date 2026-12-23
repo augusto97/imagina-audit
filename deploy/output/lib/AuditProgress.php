@@ -13,24 +13,10 @@
 class AuditProgress {
     private const TTL_SECONDS = 600;
 
-    /**
-     * Steps del orquestador en el orden que se ejecutan. Mapeado a labels
-     * legibles para mostrar al usuario mientras corre el audit.
-     */
+    /** Pasos del análisis, en orden. El texto de cada uno está en scan.step.* */
     public const STEPS = [
-        'init'           => 'Iniciando análisis...',
-        'fetch'          => 'Descargando página...',
-        'wordpress'      => 'Detectando WordPress...',
-        'security'       => 'Analizando seguridad...',
-        'performance'    => 'Consultando Google PageSpeed...',
-        'seo'            => 'Verificando SEO...',
-        'mobile'         => 'Evaluando experiencia móvil...',
-        'infrastructure' => 'Analizando infraestructura...',
-        'conversion'     => 'Detectando herramientas de marketing...',
-        'page_health'    => 'Verificando salud de página...',
-        'wp_internal'    => 'Analizando datos internos...',
-        'techstack'      => 'Detectando stack tecnológico...',
-        'compile'        => 'Compilando resultados...',
+        'init', 'fetch', 'wordpress', 'security', 'performance', 'seo', 'mobile',
+        'infrastructure', 'conversion', 'page_health', 'wp_internal', 'techstack', 'compile',
     ];
 
     /**
@@ -45,17 +31,11 @@ class AuditProgress {
      *   startedAt: int timestamp,
      *   position?: int,        // solo si status=queued
      *   totalInQueue?: int,    // solo si status=queued
-     *   error?: string,        // solo si status=failed
+     *   error?: string,        // solo si status=failed (ver QueueManager::errorText)
      * }
      */
     public static function update(string $auditId, array $state): void {
         $cache = new Cache();
-        // Derivar label legible. Si el caller ya lo especificó (p. ej. queued),
-        // respetarlo; si no, lo derivamos del step.
-        if (!isset($state['currentLabel'])) {
-            $step = $state['currentStep'] ?? 'init';
-            $state['currentLabel'] = self::STEPS[$step] ?? $step;
-        }
         $completed = (int) ($state['completedSteps'] ?? 0);
         $total = max(1, (int) ($state['totalSteps'] ?? count(self::STEPS)));
         $state['progress'] = min(100, (int) round(($completed / $total) * 100));
@@ -70,7 +50,6 @@ class AuditProgress {
         self::update($auditId, [
             'status' => 'queued',
             'currentStep' => 'init',
-            'currentLabel' => 'En cola de procesamiento',
             'completedSteps' => 0,
             'totalSteps' => count(self::STEPS),
             'startedAt' => time(),
@@ -81,10 +60,17 @@ class AuditProgress {
 
     /**
      * Lee el estado actual. Retorna null si no existe o expiró.
+     *
+     * Los textos se ponen aquí y no al escribir: quien analiza puede ser el
+     * cron, que no sabe en qué idioma está mirando el visitante.
      */
     public static function get(string $auditId): ?array {
-        $cache = new Cache();
-        return $cache->getByName(self::cacheKey($auditId));
+        $state = (new Cache())->getByName(self::cacheKey($auditId));
+        if (!is_array($state)) return null;
+        $step = ($state['status'] ?? '') === 'queued' ? 'queued' : ($state['currentStep'] ?? 'init');
+        $state['currentLabel'] = Translator::has("scan.step.$step") ? Translator::t("scan.step.$step") : (string) $step;
+        if (isset($state['error'])) $state['error'] = QueueManager::errorText($state['error']);
+        return $state;
     }
 
     /**
@@ -102,16 +88,19 @@ class AuditProgress {
     }
 
     /**
-     * Marca el audit como fallido con un mensaje para el usuario.
+     * Marca el audit como fallido.
+     *
+     * @param string $error Texto para el visitante, o una clave de
+     *                      QueueManager::FAIL_*.
      */
-    public static function failed(string $auditId, string $userMessage): void {
+    public static function failed(string $auditId, string $error): void {
         self::update($auditId, [
             'status' => 'failed',
             'currentStep' => 'init',
             'completedSteps' => 0,
             'totalSteps' => count(self::STEPS),
             'startedAt' => (int) (self::get($auditId)['startedAt'] ?? time()),
-            'error' => $userMessage,
+            'error' => $error,
         ]);
     }
 

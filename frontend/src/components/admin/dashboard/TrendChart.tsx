@@ -3,6 +3,7 @@ import { TrendingUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { DashboardData } from '@/types/dashboard'
+import { localNumber } from '@/lib/utils'
 
 /**
  * Chart de 30 días combinando:
@@ -25,7 +26,7 @@ export function TrendChart({ data }: { data: DashboardData['trend30d'] }) {
     <Card className="border-0 shadow-sm">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
+          <TrendingUp className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.5} />
           <CardTitle className="text-base">{t('dashboard.section_trend')}</CardTitle>
         </div>
       </CardHeader>
@@ -35,8 +36,13 @@ export function TrendChart({ data }: { data: DashboardData['trend30d'] }) {
             {t('dashboard.section_trend_empty')}
           </div>
         ) : (
+          <>
+          <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--accent-primary)]" /> {t('dashboard.trend_legend_count')}</span>
+            <span className="flex items-center gap-1.5"><span className="h-0.5 w-3.5 bg-[var(--color-good)]" /> {t('dashboard.trend_legend_score')}</span>
+          </p>
           <ResponsiveContainer width="100%" height={220}>
-            <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" vertical={false} />
               <XAxis
                 dataKey="day"
@@ -77,7 +83,7 @@ export function TrendChart({ data }: { data: DashboardData['trend30d'] }) {
                 formatter={((value: unknown, name: unknown) => {
                   const v = typeof value === 'number' ? value : 0
                   if (name === 'count') return [v, t('dashboard.trend_audits_label')] as [number, string]
-                  if (name === 'avgScore') return [v.toFixed(1), t('dashboard.trend_avg_score_label')] as [string, string]
+                  if (name === 'avgScore') return [localNumber(v, 1), t('dashboard.trend_avg_score_label')] as [string, string]
                   return [v, String(name ?? '')] as [number, string]
                 }) as never}
               />
@@ -93,6 +99,7 @@ export function TrendChart({ data }: { data: DashboardData['trend30d'] }) {
               />
             </ComposedChart>
           </ResponsiveContainer>
+          </>
         )}
       </CardContent>
     </Card>

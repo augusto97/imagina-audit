@@ -84,7 +84,7 @@ export default function SharedProjectPage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F4F6F8]">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-strong)]" />
       </div>
     )
   }
@@ -93,7 +93,7 @@ export default function SharedProjectPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F4F6F8]">
         <div className="text-center max-w-md px-6">
-          <p className="text-sm text-red-600">{error ?? '—'}</p>
+          <p className="text-sm text-red-700">{error ?? '—'}</p>
         </div>
       </div>
     )
@@ -149,7 +149,7 @@ export default function SharedProjectPage() {
                         {t('projects.detail_score_change_up', { value: evolution.scoreDelta })}
                       </span>
                     ) : evolution.scoreDelta < 0 ? (
-                      <span className="inline-flex items-center gap-1 text-red-600">
+                      <span className="inline-flex items-center gap-1 text-red-700">
                         <TrendingDown className="h-3 w-3" />
                         {t('projects.detail_score_change_down', { value: evolution.scoreDelta })}
                       </span>
@@ -196,13 +196,13 @@ export default function SharedProjectPage() {
               )}
               {evolution.scoreDelta < 0 && (
                 <div className="flex items-center gap-2 rounded-md px-3 py-1.5 bg-red-50">
-                  <TrendingDown className="h-3.5 w-3.5 text-red-600" />
+                  <TrendingDown className="h-3.5 w-3.5 text-red-700" />
                   <span>{t('projects.detail_evolution_score_down', { value: Math.abs(evolution.scoreDelta) })}</span>
                 </div>
               )}
               {evolution.issuesDelta.critical !== 0 && (
                 <div className={`flex items-center gap-2 rounded-md px-3 py-1.5 ${evolution.issuesDelta.critical > 0 ? 'bg-red-50' : 'bg-emerald-50'}`}>
-                  <AlertCircle className="h-3.5 w-3.5 text-red-600" />
+                  <AlertCircle className="h-3.5 w-3.5 text-red-700" />
                   <span>{evolution.issuesDelta.critical > 0
                     ? t('projects.detail_evolution_critical_up', { count: evolution.issuesDelta.critical })
                     : t('projects.detail_evolution_critical_down', { count: Math.abs(evolution.issuesDelta.critical) })}</span>
@@ -210,7 +210,7 @@ export default function SharedProjectPage() {
               )}
               {evolution.issuesDelta.warning !== 0 && (
                 <div className={`flex items-center gap-2 rounded-md px-3 py-1.5 ${evolution.issuesDelta.warning > 0 ? 'bg-red-50' : 'bg-emerald-50'}`}>
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-800" />
                   <span>{evolution.issuesDelta.warning > 0
                     ? t('projects.detail_evolution_warning_up', { count: evolution.issuesDelta.warning })
                     : t('projects.detail_evolution_warning_down', { count: Math.abs(evolution.issuesDelta.warning) })}</span>
@@ -218,7 +218,7 @@ export default function SharedProjectPage() {
               )}
               {evolution.wordpress?.changed && evolution.wordpress.latestVersion && (
                 <div className="flex items-center gap-2 rounded-md px-3 py-1.5 bg-[var(--bg-secondary)]">
-                  <Package className="h-3.5 w-3.5 text-blue-600" />
+                  <Package className="h-3.5 w-3.5 text-blue-700" />
                   <span>{t('projects.detail_evolution_wp_changed', {
                     from: evolution.wordpress.previousVersion ?? '—',
                     to: evolution.wordpress.latestVersion,
@@ -258,7 +258,7 @@ export default function SharedProjectPage() {
                           {new Date(a.createdAt).toLocaleString(i18n.language || 'en', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </td>
                         <td className="px-3 py-2 text-right">
-                          <Link to={`/results/${a.id}`} className="text-xs text-[var(--accent-primary)] hover:underline">
+                          <Link to={`/results/${a.id}`} className="text-xs text-[var(--accent-strong)] hover:underline">
                             {t('account.history_view')}
                           </Link>
                         </td>
@@ -283,7 +283,7 @@ export default function SharedProjectPage() {
 
 function ScoreChip({ score, level }: { score: number; level: string }) {
   const tone = level === 'critical' ? 'bg-red-100 text-red-700'
-    : level === 'warning' ? 'bg-amber-100 text-amber-700'
+    : level === 'warning' ? 'bg-amber-100 text-amber-800'
     : level === 'excellent' ? 'bg-emerald-100 text-emerald-800'
     : level === 'good' ? 'bg-emerald-50 text-emerald-700'
     : 'bg-gray-100 text-gray-700'

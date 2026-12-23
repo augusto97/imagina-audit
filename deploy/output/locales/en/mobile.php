@@ -1,42 +1,38 @@
 <?php
 /**
- * Mobile analyzer strings (English).
- * Keys follow: <metric_id>.<field> where field is name|displayValue|
- * description|recommendation|imaginaSolution.
- *
- * Strings with {{param}} are interpolated from the analyzer with
- * analyzer-supplied context (e.g. mobile score).
+ * Strings for MobileAnalyzer (English).
  */
 return [
-    // Module chrome
     'summary' => 'Your site has a mobile score of {{score}}/100.',
 
-    // viewport metric
-    'viewport.name'             => 'Meta Viewport',
-    'viewport.display.missing'  => 'Not configured',
-    'viewport.desc.ok'          => 'Meta viewport properly configured with width=device-width.',
-    'viewport.desc.partial'     => 'Meta viewport present but without width=device-width.',
-    'viewport.desc.missing'     => 'No meta viewport found. The site will not adapt to mobile screens.',
-    'viewport.recommendation'   => 'Add <meta name="viewport" content="width=device-width, initial-scale=1">.',
-    'viewport.solution'         => 'We set up the viewport and the complete mobile experience.',
+    // viewport
+    'viewport.name'               => 'Screen adaptation (viewport)',
+    'viewport.display.missing'    => 'Not configured',
+    'viewport.desc.ok'            => 'The page tells phones to use the real width of their screen.',
+    'viewport.desc.no_zoom'       => 'The page adapts to the screen but blocks pinch-to-zoom. People with low vision cannot enlarge the text.',
+    'viewport.desc.incomplete'    => 'The viewport tag exists but does not use the real screen width (width=device-width).',
+    'viewport.desc.fixed'         => 'The viewport tag sets a fixed width in pixels. On most phones the page looks cut off or shrunk.',
+    'viewport.desc.missing'       => 'The viewport tag is missing: phones show a shrunken desktop version and visitors must zoom in to read.',
+    'viewport.recommendation.fix'  => 'Use <meta name="viewport" content="width=device-width, initial-scale=1">.',
+    'viewport.recommendation.zoom' => 'Remove user-scalable=no and maximum-scale from the viewport tag.',
+    'viewport.solution'           => 'We configure the viewport and review the whole mobile experience.',
 
-    // mobile_speed metric
-    'mobile_speed.name'           => 'Mobile Speed (PageSpeed)',
-    'mobile_speed.display.none'   => 'Not available',
-    'mobile_speed.desc.ok'        => 'Google PageSpeed rates mobile speed at {{score}}/100.',
-    'mobile_speed.desc.missing'   => 'Could not retrieve the mobile speed score.',
-    'mobile_speed.recommendation' => 'Optimize mobile speed: reduce CSS/JS, optimize images, use lazy loading.',
-    'mobile_speed.solution'       => 'We specifically optimize for mobile device speed.',
+    // responsive
+    'responsive.name'            => 'Responsive design',
+    'responsive.display.ok'      => 'Adapts ({{list}})',
+    'responsive.display.missing' => 'Not detected',
+    'responsive.display.unknown' => 'Not verifiable',
+    'responsive.desc.ok'         => 'The design has rules for different screen sizes: {{list}}.',
+    'responsive.desc.missing'    => 'We checked every stylesheet on the page and none has rules for small screens.',
+    'responsive.desc.unknown'    => 'Not every stylesheet could be read, so we cannot tell whether the design adapts. This does not affect the score.',
+    'responsive.recommendation'  => 'Add CSS rules for tablets and phones, or switch to a responsive theme.',
+    'responsive.solution'        => 'We adjust your site so it looks right on any screen.',
+    'responsive.sign.srcset'     => 'images per screen size',
+    'responsive.sign.media'      => 'CSS rules per screen size',
+    'responsive.sign.framework'  => 'responsive columns',
 
-    // responsive metric
-    'responsive.name'              => 'Responsive Design',
-    'responsive.display.none'      => 'No clear indicators detected',
-    'responsive.desc.found'        => 'Responsive design indicators detected: {{list}}.',
-    'responsive.desc.missing'      => 'No clear responsive design indicators (no mobile viewport, no accessible media queries and no responsive framework classes).',
-    'responsive.recommendation.partial' => 'We could not verify media queries in external CSS. Make sure the main CSS has breakpoints (@media (max-width: 768px)) for tablets and mobile.',
-    'responsive.recommendation.missing' => 'Implement responsive design: add <meta name="viewport" content="width=device-width, initial-scale=1"> and use media queries in CSS.',
-    'responsive.solution'          => 'We ensure your site is 100% responsive across all devices.',
-    'responsive.indicator.viewport'  => 'Mobile viewport',
-    'responsive.indicator.srcset'    => 'Responsive images',
-    'responsive.indicator.media'     => 'Media queries',
+    // mobile_speed
+    'mobile_speed.name'     => 'Mobile speed',
+    'mobile_speed.desc'     => 'Google PageSpeed rates mobile speed at {{score}}/100. This score already counts in the performance module and is shown here for information only.',
+    'mobile_speed.solution' => 'We optimize speed with phones in mind first.',
 ];

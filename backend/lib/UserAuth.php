@@ -14,31 +14,23 @@
  */
 
 class UserAuth {
+    /** Hash con el mismo coste que los de las cuentas; no corresponde a ninguna. */
+    private const DUMMY_HASH = '$2y$10$9a5NfcJGB1ACtmMCKv59DuhklW5ljv/dR6wSHlFEiJp80Ra6Ikuy.';
+
+    /** Comparte la sesión (y los flags de su cookie) con el admin. */
     private static function ensureSession(): void {
-        if (session_status() === PHP_SESSION_NONE) {
-            $isHttps =
-                (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off') ||
-                (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443) ||
-                (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
-
-            session_set_cookie_params([
-                'lifetime' => 0,
-                'path' => '/',
-                'domain' => '',
-                'secure' => $isHttps,
-                'httponly' => true,
-                'samesite' => 'Strict',
-            ]);
-
-            session_start();
-        }
+        Auth::ensureSession();
     }
 
     /**
      * Valida credenciales y abre sesión. Devuelve el user array en éxito o
      * null si fallan credenciales / cuenta deshabilitada.
+     *
+     * @param ?bool $disabled true si la contraseña era correcta pero la cuenta
+     *                        está desactivada.
      */
-    public static function login(string $email, string $password): ?array {
+    public static function login(string $email, string $password, ?bool &$disabled = null): ?array {
+        $disabled = false;
         $email = strtolower(trim($email));
         if ($email === '' || $password === '') return null;
 
@@ -48,9 +40,14 @@ class UserAuth {
                 "SELECT id, email, password_hash, name, plan_id, is_active FROM users WHERE email = ?",
                 [$email]
             );
-            if (!$row) return null;
-            if ((int) ($row['is_active'] ?? 0) !== 1) return null;
-            if (!password_verify($password, (string) $row['password_hash'])) return null;
+            // Sin cuenta se comprueba igualmente contra un hash cualquiera: si
+            // no, la respuesta más rápida delata que el correo no existe.
+            $hash = $row ? (string) $row['password_hash'] : self::DUMMY_HASH;
+            if (!password_verify($password, $hash) || !$row) return null;
+            if ((int) ($row['is_active'] ?? 0) !== 1) {
+                $disabled = true;
+                return null;
+            }
 
             self::ensureSession();
             session_regenerate_id(true);
@@ -104,6 +101,7 @@ class UserAuth {
      * producto self-service — forzar relogin cada 8h sería molesto.
      */
     public static function checkAuth(): bool {
+        if (!Auth::hasSession()) return false;
         self::ensureSession();
         if (empty($_SESSION['user_authenticated']) || $_SESSION['user_authenticated'] !== true) {
             return false;
@@ -117,7 +115,9 @@ class UserAuth {
     }
 
     public static function requireAuth(): void {
-        if (!self::checkAuth()) {
+        // currentUser() y no solo la sesión: una cuenta desactivada o borrada
+        // sigue teniendo la suya hasta que se comprueba en la base.
+        if (self::currentUser() === null) {
             Response::error(Translator::t('user_api.not_authenticated'), 401);
         }
         self::verifyCsrf();
@@ -173,13 +173,13 @@ class UserAuth {
     /**
      * Cantidad de audits que este user lanzó en el mes calendario vigente
      * (desde el día 1 a las 00:00). Los audits con user_id=NULL (scans
-     * públicos) no cuentan.
+     * públicos) no cuentan, y tampoco los informes servidos desde la caché.
      */
     public static function currentMonthAuditCount(int $userId): int {
         try {
             $db = Database::getInstance();
             return (int) $db->scalar(
-                "SELECT COUNT(*) FROM audits WHERE user_id = ? AND created_at >= ?",
+                "SELECT COUNT(*) FROM audits WHERE user_id = ? AND source_audit_id IS NULL AND created_at >= ?",
                 [$userId, $db->startOfMonth()]
             );
         } catch (Throwable $e) {

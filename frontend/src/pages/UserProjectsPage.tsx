@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { motion } from 'framer-motion'
 import { Loader2, LogOut, Plus, Folder, Share2, ListTodo, Globe, ArrowRight, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -76,7 +75,7 @@ export default function UserProjectsPage() {
   if (isLoading || !isAuthenticated || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-secondary)]">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-strong)]" />
       </div>
     )
   }
@@ -102,7 +101,7 @@ export default function UserProjectsPage() {
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Folder className="h-6 w-6 text-[var(--accent-primary)]" />
+              <Folder className="h-6 w-6 text-[var(--accent-strong)]" />
               {t('projects.title')}
             </h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('projects.subtitle')}</p>
@@ -140,13 +139,8 @@ export default function UserProjectsPage() {
           </Card>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {projects.map((p, i) => (
-              <motion.div
-                key={p.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.03 }}
-              >
+            {projects.map((p) => (
+              <div key={p.id} className="animate-reveal">
                 <Card className="overflow-hidden hover:border-[var(--accent-primary)] transition-colors h-full flex flex-col">
                   <Link to={`/account/projects/${p.id}`} className="block flex-1">
                     <CardContent className="pt-5 pb-4 space-y-3 h-full flex flex-col">
@@ -174,7 +168,7 @@ export default function UserProjectsPage() {
                           {t('projects.card_audits', { count: p.auditCount })}
                         </span>
                         {p.openChecklistCount > 0 && (
-                          <span className="inline-flex items-center gap-1 text-amber-700">
+                          <span className="inline-flex items-center gap-1 text-amber-800">
                             {t('projects.card_open_tasks', { count: p.openChecklistCount })}
                           </span>
                         )}
@@ -194,7 +188,7 @@ export default function UserProjectsPage() {
                             ? new Date(p.latestAudit.createdAt).toLocaleDateString(i18n.language || 'en', { day: 'numeric', month: 'short' })
                             : t('projects.card_never_run')}
                         </span>
-                        <span className="inline-flex items-center gap-0.5 text-[var(--accent-primary)]">
+                        <span className="inline-flex items-center gap-0.5 text-[var(--accent-strong)]">
                           {t('projects.action_open')} <ArrowRight className="h-3 w-3" />
                         </span>
                       </div>
@@ -213,14 +207,14 @@ export default function UserProjectsPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="flex-1 rounded-none h-8 text-[11px] text-red-600 hover:text-red-700 border-l border-[var(--border-default)]"
+                      className="flex-1 rounded-none h-8 text-[11px] text-red-700 hover:text-red-700 border-l border-[var(--border-default)]"
                       onClick={(e) => { e.preventDefault(); setConfirmDelete(p) }}
                     >
                       <Trash2 className="h-3 w-3" /> {t('projects.action_delete')}
                     </Button>
                   </div>
                 </Card>
-              </motion.div>
+              </div>
             ))}
           </div>
         )}
@@ -253,7 +247,7 @@ export default function UserProjectsPage() {
 
 function ScoreChip({ score, level }: { score: number; level: string }) {
   const tone = level === 'critical' ? 'bg-red-100 text-red-700'
-    : level === 'warning' ? 'bg-amber-100 text-amber-700'
+    : level === 'warning' ? 'bg-amber-100 text-amber-800'
     : level === 'excellent' ? 'bg-emerald-100 text-emerald-800'
     : level === 'good' ? 'bg-emerald-50 text-emerald-700'
     : 'bg-gray-100 text-gray-700'
@@ -304,12 +298,12 @@ function ProjectModal({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>{t('projects.field_name')}</Label>
-            <Input placeholder={t('projects.field_name_placeholder')} {...register('name', { required: true })} />
+            <Label htmlFor="f-field-name">{t('projects.field_name')}</Label>
+            <Input id="f-field-name" placeholder={t('projects.field_name_placeholder')} {...register('name', { required: true })} />
           </div>
           <div className="space-y-1.5">
-            <Label>{t('projects.field_url')}</Label>
-            <Input
+            <Label htmlFor="f-field-url">{t('projects.field_url')}</Label>
+            <Input id="f-field-url"
               type="url"
               placeholder={t('projects.field_url_placeholder')}
               disabled={isEdit}
@@ -321,8 +315,8 @@ function ProjectModal({
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label>{t('projects.field_notes')}</Label>
-            <Textarea rows={2} placeholder={t('projects.field_notes_placeholder')} {...register('notes')} />
+            <Label htmlFor="f-field-notes">{t('projects.field_notes')}</Label>
+            <Textarea id="f-field-notes" rows={2} placeholder={t('projects.field_notes_placeholder')} {...register('notes')} />
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>{t('projects.cancel')}</Button>

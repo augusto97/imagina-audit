@@ -135,7 +135,7 @@ if ($method === 'POST') {
     // Re-run full audit with snapshot data injected
     $reauditResult = null;
     try {
-        $auditRow = $db->queryOne("SELECT url FROM audits WHERE id = ?", [$auditId]);
+        $auditRow = $db->queryOne("SELECT url, lang, result_json FROM audits WHERE id = ?", [$auditId]);
         if ($auditRow && !empty($auditRow['url'])) {
             set_time_limit(120);
             ini_set('memory_limit', '256M');
@@ -144,28 +144,19 @@ if ($method === 'POST') {
             }
 
             $orchestrator = new AuditOrchestrator($auditRow['url'], [], $snapshotData);
-            $reauditResult = $orchestrator->run();
+            // El informe sigue en el idioma en que se pidió, no en el del panel.
+            $reauditResult = ReportSummary::inLang(
+                ReportSummary::langOf(JsonStore::decode($auditRow['result_json']) ?? [], $auditRow['lang']),
+                fn() => $orchestrator->run()
+            );
 
             // Keep original audit ID and timestamp
             $reauditResult['id'] = $auditId;
 
-            $resultForStorage = $reauditResult;
-            $waterfallData = $reauditResult['waterfall'] ?? [];
-            $extendedPerf = $reauditResult['extendedPerf'] ?? [];
-            unset($resultForStorage['waterfall'], $resultForStorage['extendedPerf']);
-            $resultJson = JsonStore::encode($resultForStorage);
-            $perfData = [
-                'waterfall' => $waterfallData,
-                'crux' => $extendedPerf['crux'] ?? null,
-                'resourceBreakdown' => $extendedPerf['resourceBreakdown'] ?? [],
-                'lighthouseAudits' => $extendedPerf['lighthouseAudits'] ?? [],
-                'lcpElement' => $extendedPerf['lcpElement'] ?? null,
-                'clsElements' => $extendedPerf['clsElements'] ?? [],
-                'mainThreadWork' => $extendedPerf['mainThreadWork'] ?? [],
-            ];
+            $perfData = QueueManager::takePerformance($reauditResult);
+            $resultJson = JsonStore::encode($reauditResult);
             $waterfallJson = JsonStore::encode($perfData);
 
-            try { $db->execute("ALTER TABLE audits ADD COLUMN waterfall_json TEXT"); } catch (Throwable $e) {}
 
             $db->execute(
                 "UPDATE audits SET global_score = ?, global_level = ?, scan_duration_ms = ?, result_json = ?, waterfall_json = ? WHERE id = ?",
@@ -179,7 +170,7 @@ if ($method === 'POST') {
             $projectIdOfAudit = $projectRow && $projectRow['project_id'] !== null ? (int) $projectRow['project_id'] : null;
             if ($projectIdOfAudit !== null) {
                 try {
-                    Project::reconcileChecklist($db, $projectIdOfAudit, Project::flattenMetrics($resultForStorage));
+                    Project::reconcileChecklist($db, $projectIdOfAudit, Project::flattenMetrics($reauditResult));
                 } catch (Throwable $e) {
                     Logger::warning('reconcileChecklist post-snapshot falló: ' . $e->getMessage());
                 }

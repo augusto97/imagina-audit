@@ -4,13 +4,32 @@ return [
     'common.audit_id_required' => 'audit_id requerido',
     'common.id_required'       => 'El parámetro id es obligatorio.',
     'common.audit_not_found'   => 'Auditoría no encontrada',
+    'common.unknown_action'    => 'Acción desconocida.',
 
     // ——— /admin/ai-translate.php ————————————————————————————————
     'ai_translate.lang_same'          => 'El idioma origen y destino no pueden ser iguales',
     'ai_translate.lang_not_supported' => 'Idioma destino no soportado',
-    'ai_translate.provider_invalid'   => 'Provider inválido',
-    'ai_translate.items_required'     => 'items es obligatorio',
-    'ai_translate.namespace_required' => 'namespace es obligatorio',
+    'ai_translate.provider_invalid'   => 'Ese servicio de traducción no existe.',
+    'ai_translate.items_required'     => 'No hay ningún texto que traducir.',
+    'ai_translate.namespace_required' => 'Falta indicar la sección de los textos.',
+
+    // ——— /admin/backup.php ——————————————————————————————————————
+    'backup.not_found'             => 'No se encontró el respaldo.',
+    'backup.create_failed'         => 'No se pudo crear el respaldo: {{reason}}',
+    'backup.restore_failed'        => 'No se pudo restaurar el respaldo: {{reason}}',
+    'backup.busy'                  => 'Ya hay un respaldo o una restauración en curso. Espera a que termine.',
+    'backup.dir_not_writable'      => 'La carpeta storage/backups no permite escribir. Revisa sus permisos.',
+    'backup.no_space'              => 'No hay espacio suficiente en el disco para crear el respaldo.',
+    'backup.write_failed'          => 'No se pudo escribir el archivo de respaldo. Revisa el espacio en disco y los permisos.',
+    'backup.unreadable'            => 'No se pudo leer el archivo de respaldo.',
+    'backup.no_zlib'               => 'El servidor no tiene la extensión zlib de PHP, necesaria para abrir este respaldo.',
+    'backup.verify_failed'         => 'El respaldo no pasó la comprobación y se descartó.',
+    'backup.corrupt'               => 'El archivo de respaldo está dañado. La base de datos no se modificó.',
+    'backup.incomplete'            => 'El respaldo está incompleto: se cortó antes de terminar. La base de datos no se modificó.',
+    'backup.unknown_format'        => 'El archivo no es un respaldo de esta aplicación.',
+    'backup.wrong_driver'          => 'El respaldo es de {{backup}} y esta instalación usa {{current}}.',
+    'backup.missing_tables'        => 'El respaldo no contiene las tablas necesarias: {{tables}}.',
+    'backup.unexpected_statement'  => 'El respaldo contiene instrucciones que esta aplicación no genera, así que no se restauró.',
 
     // ——— /admin/checklist.php ———————————————————————————————————
     'checklist.audit_and_metric_required' => 'auditId y metricId requeridos',
@@ -32,7 +51,7 @@ return [
     // ——— /admin/leads-bulk.php ——————————————————————————————————
     'leads_bulk.exec_error'    => 'Error ejecutando la acción en lote.',
     'leads_bulk.no_valid_id'   => 'Ningún id válido en el batch',
-    'leads_bulk.action_invalid' => 'action inválida (delete|pin|unpin)',
+    'leads_bulk.action_invalid' => 'Esa acción no existe.',
     'leads_bulk.ids_required'  => 'ids requerido (array no vacío)',
 
     // ——— /admin/pin-audit.php ———————————————————————————————————
@@ -57,9 +76,9 @@ return [
 
     // ——— /admin/snapshot.php ————————————————————————————————————
     'snapshot.audit_id_required'    => 'auditId requerido',
-    'snapshot.missing_sections'     => 'El JSON no tiene la estructura esperada de wp-snapshot (falta "sections").',
-    'snapshot.too_many_sections'    => 'El snapshot tiene demasiadas secciones (posible payload malicioso).',
-    'snapshot.analyze_error'        => 'Error al analizar el snapshot: {{details}}',
+    'snapshot.missing_sections'     => 'El archivo no tiene la estructura de wp-snapshot (falta «sections»).',
+    'snapshot.too_many_sections'    => 'El archivo tiene demasiadas secciones y no se aceptó por seguridad.',
+    'snapshot.analyze_error'        => 'No se pudieron analizar los datos internos: {{details}}',
     'snapshot.json_invalid_reason'  => 'JSON inválido: {{reason}}',
     'snapshot.json_invalid'         => 'JSON inválido',
     'snapshot.json_data_too_big'    => 'jsonData excede el tope de 10MB',
@@ -67,13 +86,13 @@ return [
 
     // ——— /admin/snapshot-report.php —————————————————————————————
     'snapshot_report.build_error' => 'Error construyendo el reporte: {{details}}',
-    'snapshot_report.corrupt'     => 'Snapshot corrupto en DB.',
+    'snapshot_report.corrupt'     => 'Los datos internos guardados están dañados. Vuelve a subir el archivo.',
 
     // ——— /admin/translations.php ————————————————————————————————
     'translations.lang_unsupported'          => 'Idioma no soportado',
-    'translations.namespace_invalid'         => 'Namespace inválido',
-    'translations.namespace_and_key_optional' => 'namespace (y opcionalmente key) son obligatorios',
-    'translations.namespace_and_key_required' => 'namespace y key son obligatorios',
+    'translations.namespace_invalid'         => 'Esa sección de textos no existe.',
+    'translations.namespace_and_key_optional' => 'Falta indicar la sección de los textos.',
+    'translations.namespace_and_key_required' => 'Falta indicar la sección y el texto.',
     'translations.source_invalid'            => 'source inválido',
 
     // ——— /admin/languages.php ———————————————————————————————————
@@ -86,7 +105,7 @@ return [
     'languages.cannot_delete_default' => 'No se puede eliminar el idioma por defecto.',
 
     // ——— /admin/translations-import.php —————————————————————————
-    'translations_import.invalid_file' => 'Archivo inválido. Se esperaba un pack de idioma exportado desde Imagina Audit.',
+    'translations_import.invalid_file' => 'El archivo no sirve: tiene que ser un paquete de idioma exportado desde Imagina Audit.',
     'translations_import.invalid_mode' => 'Modo de import inválido.',
     'translations_import.apply_error'  => 'No se pudo aplicar el import.',
 
@@ -148,4 +167,49 @@ return [
     // ——— /admin/update.php (actualizaciones) ——————————————————————
     'update.invalid_repo'   => 'Repositorio inválido. Usa el formato propietario/repositorio.',
     'update.invalid_action' => 'Acción no válida.',
+
+    // ——— Exportación CSV de leads ————————————————————————————————
+    'export.date' => 'Fecha', 'export.url' => 'URL', 'export.domain' => 'Dominio', 'export.name' => 'Nombre',
+    'export.email' => 'Email', 'export.whatsapp' => 'WhatsApp', 'export.company' => 'Empresa',
+    'export.score' => 'Nota', 'export.level' => 'Nivel', 'export.wordpress' => 'WordPress',
+    'export.yes' => 'Sí', 'export.no' => 'No',
+
+    // ——— Configuración: avisos e impacto ——————————————————————————
+    'settings.invalid_appUrl'         => 'La dirección pública no es válida. Ejemplo: https://audit.tudominio.com',
+    'settings.invalid_leadWebhookUrl' => 'La dirección del webhook no es válida. Debe empezar por https://',
+    'settings.invalid_currency'       => 'La moneda debe ser un código de tres letras, como COP o USD.',
+
+    // ——— Bandeja de salida (correos y webhooks) ———————————————————
+    'outbox.mail_failed'  => 'El servidor de correo no aceptó el envío. Revisa la configuración SMTP.',
+    'outbox.not_found'    => 'Ese envío ya no está pendiente.',
+    'outbox.no_app_url'   => 'Falta la dirección pública de la app en Configuración general.',
+    'outbox.no_email'     => 'Este lead no tiene un email válido.',
+    'outbox.webhook_required' => 'Escribe primero la dirección del webhook.',
+
+    // ——— Vigilancia ————————————————————————————————————————————————
+    'monitor.lost'           => 'El análisis no llegó a ejecutarse. Comprueba el cron en Diagnóstico.',
+    'monitor.not_found'      => 'Sitio vigilado no encontrado.',
+    'monitor.invalid_action' => 'Acción no válida.',
+
+    // ——— Sitio completo ————————————————————————————————————————————
+    'site_audit.server_timeout' => 'El servidor cortó la revisión varias veces en el mismo punto (límite de tiempo del hosting). Prueba con menos páginas.',
+    'site_audit.not_found'      => 'Revisión no encontrada.',
+    'site_audit.invalid_action' => 'Acción no válida.',
+    'common.failed'           => 'No se pudo completar: {{details}}',
+    'common.audit_corrupt'    => 'Los datos de esa auditoría están dañados.',
+    'guides.unknown'          => 'Esa guía no existe.',
+    'guides.too_long'         => 'La guía es demasiado larga (máximo {{max}} caracteres).',
+    'dbmigrate.invalid_field' => 'El campo {{field}} no es válido.',
+    'dbmigrate.connection'    => 'No se pudo conectar: {{details}}',
+    'dbmigrate.already'       => 'La app ya usa MySQL: no hay nada que pasar.',
+    'dbmigrate.no_source'     => 'No se encontró la base SQLite en {{path}}',
+    'dbmigrate.required'      => 'Escribe el nombre de la base y el usuario de MySQL.',
+    'dbmigrate.not_ready'     => 'La base MySQL no responde o todavía no tiene los datos. No se cambió nada.',
+    'dbmigrate.env'           => 'No se pudo escribir el archivo .env. Revisa sus permisos.',
+
+    // Cola
+    'queue_status.frequency' => 'cada 5 minutos',
+
+    // Traducción con IA: falta la clave
+    'ai_translate.no_key' => 'Falta la clave de {{provider}}. Guárdala en Configuración.',
 ];

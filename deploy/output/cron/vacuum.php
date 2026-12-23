@@ -36,6 +36,7 @@ set_time_limit(300);
 
 try {
     $db = Database::getInstance();
+    if ($db->driver() === 'mysql') exit; // solo hace falta en SQLite
     $pdo = $db->getPdo();
 
     $before = 0;

@@ -82,11 +82,6 @@ cp "$PROJECT_DIR/backend/analyzers/.htaccess" "$DEPLOY_DIR/analyzers/.htaccess"
 cp "$PROJECT_DIR/backend/config/.htaccess" "$DEPLOY_DIR/config/.htaccess"
 cp "$PROJECT_DIR/backend/data/.htaccess" "$DEPLOY_DIR/data/.htaccess"
 
-# Widget
-if [ -d "$PROJECT_DIR/frontend/public/widget" ]; then
-  cp -r "$PROJECT_DIR/frontend/public/widget" "$DEPLOY_DIR/widget"
-fi
-
 # .env ejemplo
 cp "$PROJECT_DIR/backend/.env.example" "$DEPLOY_DIR/.env.example"
 
@@ -110,6 +105,9 @@ cat > "$DEPLOY_DIR/.htaccess" << 'EOF'
   RewriteCond %{REQUEST_URI} ^/api/
   RewriteRule ^ - [L]
 
+  # Los informes llevan título e imagen propios al compartir el enlace.
+  RewriteRule ^results/([0-9a-fA-F-]{36})/?$ api/report.php?id=$1 [L]
+
   # Dejar pasar archivos reales (assets compilados, widget, etc.)
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
@@ -118,27 +116,39 @@ cat > "$DEPLOY_DIR/.htaccess" << 'EOF'
   RewriteRule ^(.*)$ index.html [L]
 </IfModule>
 
-# Cache largo para assets compilados (tienen hash en el nombre)
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType text/css "access plus 1 year"
-  ExpiresByType application/javascript "access plus 1 year"
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType font/woff2 "access plus 1 year"
+# index.html apunta a los archivos de la versión instalada: siempre al día
+<IfModule mod_headers.c>
+  <FilesMatch "^index\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>
 
 # Bloquear acceso directo a archivos sensibles
-<FilesMatch "\.(env|db|sqlite|log|sql)$">
+<FilesMatch "\.(env|db|sqlite|log|sql)(\.gz)?$">
     Require all denied
 </FilesMatch>
 
 # Bloquear archivos de versionado si quedaron copiados
-<FilesMatch "^\.(git|htaccess-bak|env.*)$">
+<FilesMatch "^\.(git|ht.*|env.*)$">
     Require all denied
 </FilesMatch>
 
 # Deshabilitar listado de directorios
 Options -Indexes
+EOF
+
+# Los assets llevan un hash en el nombre: nunca cambian. El widget no, así que
+# el navegador lo vuelve a pedir cada hora.
+cat > "$DEPLOY_DIR/assets/.htaccess" << 'EOF'
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>
+EOF
+cat > "$DEPLOY_DIR/widget/.htaccess" << 'EOF'
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=3600"
+  Header set Access-Control-Allow-Origin "*"
+</IfModule>
 EOF
 
 echo "[3/3] .htaccess creado"

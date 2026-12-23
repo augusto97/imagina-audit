@@ -15,7 +15,7 @@ export default function PerformanceSection({ report }: { report: SnapshotReport 
     <SectionCard
       title={t('report.snap_perf_title')}
       subtitle={t('report.snap_perf_subtitle')}
-      icon={<Gauge className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<Gauge className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       {/* Cache stack as a stat grid */}
       <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -68,7 +68,7 @@ function CacheTile({ icon, label, active, detail }: { icon: React.ReactNode; lab
   return (
     <div className={`rounded-lg border p-3 ${active ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
       <div className="flex items-center gap-1.5">
-        <span className={active ? 'text-emerald-600' : 'text-amber-600'}>{icon}</span>
+        <span className={active ? 'text-emerald-700' : 'text-amber-800'}>{icon}</span>
         <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">{label}</span>
         <span className={`ml-auto rounded px-1.5 py-0.5 text-[10px] font-bold ${
           active ? 'bg-emerald-200 text-emerald-900' : 'bg-amber-200 text-amber-900'

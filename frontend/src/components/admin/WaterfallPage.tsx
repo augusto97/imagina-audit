@@ -12,6 +12,7 @@ import {
   type CruxData,
   type ResourceBreakdownItem,
   type LighthouseAudit,
+  type ObservedTimings,
 } from './waterfall/helpers'
 import WaterfallView, { buildMilestones } from './waterfall/WaterfallView'
 
@@ -44,6 +45,7 @@ export default function WaterfallPage({ fetcher, basePath, backTo }: WaterfallPa
   const [lighthouseAudits, setLighthouseAudits] = useState<LighthouseAudit[]>([])
   const [lcpElement, setLcpElement] = useState<Record<string, string> | null>(null)
   const [clsElements, setClsElements] = useState<Array<Record<string, unknown>>>([])
+  const [observed, setObserved] = useState<ObservedTimings | null>(null)
   const [mainThreadWork, setMainThreadWork] = useState<Array<{ group: string; duration: number }>>([])
 
   useEffect(() => {
@@ -51,10 +53,11 @@ export default function WaterfallPage({ fetcher, basePath, backTo }: WaterfallPa
     Promise.all([
       fetchLeadDetail(id),
       api.get('/admin/waterfall.php', { params: { id } }).then(r => r.data?.data).catch(() => null)
-    ]).then(([audit, perfData]: [AuditResult, { waterfall?: NetworkRequest[]; crux?: CruxData; resourceBreakdown?: ResourceBreakdownItem[]; lighthouseAudits?: LighthouseAudit[] } | null]) => {
+    ]).then(([audit, perfData]: [AuditResult, { waterfall?: NetworkRequest[]; crux?: CruxData; resourceBreakdown?: ResourceBreakdownItem[]; lighthouseAudits?: LighthouseAudit[]; observed?: ObservedTimings } | null]) => {
       setResult(audit)
       setRequests(perfData?.waterfall || [])
       setCruxData(perfData?.crux || null)
+      setObserved(perfData?.observed || null)
       setResourceBreakdown(perfData?.resourceBreakdown || [])
       setLighthouseAudits(perfData?.lighthouseAudits || [])
       setLcpElement((perfData as Record<string, unknown>)?.lcpElement as Record<string, string> | null ?? null)
@@ -73,8 +76,8 @@ export default function WaterfallPage({ fetcher, basePath, backTo }: WaterfallPa
       const m = perfModule.metrics.find(x => x.id === id)
       return m && typeof m.value === 'number' ? m.value : null
     }
-    return buildMilestones({ fcp: val('fcp'), lcp: val('lcp'), tbt: val('tbt'), ttfb: val('ttfb') })
-  }, [result])
+    return buildMilestones({ fcp: val('fcp'), lcp: val('lcp'), ttfb: val('ttfb') }, observed)
+  }, [result, observed])
 
   if (loading) {
     return <div className="space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-96 rounded-lg" /></div>
@@ -84,7 +87,7 @@ export default function WaterfallPage({ fetcher, basePath, backTo }: WaterfallPa
     return (
       <div className="space-y-4">
         {id && <LeadReportNav auditId={id} domain={result?.domain} basePath={basePath} backTo={backTo} />}
-        <div className="text-center py-16 text-gray-500">
+        <div className="text-center py-16 text-gray-600">
           <p className="text-lg font-medium">{t('settings.waterfall_empty_title')}</p>
           <p className="text-sm mt-1">{t('settings.waterfall_empty_hint')}</p>
         </div>

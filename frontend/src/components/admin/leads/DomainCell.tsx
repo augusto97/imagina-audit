@@ -18,7 +18,7 @@ export function DomainCell({ lead }: { lead: Lead }) {
 
   return (
     <div className="flex items-center gap-2.5 min-w-0">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)]/8 text-xs font-bold text-[var(--accent-primary)]">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)]/8 text-xs font-bold text-[var(--accent-strong)]">
         {lead.domain.charAt(0).toUpperCase()}
       </div>
       <div className="min-w-0 flex-1">
@@ -29,7 +29,7 @@ export function DomainCell({ lead }: { lead: Lead }) {
             target="_blank"
             rel="noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="truncate font-medium text-[var(--text-primary)] hover:text-[var(--accent-primary)]"
+            className="truncate font-medium text-[var(--text-primary)] hover:text-[var(--accent-strong)]"
             title={lead.url}
           >
             {lead.domain}
@@ -61,7 +61,7 @@ export function DomainCell({ lead }: { lead: Lead }) {
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="inline-flex items-center rounded-md bg-amber-50 px-1 py-0.5 ring-1 ring-amber-200">
-                  <Pin className="h-2.5 w-2.5 fill-amber-500 text-amber-500" strokeWidth={2} />
+                  <Pin className="h-2.5 w-2.5 fill-amber-500 text-amber-800" strokeWidth={2} />
                 </span>
               </TooltipTrigger>
               <TooltipContent>{t('leads.tooltip_pinned')}</TooltipContent>

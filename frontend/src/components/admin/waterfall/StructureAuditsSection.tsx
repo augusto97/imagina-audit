@@ -4,9 +4,9 @@ import type { LighthouseAudit } from './helpers'
 
 const IMPACT_COLORS: Record<string, { bg: string; text: string; label: string }> = {
   high: { bg: 'bg-red-100', text: 'text-red-700', label: 'High' },
-  medium: { bg: 'bg-amber-100', text: 'text-amber-700', label: 'Med' },
+  medium: { bg: 'bg-amber-100', text: 'text-amber-800', label: 'Med' },
   low: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Low' },
-  info: { bg: 'bg-gray-100', text: 'text-gray-500', label: 'N/A' },
+  info: { bg: 'bg-gray-100', text: 'text-gray-600', label: 'N/A' },
   none: { bg: 'bg-emerald-100', text: 'text-emerald-700', label: 'None' },
 }
 
@@ -25,10 +25,10 @@ export function StructureAuditsSection({ audits }: { audits: LighthouseAudit[] }
   return (
     <div className="mt-8 space-y-4">
       <h2 className="text-lg font-bold text-gray-900">{t('settings.wf_structure_title')}</h2>
-      <p className="text-xs text-gray-500">{t('settings.wf_structure_hint')}</p>
+      <p className="text-xs text-gray-600">{t('settings.wf_structure_hint')}</p>
 
       <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <div className="grid grid-cols-[76px_1fr_auto] gap-0 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
+        <div className="grid grid-cols-[76px_1fr_auto] gap-0 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-600 uppercase tracking-wider">
           <div className="px-3 py-2">{t('settings.wf_col_impact')}</div>
           <div className="px-3 py-2">{t('settings.wf_col_audit')}</div>
           <div className="px-3 py-2 text-right">{t('settings.wf_col_value')}</div>
@@ -39,16 +39,16 @@ export function StructureAuditsSection({ audits }: { audits: LighthouseAudit[] }
           const isOpen = expandedAudit === a.id
           return (
             <div key={a.id}>
-              <div
-                className={`grid grid-cols-[76px_1fr_auto] gap-0 border-b border-gray-100 text-xs cursor-pointer ${isOpen ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+              <button type="button" aria-expanded={isOpen}
+                className={`grid w-full text-left grid-cols-[76px_1fr_auto] gap-0 border-b border-gray-100 text-xs cursor-pointer ${isOpen ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
                 onClick={() => setExpandedAudit(isOpen ? null : a.id)}
               >
                 <div className="px-3 py-2.5">
                   <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${style.bg} ${style.text}`}>{t(`settings.wf_impact_${a.impact in IMPACT_COLORS ? a.impact : 'none'}`, style.label)}</span>
                 </div>
                 <div className="px-3 py-2.5 text-gray-700">{a.title}</div>
-                <div className="px-3 py-2.5 text-right text-gray-500">{a.displayValue}</div>
-              </div>
+                <div className="px-3 py-2.5 text-right text-gray-600">{a.displayValue}</div>
+              </button>
               {isOpen && (
                 <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 text-xs text-gray-600">
                   <p className="whitespace-pre-line">{a.description.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}</p>
@@ -60,12 +60,12 @@ export function StructureAuditsSection({ audits }: { audits: LighthouseAudit[] }
 
         {/* Toggle for no-impact audits */}
         {noImpact.length > 0 && (
-          <div
-            className="px-3 py-2 text-xs text-center text-gray-400 cursor-pointer hover:bg-gray-50 border-b border-gray-100"
+          <button type="button" aria-expanded={showNone}
+            className="w-full px-3 py-2 text-xs text-center text-gray-600 cursor-pointer hover:bg-gray-50 border-b border-gray-100"
             onClick={() => setShowNone(!showNone)}
           >
             {showNone ? t('settings.wf_hide_passed', { count: noImpact.length }) : t('settings.wf_show_passed', { count: noImpact.length })} {showNone ? '▲' : '▼'}
-          </div>
+          </button>
         )}
 
         {showNone && noImpact.map(a => {
@@ -75,8 +75,8 @@ export function StructureAuditsSection({ audits }: { audits: LighthouseAudit[] }
               <div className="px-3 py-2">
                 <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${style.bg} ${style.text}`}>{t(`settings.wf_impact_${a.impact in IMPACT_COLORS ? a.impact : 'none'}`, style.label)}</span>
               </div>
-              <div className="px-3 py-2 text-gray-500">{a.title}</div>
-              <div className="px-3 py-2 text-right text-gray-400">{a.displayValue}</div>
+              <div className="px-3 py-2 text-gray-600">{a.title}</div>
+              <div className="px-3 py-2 text-right text-gray-600">{a.displayValue}</div>
             </div>
           )
         })}

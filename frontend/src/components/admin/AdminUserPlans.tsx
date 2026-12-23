@@ -76,7 +76,7 @@ export default function AdminUserPlans() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Gauge className="h-6 w-6 text-[var(--accent-primary)]" />
+            <Gauge className="h-6 w-6 text-[var(--accent-strong)]" />
             {t('admin_user_plans.title')}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('admin_user_plans.subtitle')}</p>
@@ -134,7 +134,7 @@ export default function AdminUserPlans() {
                           <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditing(p)}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-7 px-2 text-red-600 hover:text-red-700" onClick={() => setConfirmDelete(p)}>
+                          <Button size="sm" variant="ghost" className="h-7 px-2 text-red-700 hover:text-red-700" onClick={() => setConfirmDelete(p)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
@@ -230,24 +230,24 @@ function PlanModal({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>{t('admin_user_plans.field_name')}</Label>
-            <Input placeholder={t('admin_user_plans.field_name_placeholder')} {...register('name', { required: true })} />
+            <Label htmlFor="f-field-name">{t('admin_user_plans.field_name')}</Label>
+            <Input id="f-field-name" placeholder={t('admin_user_plans.field_name_placeholder')} {...register('name', { required: true })} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>{t('admin_user_plans.field_limit')}</Label>
-              <Input type="number" min={0} {...register('monthlyLimit', { valueAsNumber: true })} />
+              <Label htmlFor="f-field-limit">{t('admin_user_plans.field_limit')}</Label>
+              <Input id="f-field-limit" type="number" min={0} {...register('monthlyLimit', { valueAsNumber: true })} />
               <p className="text-[11px] text-[var(--text-tertiary)]">{t('admin_user_plans.field_limit_hint')}</p>
             </div>
             <div className="space-y-1.5">
-              <Label>{t('admin_user_plans.field_max_projects')}</Label>
-              <Input type="number" min={0} {...register('maxProjects', { valueAsNumber: true })} />
+              <Label htmlFor="f-field-max-projects">{t('admin_user_plans.field_max_projects')}</Label>
+              <Input id="f-field-max-projects" type="number" min={0} {...register('maxProjects', { valueAsNumber: true })} />
               <p className="text-[11px] text-[var(--text-tertiary)]">{t('admin_user_plans.field_max_projects_hint')}</p>
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label>{t('admin_user_plans.field_description')}</Label>
-            <Textarea rows={2} {...register('description')} />
+            <Label htmlFor="f-field-description">{t('admin_user_plans.field_description')}</Label>
+            <Textarea id="f-field-description" rows={2} {...register('description')} />
             <p className="text-[11px] text-[var(--text-tertiary)]">{t('admin_user_plans.field_description_hint')}</p>
           </div>
           <div className="flex items-center gap-2">

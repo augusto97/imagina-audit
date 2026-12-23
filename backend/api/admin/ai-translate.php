@@ -60,6 +60,9 @@ if (!is_array($items) || empty($items)) {
 if (empty($namespace)) {
     Response::error(Translator::t('admin_api.ai_translate.namespace_required'), 400);
 }
+if (!preg_match('/^[a-z_][a-z0-9_]{0,63}$/i', $namespace)) {
+    Response::error(Translator::t('admin_api.translations.namespace_invalid'), 400);
+}
 
 // Instanciar provider (viene del body o del setting default_ai_provider)
 $db = Database::getInstance();
@@ -80,15 +83,15 @@ try {
     $provider = null;
     if ($providerId === 'chatgpt') {
         $key = $settings['openai_api_key'] ?? '';
-        if ($key === '') throw new RuntimeException('OpenAI API key not configured in settings');
+        if ($key === '') throw new RuntimeException(Translator::t('admin_api.ai_translate.no_key', ['provider' => 'OpenAI']));
         $provider = new ChatGptProvider($key, $settings['openai_model'] ?? 'gpt-4o-mini');
     } elseif ($providerId === 'claude') {
         $key = $settings['anthropic_api_key'] ?? '';
-        if ($key === '') throw new RuntimeException('Anthropic API key not configured in settings');
+        if ($key === '') throw new RuntimeException(Translator::t('admin_api.ai_translate.no_key', ['provider' => 'Anthropic']));
         $provider = new ClaudeProvider($key, $settings['anthropic_model'] ?? 'claude-sonnet-4-5');
     } else {
         $key = $settings['google_translate_api_key'] ?? '';
-        if ($key === '') throw new RuntimeException('Google Translate API key not configured in settings');
+        if ($key === '') throw new RuntimeException(Translator::t('admin_api.ai_translate.no_key', ['provider' => 'Google Translate']));
         $provider = new GoogleTranslateProvider($key);
     }
 } catch (Throwable $e) {

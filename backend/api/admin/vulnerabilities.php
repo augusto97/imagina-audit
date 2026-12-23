@@ -85,7 +85,7 @@ if ($method === 'GET') {
         ]);
     } catch (Throwable $e) {
         Logger::error('vulnerabilities GET falló: ' . $e->getMessage());
-        Response::error(Translator::t('admin_api.vulns.fetch_error') . ': ' . $e->getMessage(), 500);
+        Response::error(Translator::t('admin_api.vulns.fetch_error'), 500);
     }
 }
 

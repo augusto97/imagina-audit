@@ -62,7 +62,7 @@ export default function AdminProjects() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Folder className="h-6 w-6 text-[var(--accent-primary)]" />
+          <Folder className="h-6 w-6 text-[var(--accent-strong)]" />
           {t('admin_projects_page.title')}
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('admin_projects_page.subtitle')}</p>
@@ -129,7 +129,7 @@ export default function AdminProjects() {
                           : '—'}
                       </td>
                       <td className="px-3 py-2 text-right">
-                        <Button size="sm" variant="ghost" className="h-7 px-2 text-red-600 hover:text-red-700" onClick={() => setConfirmDelete(p)}>
+                        <Button size="sm" variant="ghost" className="h-7 px-2 text-red-700 hover:text-red-700" onClick={() => setConfirmDelete(p)}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </td>
@@ -162,7 +162,7 @@ export default function AdminProjects() {
 
 function ScoreChip({ score, level }: { score: number; level: string }) {
   const tone = level === 'critical' ? 'bg-red-100 text-red-700'
-    : level === 'warning' ? 'bg-amber-100 text-amber-700'
+    : level === 'warning' ? 'bg-amber-100 text-amber-800'
     : level === 'excellent' ? 'bg-emerald-100 text-emerald-800'
     : level === 'good' ? 'bg-emerald-50 text-emerald-700'
     : 'bg-gray-100 text-gray-700'

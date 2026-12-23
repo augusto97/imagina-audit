@@ -254,11 +254,12 @@ export default function LeadsTable() {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t('leads.search_placeholder')}
+            aria-label={t('leads.search_placeholder')}
             className="pl-9"
           />
         </div>
         <Select value={sort} onValueChange={(v) => { setSort(v as Sort); setPage(1) }}>
-          <SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[170px]" aria-label={t('leads.sort_label')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="date_desc">{t('leads.sort_date_desc')}</SelectItem>
             <SelectItem value="date_asc">{t('leads.sort_date_asc')}</SelectItem>
@@ -321,7 +322,7 @@ export default function LeadsTable() {
                       checked={allOnPageSelected}
                       ref={(el) => { if (el) el.indeterminate = !allOnPageSelected && someOnPageSelected }}
                       onChange={toggleAllOnPage}
-                      aria-label="Seleccionar todos en la página"
+                      aria-label={t('leads.select_all')}
                       className="h-4 w-4 cursor-pointer accent-[var(--accent-primary)]"
                     />
                   </TableHead>
@@ -352,7 +353,7 @@ export default function LeadsTable() {
                     <TableCell className="whitespace-nowrap text-xs text-[var(--text-tertiary)]">
                       <div>
                         <span>{new Date(lead.createdAt).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
-                        <span className="block text-[10px] text-gray-400">
+                        <span className="block text-[10px] text-gray-600">
                           {new Date(lead.createdAt).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
@@ -364,7 +365,7 @@ export default function LeadsTable() {
                       {lead.leadEmail ? (
                         <button
                           onClick={(e) => copyEmail(lead.leadEmail!, e)}
-                          className="group inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                          className="group inline-flex items-center gap-1 text-xs text-blue-700 hover:underline"
                           title="Copiar email"
                         >
                           <span className="max-w-[180px] truncate">{lead.leadEmail}</span>
@@ -379,7 +380,7 @@ export default function LeadsTable() {
                           target="_blank"
                           rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="text-xs text-emerald-500 hover:underline"
+                          className="text-xs text-emerald-700 hover:underline"
                         >
                           {lead.leadWhatsapp}
                         </a>

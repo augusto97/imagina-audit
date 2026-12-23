@@ -4,6 +4,7 @@ return [
     'common.audit_id_required' => 'audit_id is required',
     'common.id_required'       => 'The id parameter is required.',
     'common.audit_not_found'   => 'Audit not found',
+    'common.unknown_action'    => 'Unknown action.',
 
     // ——— /admin/ai-translate.php ————————————————————————————————
     'ai_translate.lang_same'          => 'Source and target languages cannot be the same',
@@ -11,6 +12,24 @@ return [
     'ai_translate.provider_invalid'   => 'Invalid provider',
     'ai_translate.items_required'     => 'items is required',
     'ai_translate.namespace_required' => 'namespace is required',
+
+    // ——— /admin/backup.php ——————————————————————————————————————
+    'backup.not_found'             => 'Backup not found.',
+    'backup.create_failed'         => 'The backup could not be created: {{reason}}',
+    'backup.restore_failed'        => 'The backup could not be restored: {{reason}}',
+    'backup.busy'                  => 'A backup or restore is already running. Wait for it to finish.',
+    'backup.dir_not_writable'      => 'The storage/backups folder is not writable. Check its permissions.',
+    'backup.no_space'              => 'There is not enough disk space to create the backup.',
+    'backup.write_failed'          => 'The backup file could not be written. Check disk space and permissions.',
+    'backup.unreadable'            => 'The backup file could not be read.',
+    'backup.no_zlib'               => "The server is missing PHP's zlib extension, which is needed to open this backup.",
+    'backup.verify_failed'         => 'The backup did not pass verification and was discarded.',
+    'backup.corrupt'               => 'The backup file is damaged. The database was not changed.',
+    'backup.incomplete'            => 'The backup is incomplete: it was cut off before finishing. The database was not changed.',
+    'backup.unknown_format'        => 'This file is not a backup of this application.',
+    'backup.wrong_driver'          => 'The backup is from {{backup}} and this installation uses {{current}}.',
+    'backup.missing_tables'        => 'The backup does not contain the required tables: {{tables}}.',
+    'backup.unexpected_statement'  => 'The backup contains statements this application never writes, so it was not restored.',
 
     // ——— /admin/checklist.php ———————————————————————————————————
     'checklist.audit_and_metric_required' => 'auditId and metricId are required',
@@ -148,4 +167,49 @@ return [
     // ——— /admin/update.php (updates) ———————————————————————————
     'update.invalid_repo'   => 'Invalid repository. Use the owner/repository format.',
     'update.invalid_action' => 'Invalid action.',
+
+    // ——— Leads CSV export ————————————————————————————————————————
+    'export.date' => 'Date', 'export.url' => 'URL', 'export.domain' => 'Domain', 'export.name' => 'Name',
+    'export.email' => 'Email', 'export.whatsapp' => 'WhatsApp', 'export.company' => 'Company',
+    'export.score' => 'Score', 'export.level' => 'Level', 'export.wordpress' => 'WordPress',
+    'export.yes' => 'Yes', 'export.no' => 'No',
+
+    // ——— Settings: notifications and impact ————————————————————————
+    'settings.invalid_appUrl'         => 'The public address is not valid. Example: https://audit.yourdomain.com',
+    'settings.invalid_leadWebhookUrl' => 'The webhook address is not valid. It must start with https://',
+    'settings.invalid_currency'       => 'The currency must be a three-letter code, such as USD or EUR.',
+
+    // ——— Outbox (emails and webhooks) ——————————————————————————————
+    'outbox.mail_failed'  => 'The mail server did not accept the message. Check the SMTP settings.',
+    'outbox.not_found'    => 'That message is no longer pending.',
+    'outbox.no_app_url'   => 'The public address of the app is missing in General settings.',
+    'outbox.no_email'     => 'This lead has no valid email.',
+    'outbox.webhook_required' => 'Enter the webhook address first.',
+
+    // ——— Monitoring ————————————————————————————————————————————————
+    'monitor.lost'           => 'The scan never ran. Check the cron in Diagnostics.',
+    'monitor.not_found'      => 'Monitored site not found.',
+    'monitor.invalid_action' => 'Invalid action.',
+
+    // ——— Sitio completo ————————————————————————————————————————————
+    'site_audit.server_timeout' => 'The server stopped the review several times at the same point (hosting time limit). Try with fewer pages.',
+    'site_audit.not_found'      => 'Review not found.',
+    'site_audit.invalid_action' => 'Invalid action.',
+    'common.failed'           => 'It couldn’t be completed: {{details}}',
+    'common.audit_corrupt'    => 'That audit’s data is damaged.',
+    'guides.unknown'          => 'That guide doesn’t exist.',
+    'guides.too_long'         => 'The guide is too long ({{max}} characters at most).',
+    'dbmigrate.invalid_field' => 'The {{field}} field isn’t valid.',
+    'dbmigrate.connection'    => 'Couldn’t connect: {{details}}',
+    'dbmigrate.already'       => 'The app already uses MySQL: there is nothing to move.',
+    'dbmigrate.no_source'     => 'The SQLite database wasn’t found at {{path}}',
+    'dbmigrate.required'      => 'Enter the MySQL database name and user.',
+    'dbmigrate.not_ready'     => 'The MySQL database doesn’t respond or doesn’t have the data yet. Nothing was changed.',
+    'dbmigrate.env'           => 'The .env file couldn’t be written. Check its permissions.',
+
+    // Queue
+    'queue_status.frequency' => 'every 5 minutes',
+
+    // AI translation: missing key
+    'ai_translate.no_key' => 'The {{provider}} key is missing. Save it in Settings.',
 ];

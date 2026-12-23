@@ -165,6 +165,9 @@ if ($method === 'PUT') {
     if (empty($namespace) || empty($key)) {
         Response::error(Translator::t('admin_api.translations.namespace_and_key_required'), 400);
     }
+    if (!preg_match('/^[a-z_][a-z0-9_]{0,63}$/i', $namespace)) {
+        Response::error(Translator::t('admin_api.translations.namespace_invalid'), 400);
+    }
     if (!in_array($source, ['manual', 'ai', 'import'], true)) {
         Response::error(Translator::t('admin_api.translations.source_invalid'), 400);
     }

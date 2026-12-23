@@ -33,7 +33,7 @@ export default function PluginsSection({ report }: { report: SnapshotReport }) {
     <SectionCard
       title={t('report.snap_plugins_title')}
       subtitle={t('report.snap_plugins_subtitle', { total: s.total, active: s.active, outdated: s.outdated, vulnerable: s.vulnerable })}
-      icon={<Puzzle className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<Puzzle className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       {/* KPIs */}
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -67,7 +67,7 @@ export default function PluginsSection({ report }: { report: SnapshotReport }) {
       </div>
 
       {/* Tabla */}
-      <div className="overflow-x-auto rounded-lg border border-[var(--border-default)]">
+      <div className="relative overflow-x-auto rounded-lg border border-[var(--border-default)]">
         <table className="w-full text-xs">
           <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
             <tr>
@@ -154,7 +154,7 @@ function PluginRow({ p, isExpanded, onToggle }: { p: PluginItem; isExpanded: boo
             <VulnIcon status={p.vulnerabilityStatus} />
             <span className="font-medium text-[var(--text-primary)]">{p.name}</span>
             {p.uri && (
-              <a href={p.uri} target="_blank" rel="noreferrer" className="text-[var(--text-tertiary)] hover:text-[var(--accent-primary)]">
+              <a href={p.uri} target="_blank" rel="noreferrer" className="text-[var(--text-tertiary)] hover:text-[var(--accent-strong)]">
                 <ExternalLink className="h-3 w-3" />
               </a>
             )}
@@ -164,7 +164,7 @@ function PluginRow({ p, isExpanded, onToggle }: { p: PluginItem; isExpanded: boo
         <td className="px-3 py-2 font-mono tabular-nums">
           {p.version || '—'}
           {p.hasUpdate && p.updateVersion && (
-            <div className="text-[10px] text-amber-600">→ {p.updateVersion}</div>
+            <div className="text-[10px] text-amber-800">→ {p.updateVersion}</div>
           )}
         </td>
         <td className="px-3 py-2"><StatusBadge status={p.vulnerabilityStatus} /></td>
@@ -222,7 +222,7 @@ function FilterChip({
       onClick={onClick}
       className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium transition-colors ${
         active
-          ? (tone === 'danger' ? 'bg-red-600 text-white' : 'bg-[var(--accent-primary)] text-white')
+          ? (tone === 'danger' ? 'bg-red-600 text-white' : 'bg-[var(--accent-solid)] text-[var(--accent-on)]')
           : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--border-default)]'
       }`}
     >

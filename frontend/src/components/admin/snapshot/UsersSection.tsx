@@ -16,7 +16,7 @@ export default function UsersSection({ report }: { report: SnapshotReport }) {
     <SectionCard
       title={t('report.snap_users_title')}
       subtitle={t('report.snap_users_subtitle', { total: s.totalUsers, admins: s.administrators, roles: s.uniqueRoles })}
-      icon={<UsersIcon className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<UsersIcon className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       <div className="mb-4 grid grid-cols-3 gap-2">
         <KpiTile label={t('report.snap_users_kpi_total')} value={s.totalUsers} />

@@ -2,7 +2,7 @@
 return [
     // ——— Compartidos entre endpoints ——————————————————————————————
     'common.method_not_allowed'  => 'Método no permitido',
-    'common.endpoint_not_found'  => 'Endpoint no encontrado',
+    'common.endpoint_not_found'  => 'Esa dirección de la API no existe.',
     'common.internal_error'      => 'Error interno',
     'common.param_required'      => 'El parámetro {{param}} es obligatorio.',
 
@@ -18,6 +18,7 @@ return [
     // ——— /api/compare.php ——————————————————————————————————————
     'compare.urls_required' => 'Ambas URLs son obligatorias.',
     'compare.rate_limit'    => 'Has alcanzado el límite de comparaciones por hora.',
+    'compare.busy'          => 'Ahora mismo hay muchos análisis en marcha. Inténtalo de nuevo en un minuto.',
     'compare.runtime_error' => 'Error al analizar los sitios: {{details}}',
 
     // ——— /api/history.php ——————————————————————————————————————
@@ -33,5 +34,15 @@ return [
     'lead.email_invalid'     => 'El email no es válido.',
     'lead.name_required'     => 'El nombre es obligatorio.',
     'lead.whatsapp_required' => 'El WhatsApp es obligatorio.',
+    'lead.contact_required'  => 'Déjanos un email o un WhatsApp para enviarte el informe.',
+    'lead.rate_limit'        => 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
     'lead.capture_error'     => 'No se pudieron guardar tus datos. Intenta nuevamente.',
+    'url.invalid'         => 'Esa dirección no es válida. Escríbela como tusitio.com o https://tusitio.com.',
+    'url.local'           => 'No se pueden analizar direcciones locales.',
+    'url.unresolved'      => 'No encontramos ese dominio. Revisa que esté bien escrito.',
+    'url.private'         => 'No se pueden analizar direcciones IP privadas.',
+    'common.csrf'         => 'Tu sesión cambió. Recarga la página y vuelve a intentarlo.',
+    'common.unauthorized' => 'Tu sesión terminó. Vuelve a entrar.',
+    'common.too_large'    => 'Los datos enviados son demasiado grandes.',
+    'common.bad_json'     => 'La petición no se entendió. Recarga la página y vuelve a intentarlo.',
 ];

@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Mail, MessageCircle, ExternalLink } from 'lucide-react'
+import { Mail, MessageCircle, ExternalLink, Link2, Loader2, Send } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { apiError, copyText, useReportShareUrl } from '@/lib/share'
+import api from '@/lib/api'
 import { Card, CardContent } from '@/components/ui/card'
 import LeadReportNav from './LeadReportNav'
 import { Badge } from '@/components/ui/badge'
@@ -57,20 +61,22 @@ export default function LeadDetail({ fetcher, basePath, backTo }: Props = {}) {
           <div className="flex flex-wrap items-center gap-4 text-sm">
             {result.leadName && <Badge variant="secondary">{result.leadName}</Badge>}
             {result.leadEmail && (
-              <a href={`mailto:${result.leadEmail}`} className="flex items-center gap-1 text-[var(--accent-primary)] hover:underline">
+              <a href={`mailto:${result.leadEmail}`} className="flex items-center gap-1 text-[var(--accent-strong)] hover:underline">
                 <Mail className="h-3.5 w-3.5" strokeWidth={1.5} /> {result.leadEmail}
               </a>
             )}
             {result.leadWhatsapp && (
-              <a href={`https://wa.me/${result.leadWhatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-emerald-500 hover:underline">
+              <a href={`https://wa.me/${result.leadWhatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-emerald-700 hover:underline">
                 <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> {result.leadWhatsapp}
               </a>
             )}
             {result.leadCompany && <span className="text-[var(--text-secondary)]">{result.leadCompany}</span>}
-            <a href={result.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[var(--text-tertiary)] hover:text-[var(--accent-primary)]">
+            <a href={result.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[var(--text-tertiary)] hover:text-[var(--accent-strong)]">
               <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} /> {t('settings.leaddetail_view_site')}
             </a>
           </div>
+          {/* Solo la agencia envía el informe; el usuario dueño ya lo tiene. */}
+          {id && !fetcher && <SendReport id={id} email={result.leadEmail} whatsapp={result.leadWhatsapp} domain={result.domain} />}
         </CardContent>
       </Card>
 
@@ -78,18 +84,46 @@ export default function LeadDetail({ fetcher, basePath, backTo }: Props = {}) {
       <ScoreOverview result={result} />
 
       <div className="space-y-6">
-        {result.modules.map((module, idx) => (
-          <ModuleCard key={module.id} module={module} index={idx} />
+        {result.modules.map((module) => (
+          <ModuleCard key={module.id} module={module} />
         ))}
 
-        <EconomicImpact
-          estimatedMonthlyLoss={result.economicImpact.estimatedMonthlyLoss}
-          currency={result.economicImpact.currency}
-          explanation={result.economicImpact.explanation}
-        />
+        <EconomicImpact impact={result.economicImpact} />
 
         <SolutionMapping solutions={result.solutionMap} />
       </div>
+    </div>
+  )
+}
+
+function SendReport({ id, email, whatsapp, domain }: { id: string; email?: string; whatsapp?: string; domain: string }) {
+  const { t } = useTranslation()
+  const [sending, setSending] = useState(false)
+  const url = useReportShareUrl(id)
+
+  const sendEmail = async () => {
+    if (!confirm(t('settings.leaddetail_send_confirm', { email }))) return
+    setSending(true)
+    try {
+      await api.post('/admin/notifications.php', { action: 'send-report', auditId: id })
+      toast.success(t('settings.leaddetail_sent', { email }))
+    } catch (err) { toast.error(apiError(err, t('settings.leaddetail_send_error')), { duration: 8000 }) }
+    setSending(false)
+  }
+
+  return (
+    <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border-default)] pt-4">
+      {email && (
+        <Button size="sm" variant="outline" onClick={sendEmail} disabled={sending}>
+          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" strokeWidth={1.5} />} {t('settings.leaddetail_send_email')}
+        </Button>
+      )}
+      <Button asChild size="sm" variant="outline">
+        <a href={`https://wa.me/${(whatsapp ?? '').replace(/\D/g, '')}?text=${encodeURIComponent(t('settings.leaddetail_wa_text', { domain, url }))}`} target="_blank" rel="noreferrer">
+          <MessageCircle className="h-4 w-4" strokeWidth={1.5} /> {t('settings.leaddetail_send_wa')}
+        </a>
+      </Button>
+      <Button size="sm" variant="outline" onClick={() => copyText(url, t('share.copied'))}><Link2 className="h-4 w-4" strokeWidth={1.5} /> {t('settings.leaddetail_copy_link')}</Button>
     </div>
   )
 }

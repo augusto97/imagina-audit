@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getLevelColor } from '@/lib/utils'
+import { getLevelTextColor } from '@/lib/utils'
 import type { AuditResult, ModuleResult } from '@/types/audit'
 
 /**
@@ -27,17 +27,17 @@ export const ExecutiveSummary = memo(function ExecutiveSummary({
         <SummaryCard
           label={t('report.executive_global_score')}
           value={`${result.globalScore}/100`}
-          color={getLevelColor(result.globalLevel)}
+          color={getLevelTextColor(result.globalLevel)}
         />
         <SummaryCard
           label={t('report.executive_critical')}
           value={String(criticalCount)}
-          color={criticalCount > 0 ? 'var(--color-critical)' : 'var(--text-tertiary)'}
+          color={criticalCount > 0 ? 'var(--color-critical-text)' : 'var(--text-tertiary)'}
         />
         <SummaryCard
           label={t('report.executive_important')}
           value={String(warningCount)}
-          color={warningCount > 0 ? 'var(--color-warning)' : 'var(--text-tertiary)'}
+          color={warningCount > 0 ? 'var(--color-warning-text)' : 'var(--text-tertiary)'}
         />
         <SummaryCard
           label={t('report.executive_site_type')}

@@ -85,7 +85,7 @@ export function MoreFiltersPopover({
                   onClick={() => onMainFilterChange(o.v)}
                   className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${
                     mainFilter === o.v
-                      ? 'bg-[var(--accent-primary)] text-white'
+                      ? 'bg-[var(--accent-solid)] text-[var(--accent-on)]'
                       : 'border border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-[var(--text-tertiary)]'
                   }`}
                 >
@@ -109,7 +109,7 @@ export function MoreFiltersPopover({
                   onClick={() => onMainFilterChange(o.v)}
                   className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${
                     mainFilter === o.v
-                      ? 'bg-[var(--accent-primary)] text-white'
+                      ? 'bg-[var(--accent-solid)] text-[var(--accent-on)]'
                       : 'border border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-[var(--text-tertiary)]'
                   }`}
                 >
@@ -147,7 +147,7 @@ function TriToggle({
             onClick={() => onChange(o.v)}
             className={`flex-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
               value === o.v
-                ? 'bg-[var(--accent-primary)] text-white'
+                ? 'bg-[var(--accent-solid)] text-[var(--accent-on)]'
                 : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--border-default)]'
             }`}
           >

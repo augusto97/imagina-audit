@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Check, Filter, CheckCircle2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { levelBg, type ChecklistState, type MetricWithModule } from './helpers'
+import { StepGuide } from './StepGuide'
 
 type FilterKey = 'all' | 'pending' | 'done' | 'critical' | 'warning'
 
@@ -33,23 +34,6 @@ export function ActionPlan({
   const total = allItems.length
   const doneCount = allItems.filter(m => checklist[m.id]?.completed).length
 
-  // Empty state: sin hallazgos
-  if (total === 0) {
-    return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-        <div className="flex items-start gap-3">
-          <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" strokeWidth={1.75} />
-          <div>
-            <h2 className="text-lg font-bold text-emerald-700">{t('report.plan_no_issues_title')}</h2>
-            <p className="mt-1 text-sm text-emerald-600">
-              {t('report.plan_no_issues_body')}
-            </p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   const pendingCount = total - doneCount
   const critDone = critical.filter(m => checklist[m.id]?.completed).length
   const critPending = critical.length - critDone
@@ -73,6 +57,23 @@ export function ActionPlan({
       default:         return warning
     }
   }, [warning, checklist, filter])
+
+  // Empty state: sin hallazgos
+  if (total === 0) {
+    return (
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
+        <div className="flex items-start gap-3">
+          <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" strokeWidth={1.75} />
+          <div>
+            <h2 className="text-lg font-bold text-emerald-700">{t('report.plan_no_issues_title')}</h2>
+            <p className="mt-1 text-sm text-emerald-700">
+              {t('report.plan_no_issues_body')}
+            </p>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const showingCritical = filteredCritical.length > 0
   const showingWarning = filteredWarning.length > 0
@@ -123,7 +124,7 @@ export function ActionPlan({
 
         {showingCritical && (
           <div>
-            <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-red-600">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-red-700">
               <span className="h-2 w-2 rounded-full bg-red-500" />
               {t('report.plan_high_priority', { count: filteredCritical.length })}
             </h3>
@@ -137,7 +138,7 @@ export function ActionPlan({
 
         {showingWarning && (
           <div>
-            <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-amber-600">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-amber-800">
               <span className="h-2 w-2 rounded-full bg-amber-500" />
               {t('report.plan_medium_priority', { count: filteredWarning.length })}
             </h3>
@@ -164,17 +165,17 @@ function FilterChip({
 }) {
   const activeTones: Record<string, string> = {
     neutral: 'bg-[var(--text-primary)] text-white',
-    accent:  'bg-[var(--accent-primary)] text-white',
-    emerald: 'bg-emerald-600 text-white',
+    accent:  'bg-[var(--accent-solid)] text-[var(--accent-on)]',
+    emerald: 'bg-emerald-700 hover:bg-emerald-800 text-white',
     red:     'bg-red-600 text-white',
-    amber:   'bg-amber-600 text-white',
+    amber:   'bg-amber-700 hover:bg-amber-800 text-white',
   }
   const inactiveTones: Record<string, string> = {
     neutral: 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--border-default)]',
-    accent:  'bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] hover:bg-[var(--accent-primary)]/20',
+    accent:  'bg-[var(--accent-primary)]/10 text-[var(--accent-strong)] hover:bg-[var(--accent-primary)]/20',
     emerald: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
     red:     'bg-red-50 text-red-700 hover:bg-red-100',
-    amber:   'bg-amber-50 text-amber-700 hover:bg-amber-100',
+    amber:   'bg-amber-50 text-amber-800 hover:bg-amber-100',
   }
   return (
     <button
@@ -204,9 +205,10 @@ function ActionItem({
   return (
     <div className={`rounded-xl border p-3 transition-all ${checked ? 'border-emerald-200 bg-emerald-50/50 opacity-70' : levelBg(metric.level)}`}>
       <div className="flex items-start gap-2">
-        <button onClick={onToggle} className="mt-0.5 shrink-0 cursor-pointer">
+        <button type="button" role="checkbox" aria-checked={checked} aria-label={metric.name} onClick={onToggle}
+          className="-m-1 mt-[-2px] flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center">
           <div className={`flex h-5 w-5 items-center justify-center rounded-md border-2 transition-colors ${
-            checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-gray-300 hover:border-gray-400'
+            checked ? 'border-emerald-500 bg-emerald-700 hover:bg-emerald-800 text-white' : 'border-gray-300 hover:border-gray-400'
           }`}>
             {checked && <Check className="h-3 w-3" strokeWidth={3} />}
           </div>
@@ -227,6 +229,7 @@ function ActionItem({
                   → {metric.recommendation}
                 </p>
               )}
+              <StepGuide metricId={metric.id} />
             </>
           )}
         </div>

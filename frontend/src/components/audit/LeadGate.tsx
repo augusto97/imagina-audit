@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Lock, Mail, User, Phone, Loader2, Unlock } from 'lucide-react'
 import { toast } from 'sonner'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Field } from '@/components/ui/field'
 import { captureLead } from '@/lib/api'
 
 interface LeadGateProps {
@@ -12,30 +11,36 @@ interface LeadGateProps {
   requireEmail: boolean
   requireName: boolean
   requireWhatsapp: boolean
-  /** Score global, para reforzar el enganche en el copy del gate. */
+  /** Nota global, para reforzar el enganche en el texto. */
   score: number
-  onUnlock: () => void
+  /** El servidor ya guardó el contacto: hay que volver a pedir el informe. */
+  onUnlock: () => Promise<void>
 }
 
+type Errors = Partial<Record<'email' | 'name' | 'whatsapp', string>>
+
 /**
- * Tarjeta de captura que flota sobre el informe difuminado en modo 'gated'.
- * El prospecto ya vio su score (arriba, sin difuminar) y aquí entrega su
- * contacto para ver el detalle + el plan de soluciones.
+ * Tarjeta que pide el contacto en modo 'gated'. El visitante ya vio su nota;
+ * aquí deja sus datos para ver el detalle y el plan de soluciones.
  */
 export default function LeadGate({ auditId, requireEmail, requireName, requireWhatsapp, score, onUnlock }: LeadGateProps) {
   const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
+  const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Validación cliente — el backend revalida igual.
-    if (requireEmail && !email.trim()) { toast.error(t('public.gate_email_required')); return }
-    if (email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { toast.error(t('public.gate_email_invalid')); return }
-    if (requireName && !name.trim()) { toast.error(t('public.gate_name_required')); return }
-    if (requireWhatsapp && !whatsapp.trim()) { toast.error(t('public.gate_whatsapp_required')); return }
+    const found: Errors = {}
+    if (requireEmail && !email.trim()) found.email = t('public.gate_email_required')
+    else if (email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) found.email = t('public.gate_email_invalid')
+    if (requireName && !name.trim()) found.name = t('public.gate_name_required')
+    if (requireWhatsapp && !whatsapp.trim()) found.whatsapp = t('public.gate_whatsapp_required')
+    if (!email.trim() && !whatsapp.trim() && !found.email && !found.whatsapp) found.email = t('public.gate_contact_required')
+    setErrors(found)
+    if (Object.keys(found).length > 0) return
 
     setSubmitting(true)
     try {
@@ -45,11 +50,8 @@ export default function LeadGate({ auditId, requireEmail, requireName, requireWh
         leadName: name.trim() || undefined,
         leadWhatsapp: whatsapp.trim() || undefined,
       })
-      // Recordar en este navegador que ya desbloqueó este audit, para que al
-      // recargar la página no le vuelva a pedir los datos.
-      try { localStorage.setItem(`unlocked_${auditId}`, '1') } catch { /* private mode */ }
+      await onUnlock()
       toast.success(t('public.gate_unlocked'))
-      onUnlock()
     } catch (err) {
       const e2 = err as { response?: { data?: { error?: string } } }
       toast.error(e2.response?.data?.error || t('public.gate_error'))
@@ -58,65 +60,27 @@ export default function LeadGate({ auditId, requireEmail, requireName, requireWh
     }
   }
 
+  const optional = t('public.field_optional')
   return (
-    <Card className="mx-auto w-full max-w-md border-[var(--accent-primary)]/40 shadow-2xl">
-      <CardContent className="p-6 sm:p-8">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-primary)]/10">
-          <Lock className="h-7 w-7 text-[var(--accent-primary)]" strokeWidth={1.5} />
-        </div>
-        <h3 className="text-center text-xl font-bold text-[var(--text-primary)]">
-          {t('public.gate_title')}
-        </h3>
-        <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
-          {t('public.gate_subtitle', { score })}
-        </p>
+    <section aria-labelledby="titulo-desbloqueo" className="mx-auto w-full max-w-md rounded-2xl border border-[var(--accent-primary)]/50 bg-white p-6 shadow-xl sm:p-8">
+      <Lock className="mx-auto h-8 w-8 text-[var(--accent-strong)]" strokeWidth={1.5} aria-hidden="true" />
+      <h2 id="titulo-desbloqueo" className="mt-3 text-center text-xl font-bold text-[var(--text-primary)]">{t('public.gate_title')}</h2>
+      <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">{t('public.gate_subtitle', { score })}</p>
 
-        <form onSubmit={submit} className="mt-6 space-y-3">
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" strokeWidth={1.5} />
-            <Input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={requireEmail ? t('public.gate_email_ph_required') : t('public.gate_email_ph')}
-              className="pl-10"
-              disabled={submitting}
-              autoFocus
-            />
-          </div>
-          {(requireName || true) && (
-            <div className="relative">
-              <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" strokeWidth={1.5} />
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={requireName ? t('public.gate_name_ph_required') : t('public.gate_name_ph')}
-                className="pl-10"
-                disabled={submitting}
-              />
-            </div>
-          )}
-          <div className="relative">
-            <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" strokeWidth={1.5} />
-            <Input
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-              placeholder={requireWhatsapp ? t('public.gate_whatsapp_ph_required') : t('public.gate_whatsapp_ph')}
-              className="pl-10"
-              disabled={submitting}
-            />
-          </div>
+      <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+        <Field label={requireEmail ? t('public.field_email') : `${t('public.field_email')} ${optional}`} icon={Mail} type="email"
+          autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required={requireEmail} error={errors.email} disabled={submitting} />
+        <Field label={requireName ? t('public.field_name') : `${t('public.field_name')} ${optional}`} icon={User}
+          autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required={requireName} error={errors.name} disabled={submitting} />
+        <Field label={requireWhatsapp ? t('public.field_whatsapp') : `${t('public.field_whatsapp')} ${optional}`} icon={Phone} type="tel"
+          autoComplete="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} required={requireWhatsapp} error={errors.whatsapp} disabled={submitting} />
 
-          <Button type="submit" size="xl" className="w-full" disabled={submitting}>
-            {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Unlock className="h-5 w-5" strokeWidth={1.5} />}
-            {t('public.gate_button')}
-          </Button>
-        </form>
-
-        <p className="mt-3 text-center text-[11px] text-[var(--text-tertiary)]">
-          {t('public.gate_privacy')}
-        </p>
-      </CardContent>
-    </Card>
+        <Button type="submit" size="xl" className="w-full" disabled={submitting}>
+          {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Unlock className="h-5 w-5" strokeWidth={1.5} />}
+          {t('public.gate_button')}
+        </Button>
+      </form>
+      <p className="mt-3 text-center text-xs text-[var(--text-secondary)]">{t('public.gate_privacy')}</p>
+    </section>
   )
 }

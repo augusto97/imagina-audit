@@ -5,6 +5,51 @@ Cada versión se publica automáticamente como GitHub Release al fusionar a
 correspondiente de este archivo. El historial anterior a v2.6.0 está en el
 README de la rama `release`.
 
+## v2.8.0
+
+Versión grande: copias de seguridad fiables, una nota que refleja los problemas reales, informe y panel renovados y herramientas nuevas para vender mantenimiento.
+
+**Antes de instalarla:** la nota se calcula con una fórmula nueva, así que los informes guardados cambian de puntuación (se recalculan solos). Los enlaces compartidos siguen funcionando.
+
+### Seguridad y datos
+- **Copias de seguridad:** se verifican al crearlas y se restauran sin riesgo de perder informes. Restaurar una copia antigua podía dejar la base incompleta. Antes de cada restauración se guarda una copia de lo que hay.
+- **Contactos protegidos:** en el modo «informe difuminado», el informe completo ya no se podía ver sin dejar los datos (antes bastaba mirar la respuesta del servidor). Cada visitante conserva su contacto aunque el resultado salga de la caché.
+- Si un análisis falla, el equipo recibe igualmente los datos de quien lo pidió.
+- Verificación en dos pasos y contraseñas con límite de intentos que no se puede esquivar.
+- Borrar un lead borra todas sus copias. Las direcciones IP se olvidan a los 30 días.
+- La app comprueba también si la base de datos o las copias se pueden descargar desde internet.
+
+### Análisis
+- **Nota nueva:** cada problema resta según su gravedad y arreglar cualquiera siempre la sube. Lo que no se pudo medir ya no cuenta como cero.
+- Menos falsas alarmas: archivos rotos, certificados, plugins, versiones de WordPress, vulnerabilidades confirmadas, robots.txt y páginas de error se comprueban de otra forma.
+- **Comprobaciones nuevas que venden mantenimiento:** vencimiento del dominio y del certificado, SPF y DMARC del correo, PHP sin soporte, plugins abandonados, código inyectado, avisos de privacidad y mediciones que no funcionan.
+- Los sitios con el certificado vencido ya se pueden analizar.
+- Datos de velocidad de visitantes reales cuando Google los tiene.
+
+### Informe
+- Orden nuevo: nota, prioridades, impacto económico con los datos de cada negocio, áreas con lo correcto plegado, soluciones y contacto.
+- **PDF nuevo** de 4 a 6 páginas con tu marca.
+- **Vista previa al compartir** por WhatsApp o redes, con el dominio, la nota y una imagen propia.
+- Más rápido en móvil: entre 82 y 91 sobre 100 en nuestras pruebas con Lighthouse (antes 43 y 71).
+- Accesible con teclado y lector de pantalla.
+- Cada informe se abre, se comparte y se descarga en el idioma en que se hizo.
+
+### Herramientas nuevas
+- **Solo waterfall:** la cascada de carga de una página sin hacer una auditoría, con enlace para compartir.
+- **Vigilancia:** revisa tus sitios cada semana o cada mes, avisa si aparece un problema crítico o baja la nota y ofrece una página de avance para el cliente.
+- **Sitio completo:** revisa hasta 100 páginas de un sitio y agrupa lo que se repite.
+- **Propuesta comercial:** sale del informe, se edita, se comparte con un enlace o en PDF y el cliente la acepta en línea.
+- **Guías de solución** paso a paso para cada problema, en español e inglés, editables desde el panel.
+- **Avisos y correo:** correo automático al prospecto con el enlace a su informe, aviso al equipo y webhook para conectar otras apps. Si un envío falla, se reintenta y se ve en pantalla.
+
+### Panel
+- Menú ordenado por tareas, pantallas adaptadas al móvil y revisadas con herramientas de accesibilidad.
+- Textos revisados: el panel en español ya no mezcla palabras en inglés. Estado del sistema y Diagnóstico explican qué hacer en cada caso.
+- **Textos por idioma:** la portada, el menú, el pie y los mensajes de venta tienen una versión en cada idioma y se editan por separado. Antes la portada en inglés mostraba el título y el botón en español.
+- Los mensajes de venta por área que se cambian en el panel ya aparecen en los informes (antes se guardaban sin efecto).
+- **Actualizaciones:** esperan a que terminen los análisis en curso. Si uno se corta a la mitad, se repite solo.
+- Widget: los acentos se ven bien en cualquier web, conserva el análisis si se cierra y se maneja con el teclado.
+
 ## v2.7.1
 
 - **Protección de carpetas comprobada en vivo** (Configuración → Actualizaciones y Diagnóstico): la app intenta descargar un archivo de prueba de cada carpeta interna (`storage`, `cache`, `logs`, `lib`, `config`, `data`, `database`, `analyzers`) y el `.env` desde su propia URL pública, como lo haría cualquier visitante. Si algo es accesible, dice exactamente qué, detecta el servidor (Nginx, Apache, LiteSpeed) y da el bloque listo para copiar; si todo está protegido, lo confirma. Sustituye al aviso genérico sobre Nginx, que ya no aparece.

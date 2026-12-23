@@ -37,19 +37,19 @@ class UrlValidator {
 
         // Validar formato de URL
         if (!filter_var($url, FILTER_VALIDATE_URL)) {
-            throw new InvalidArgumentException('La URL proporcionada no tiene un formato válido.');
+            throw new InvalidArgumentException(Translator::t('api.url.invalid'));
         }
 
         $parsed = parse_url($url);
         if ($parsed === false || empty($parsed['host'])) {
-            throw new InvalidArgumentException('No se pudo analizar la URL proporcionada.');
+            throw new InvalidArgumentException(Translator::t('api.url.invalid'));
         }
 
         $host = strtolower($parsed['host']);
 
         // Verificar hosts bloqueados
         if (in_array($host, self::BLOCKED_HOSTS, true)) {
-            throw new InvalidArgumentException('No se permite escanear direcciones locales.');
+            throw new InvalidArgumentException(Translator::t('api.url.local'));
         }
 
         // Si el host es una IP directa, verificar que no sea privada
@@ -59,7 +59,7 @@ class UrlValidator {
             // Resolver DNS y verificar la IP resultante
             $ip = gethostbyname($host);
             if ($ip === $host) {
-                throw new InvalidArgumentException('No se pudo resolver el dominio. Verifica que la URL sea correcta.');
+                throw new InvalidArgumentException(Translator::t('api.url.unresolved'));
             }
             self::validateIp($ip);
         }
@@ -99,12 +99,12 @@ class UrlValidator {
     private static function validateIp(string $ip): void {
         // IPv6 localhost
         if ($ip === '::1' || $ip === '::') {
-            throw new InvalidArgumentException('No se permite escanear direcciones locales.');
+            throw new InvalidArgumentException(Translator::t('api.url.local'));
         }
 
         // Verificar IP privada/reservada con filtros nativos de PHP
         if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-            throw new InvalidArgumentException('No se permite escanear direcciones IP privadas o reservadas.');
+            throw new InvalidArgumentException(Translator::t('api.url.private'));
         }
     }
 

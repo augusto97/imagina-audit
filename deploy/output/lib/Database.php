@@ -82,7 +82,7 @@ class Database {
 
     /** Conexión SQLite single-file (camino histórico). */
     private function connectSqlite(): PDO {
-        $dbPath = $this->getDatabasePath();
+        $dbPath = self::getDatabasePath();
         $dbDir = dirname($dbPath);
         if (!is_dir($dbDir)) {
             @mkdir($dbDir, 0755, true);
@@ -128,10 +128,44 @@ class Database {
     }
 
     /**
+     * DSN de MySQL a partir de datos escritos en un formulario. Un `;` en el
+     * host o en el nombre añadiría opciones a la conexión (p. ej. un
+     * unix_socket), así que se valida cada parte.
+     *
+     * @param array{host?:mixed, port?:mixed, name?:mixed, charset?:mixed} $cfg
+     * @throws InvalidArgumentException
+     */
+    public static function mysqlDsn(array $cfg): string {
+        $get = fn(string $k, string $default) => is_scalar($cfg[$k] ?? null) && trim((string) $cfg[$k]) !== '' ? trim((string) $cfg[$k]) : $default;
+        $host = $get('host', 'localhost');
+        $port = $get('port', '3306');
+        $name = $get('name', '');
+        $charset = $get('charset', 'utf8mb4');
+        if (!preg_match('/^(?:[A-Za-z0-9._-]{1,255}|\[?[0-9A-Fa-f:.]{2,45}\]?)$/', $host)) {
+            throw new InvalidArgumentException('Invalid database host');
+        }
+        if (!ctype_digit($port) || (int) $port < 1 || (int) $port > 65535) {
+            throw new InvalidArgumentException('Invalid database port');
+        }
+        if (!preg_match('/^[^;=`\/\\\\\x00-\x1F]{1,64}$/', $name)) {
+            throw new InvalidArgumentException('Invalid database name');
+        }
+        if (!in_array($charset, ['utf8mb4', 'utf8'], true)) {
+            throw new InvalidArgumentException('Invalid charset');
+        }
+        return "mysql:host=$host;port=$port;dbname=$name;charset=$charset";
+    }
+
+    /** Archivo de la base SQLite, o null si se usa MySQL. No abre conexión. */
+    public static function sqlitePath(): ?string {
+        return self::resolveDriver() === 'sqlite' ? self::getDatabasePath() : null;
+    }
+
+    /**
      * Ruta al archivo SQLite. Igual que pre-P7 — intenta vivir fuera de
      * public_html y fallback a backend/database/ si no se puede.
      */
-    private function getDatabasePath(): string {
+    private static function getDatabasePath(): string {
         $envPath = function_exists('env') ? env('DB_SQLITE_PATH', '') : '';
         if ($envPath !== '') {
             // Si el .env trae una ruta explícita, gana.

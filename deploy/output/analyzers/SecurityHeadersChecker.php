@@ -1,139 +1,99 @@
 <?php
 /**
- * Verificación de cabeceras HTTP de seguridad y SRI.
- *
- * Sub-checker de SecurityAnalyzer.
+ * Cabeceras HTTP de protección, versiones de software expuestas y SRI.
  */
 
 class SecurityHeadersChecker {
-    public function __construct(
-        private string $url,
-        private string $html,
-        private array $headers,
-        private string $host,
-        private array $wpData = []
-    ) {}
+    /** CDN públicos donde una versión fija permite comprobar la integridad. */
+    private const PUBLIC_CDNS = 'cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|code\.jquery\.com|(?:maxcdn|stackpath|netdna)\.bootstrapcdn\.com';
+
+    public function __construct(private array $headers, private string $html) {}
 
     public function checkSecurityHeaders(): array {
-        $headersToCheck = [
-            'x-content-type-options' => ['name' => 'X-Content-Type-Options', 'points' => 14],
-            'x-frame-options' => ['name' => 'X-Frame-Options', 'points' => 14],
-            'content-security-policy' => ['name' => 'Content-Security-Policy', 'points' => 14],
-            'strict-transport-security' => ['name' => 'Strict-Transport-Security', 'points' => 14],
-            'x-xss-protection' => ['name' => 'X-XSS-Protection', 'points' => 11],
-            'referrer-policy' => ['name' => 'Referrer-Policy', 'points' => 11],
-            'permissions-policy' => ['name' => 'Permissions-Policy', 'points' => 11],
+        $csp = strtolower($this->headers['content-security-policy'] ?? '');
+        $hsts = $this->headers['strict-transport-security'] ?? '';
+        $maxAge = preg_match('/max-age\s*=\s*"?(\d+)/i', $hsts, $m) ? (int) $m[1] : 0;
+
+        // Peso de cada protección. X-XSS-Protection no está: los navegadores lo
+        // retiraron. La precarga de HSTS tampoco: es una decisión, no un fallo.
+        $checks = [
+            'Strict-Transport-Security' => [30, $maxAge >= 15552000 ? 1.0 : ($maxAge > 0 ? 0.5 : 0.0)],
+            'X-Frame-Options' => [25, isset($this->headers['x-frame-options']) || str_contains($csp, 'frame-ancestors') ? 1.0 : 0.0],
+            'X-Content-Type-Options' => [20, isset($this->headers['x-content-type-options']) ? 1.0 : 0.0],
+            'Referrer-Policy' => [10, isset($this->headers['referrer-policy']) ? 1.0 : 0.0],
+            'Content-Security-Policy' => [10, $csp !== '' ? 1.0 : 0.0],
+            'Permissions-Policy' => [5, isset($this->headers['permissions-policy']) ? 1.0 : 0.0],
         ];
-
-        $present = [];
-        $missing = [];
-        $score = 0;
-
-        foreach ($headersToCheck as $headerKey => $info) {
-            if (isset($this->headers[$headerKey])) {
-                $present[] = $info['name'];
-                $score += $info['points'];
-            } else {
-                $missing[] = $info['name'];
-            }
+        $points = 0.0;
+        $present = $missing = [];
+        foreach ($checks as $name => [$weight, $value]) {
+            $points += $weight * $value;
+            if ($value > 0) $present[] = $name;
+            else $missing[] = $name;
         }
 
-        if (empty($missing)) {
-            $score += 11;
-        }
-
-        $score = min(100, $score);
-
-        $missingList = implode(', ', $missing);
+        // Son una segunda capa: que falten es mejorable, no un daño demostrado.
+        $score = (int) round(50 + $points / 2);
+        $state = !$missing ? 'ok' : ($present ? 'partial' : 'none');
+        $vars = ['present' => count($present), 'total' => count($checks), 'missing' => implode(', ', $missing)];
         return Scoring::createMetric(
             'security_headers',
             Translator::t('security.headers.name'),
             count($present),
-            Translator::t('security.headers.display', ['present' => count($present)]),
+            Translator::t('security.headers.display', $vars),
             $score,
-            empty($present)
-                ? Translator::t('security.headers.desc.none')
-                : (empty($missing)
-                    ? Translator::t('security.headers.desc.ok')
-                    : Translator::t('security.headers.desc.partial', ['missing' => $missingList])),
-            empty($missing) ? '' : Translator::t('security.headers.recommend', ['list' => $missingList]),
+            Translator::t("security.headers.desc.$state", $vars),
+            $missing ? Translator::t('security.headers.recommend', $vars) : '',
             Translator::t('security.headers.solution'),
             ['present' => $present, 'missing' => $missing]
         );
     }
 
+    /** Solo cuenta si revela la versión: "Server: nginx" no le sirve a nadie. */
     public function checkExposedHeaders(): array {
         $exposed = [];
-        $score = 100;
-
-        if (isset($this->headers['server'])) {
-            $server = $this->headers['server'];
-            if (preg_match('/[\d.]+/', $server)) {
-                $exposed[] = "Server: $server";
-                $score -= 20;
-            }
+        foreach (['server' => 'Server', 'x-powered-by' => 'X-Powered-By', 'x-aspnet-version' => 'X-AspNet-Version', 'x-aspnetmvc-version' => 'X-AspNetMvc-Version'] as $key => $label) {
+            $value = $this->headers[$key] ?? '';
+            if (preg_match('/\d+\.\d+/', $value)) $exposed[] = "$label: $value";
         }
-
-        if (isset($this->headers['x-powered-by'])) {
-            $exposed[] = 'X-Powered-By: ' . $this->headers['x-powered-by'];
-            $score -= 20;
-        }
-
-        $score = max(0, $score);
-
-        $exposedList = implode(', ', $exposed);
+        $vars = ['list' => implode('; ', $exposed)];
+        $state = $exposed ? 'exposed' : 'ok';
         return Scoring::createMetric(
             'exposed_headers',
             Translator::t('security.exposed.name'),
             count($exposed),
-            count($exposed) > 0 ? Translator::t('security.exposed.display.exposed', ['list' => $exposedList]) : Translator::t('security.exposed.display.ok'),
-            $score,
-            count($exposed) > 0
-                ? Translator::t('security.exposed.desc.exposed', ['list' => implode('; ', $exposed)])
-                : Translator::t('security.exposed.desc.ok'),
-            count($exposed) > 0 ? Translator::t('security.exposed.recommend') : '',
-            Translator::t('security.exposed.solution')
+            Translator::t("security.exposed.display.$state", $vars),
+            $exposed ? 78 : 100,
+            Translator::t("security.exposed.desc.$state", $vars),
+            $exposed ? Translator::t('security.exposed.recommend') : '',
+            Translator::t('security.exposed.solution'),
+            ['exposed' => $exposed]
         );
     }
 
-    public function checkSubresourceIntegrity(): array {
-        preg_match_all('/<script[^>]+src=["\']https?:\/\/([^"\']+)["\'][^>]*>/i', $this->html, $matches, PREG_SET_ORDER);
-        $external = 0;
-        $withIntegrity = 0;
-        $withoutIntegrity = [];
-
-        foreach ($matches as $m) {
-            $src = $m[1];
-            if (str_contains($src, $this->host)) continue;
-            $external++;
-            if (str_contains($m[0], 'integrity=')) $withIntegrity++;
-            else $withoutIntegrity[] = $src;
+    /**
+     * Sugerencia, y solo donde es posible: librerías con versión fija en CDN
+     * públicos. En Google Tag Manager, píxeles o chats el archivo cambia y el
+     * hash los rompería.
+     */
+    public function checkSubresourceIntegrity(): ?array {
+        preg_match_all('#<script\b[^>]*\bsrc=["\'](?:https?:)?//(' . self::PUBLIC_CDNS . ')/([^"\']+)["\'][^>]*>#i', $this->html, $m, PREG_SET_ORDER);
+        $without = [];
+        foreach ($m as [$tag, $host, $path]) {
+            if (preg_match('/\d+\.\d+\.\d+/', $path) && stripos($tag, 'integrity=') === false) $without[] = "$host/$path";
         }
-
-        if ($external === 0) {
-            return Scoring::createMetric(
-                'sri',
-                Translator::t('security.sri.name'),
-                null,
-                Translator::t('security.sri.display', ['withSri' => 0, 'total' => 0]),
-                null,
-                Translator::t('security.sri.desc.none'),
-                '',
-                Translator::t('security.sri.solution')
-            );
-        }
-
-        $pct = (int) round(($withIntegrity / $external) * 100);
+        if (!$without) return null;
+        $vars = ['count' => count($without)];
         return Scoring::createMetric(
             'sri',
             Translator::t('security.sri.name'),
-            $pct,
-            Translator::t('security.sri.display', ['withSri' => $withIntegrity, 'total' => $external]),
-            $pct >= 80 ? 100 : ($pct >= 50 ? 70 : 40),
-            Translator::t('security.sri.desc.ok', ['count' => $external - $withIntegrity]),
-            $pct < 80 ? Translator::t('security.sri.recommend') : '',
+            count($without),
+            Translator::t('security.sri.display', $vars),
+            null,
+            Translator::t('security.sri.desc', $vars),
+            Translator::t('security.sri.recommend'),
             Translator::t('security.sri.solution'),
-            ['external' => $external, 'withIntegrity' => $withIntegrity, 'withoutIntegrity' => array_slice($withoutIntegrity, 0, 5)]
+            ['withoutIntegrity' => array_slice($without, 0, 5)]
         );
     }
 }

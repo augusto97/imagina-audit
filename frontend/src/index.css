@@ -1,8 +1,9 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
 /* === Fuente Inter === */
 @theme {
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
 
   /* Paleta Imagina WP — modo claro */
   --color-bg-primary: #FFFFFF;
@@ -10,8 +11,8 @@
   --color-bg-tertiary: #F1F5F9;
 
   --color-text-primary: #0F172A;
-  --color-text-secondary: #64748B;
-  --color-text-tertiary: #94A3B8;
+  --color-text-secondary: #475569;
+  --color-text-tertiary: #5B6B82;
 
   --color-border-default: #E2E8F0;
   --color-border-hover: #CBD5E1;
@@ -37,14 +38,21 @@
   --bg-glass: rgba(255, 255, 255, 0.85);
 
   --text-primary: #0F172A;
-  --text-secondary: #64748B;
-  --text-tertiary: #94A3B8;
+  --text-secondary: #475569;
+  --text-tertiary: #5B6B82;
 
   --border-default: #E2E8F0;
+  --border-input: #8A99AD; /* 3:1: el borde es lo que delimita el campo */
   --border-hover: #CBD5E1;
 
   --accent-primary: #0CC0DF;
   --accent-hover: #0AABCC;
+  /* Derivados accesibles del color de marca (lib/brandColor.ts los recalcula):
+     strong = texto e iconos, solid/on = botones. */
+  --accent-strong: #087F93;
+  --accent-solid: #0CC0DF;
+  --accent-solid-hover: #38CCE5;
+  --accent-on: #0F172A;
   --accent-glow: rgba(12, 192, 223, 0.15);
 
   --accent-yellow: #FFD166;
@@ -55,13 +63,20 @@
   --color-excellent: #059669;
   --color-info: #64748B;
 
+  /* Mismos niveles, para texto (contraste 4,5:1 sobre fondos claros) */
+  --color-critical-text: #B91C1C;
+  --color-warning-text: #92400E;
+  --color-good-text: #047857;
+  --color-excellent-text: #065F46;
+  --color-info-text: #475569;
+
   --radius: 16px;
   --radius-sm: 10px;
 }
 
 /* === Estilos base === */
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   overflow-x: hidden;
@@ -91,7 +106,7 @@ body {
 
 /* === Gradiente hero === */
 .hero-gradient {
-  background: linear-gradient(180deg, #F0FDFE 0%, #FFFFFF 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 7%, white) 0%, #FFFFFF 100%);
 }
 
 /* === Subrayado decorativo amarillo (estilo Imagina WP) === */
@@ -139,6 +154,51 @@ body {
 
 .animate-scan-pulse {
   animation: scan-pulse 2s ease-in-out infinite;
+}
+
+/* === Entrada suave de bloques (sin librería) === */
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-reveal { animation: reveal 0.35s ease-out both; }
+
+@keyframes gauge { from { stroke-dashoffset: var(--gauge-length); } }
+.gauge-arc { animation: gauge 0.9s ease-out; }
+
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+.animate-slide-in-left { animation: slide-in-left 0.2s ease-out; }
+
+/* === Foco visible en todo lo que se alcanza con teclado === */
+:where(a, button, input, select, textarea, summary, [tabindex], [role="button"]):focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* === Enlace para saltar al contenido === */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--text-primary);
+  color: #fff;
+}
+.skip-link:focus { top: 8px; }
+
+/* === Quien pide menos movimiento, no lo recibe === */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* === Animación de grid para fondo del scanner === */

@@ -12,19 +12,25 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { useAdmin } from '@/hooks/useAdmin'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MODULE_NAMES } from '@/lib/constants'
+import { useConfigStore } from '@/store/configStore'
 import { ModuleIcon } from './ModuleIcon'
+import TextsLanguage from './TextsLanguage'
 
-const moduleIds = ['wordpress', 'security', 'performance', 'seo', 'mobile', 'infrastructure', 'conversion']
+const moduleIds = ['wordpress', 'security', 'performance', 'seo', 'mobile', 'infrastructure', 'conversion', 'page_health']
 
 export default function SettingsMessages() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [lang, setLang] = useState(i18n.language.slice(0, 2))
+  const reloadConfig = useConfigStore((s) => s.reload)
   const { fetchSettings, updateSettings } = useAdmin()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const { register, handleSubmit, reset, watch } = useForm()
+  const { register, handleSubmit, reset, watch, formState: { isDirty } } = useForm()
 
   useEffect(() => {
-    fetchSettings().then((data: Record<string, unknown>) => {
+    let active = true
+    fetchSettings(lang).then((data: Record<string, unknown>) => {
+      if (!active || !data) return
       const flat: Record<string, unknown> = {}
       const msgs = data.salesMessages as Record<string, string> || {}
       for (const id of moduleIds) flat[`sales_${id}`] = msgs[id] || ''
@@ -35,7 +41,8 @@ export default function SettingsMessages() {
       reset(flat)
       setLoading(false)
     })
-  }, [fetchSettings, reset])
+    return () => { active = false }
+  }, [fetchSettings, reset, lang])
 
   const onSubmit = async (data: Record<string, unknown>) => {
     setSaving(true)
@@ -45,13 +52,16 @@ export default function SettingsMessages() {
         salesMessages[id] = (data[`sales_${id}`] as string) || ''
       }
       await updateSettings({
+        textsLang: lang,
         salesMessages,
         ctaTitle: data.ctaTitle,
         ctaDescription: data.ctaDescription,
         ctaButtonWhatsappText: data.ctaButtonWhatsappText,
         ctaButtonPlansText: data.ctaButtonPlansText,
       })
+      reset(data)
       toast.success(t('settings.messages_saved'))
+      void reloadConfig()
     } catch { toast.error(t('settings.save_error')) }
     setSaving(false)
   }
@@ -64,6 +74,8 @@ export default function SettingsMessages() {
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('settings.messages_title')}</h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">{t('settings.messages_subtitle')}</p>
       </div>
+
+      <TextsLanguage value={lang} dirty={isDirty} onChange={setLang} />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Tabs defaultValue="modules">
@@ -79,11 +91,11 @@ export default function SettingsMessages() {
                   const name = t(`public.module_name_${id}`, { defaultValue: MODULE_NAMES[id] })
                   return (
                     <div key={id} className="space-y-1.5">
-                      <Label className="flex items-center gap-2">
+                      <Label htmlFor={`f-sales-${id}`} className="flex items-center gap-2">
                         <ModuleIcon id={id} className="h-4 w-4 text-[var(--text-secondary)]" />
                         {name}
                       </Label>
-                      <Textarea {...register(`sales_${id}`)} rows={3} placeholder={t('settings.messages_module_placeholder', { name })} />
+                      <Textarea id={`f-sales-${id}`} {...register(`sales_${id}`)} rows={3} placeholder={t('settings.messages_module_placeholder', { name })} />
                     </div>
                   )
                 })}
@@ -96,21 +108,21 @@ export default function SettingsMessages() {
               <CardHeader><CardTitle>{t('settings.messages_cta_card_title')}</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>{t('settings.messages_cta_title_label')}</Label>
-                  <Input {...register('ctaTitle')} />
+                  <Label htmlFor="f-messages-cta-title-label">{t('settings.messages_cta_title_label')}</Label>
+                  <Input id="f-messages-cta-title-label" {...register('ctaTitle')} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t('settings.messages_cta_description_label')}</Label>
-                  <Textarea {...register('ctaDescription')} rows={3} />
+                  <Label htmlFor="f-messages-cta-description-label">{t('settings.messages_cta_description_label')}</Label>
+                  <Textarea id="f-messages-cta-description-label" {...register('ctaDescription')} rows={3} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label>{t('settings.messages_cta_btn_whatsapp')}</Label>
-                    <Input {...register('ctaButtonWhatsappText')} />
+                    <Label htmlFor="f-messages-cta-btn-whatsapp">{t('settings.messages_cta_btn_whatsapp')}</Label>
+                    <Input id="f-messages-cta-btn-whatsapp" {...register('ctaButtonWhatsappText')} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>{t('settings.messages_cta_btn_plans')}</Label>
-                    <Input {...register('ctaButtonPlansText')} />
+                    <Label htmlFor="f-messages-cta-btn-plans">{t('settings.messages_cta_btn_plans')}</Label>
+                    <Input id="f-messages-cta-btn-plans" {...register('ctaButtonPlansText')} />
                   </div>
                 </div>
               </CardContent>

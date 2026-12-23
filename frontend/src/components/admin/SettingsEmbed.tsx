@@ -188,7 +188,7 @@ export default function SettingsEmbed() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Code2 className="h-6 w-6 text-[var(--accent-primary)]" /> {t('settings.embed_title')}
+          <Code2 className="h-6 w-6 text-[var(--accent-strong)]" /> {t('settings.embed_title')}
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('settings.embed_subtitle')}</p>
       </div>
@@ -241,21 +241,21 @@ export default function SettingsEmbed() {
           <div>
             <Label className="text-xs">{t('settings.embed_color')}</Label>
             <div className="mt-1 flex gap-2">
-              <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-10 w-12 rounded border border-[var(--border-default)] bg-white" />
-              <Input value={color} onChange={(e) => setColor(e.target.value)} className="flex-1 font-mono text-sm" />
+              <input type="color" aria-label={t('settings.embed_color')} value={color} onChange={(e) => setColor(e.target.value)} className="h-10 w-12 rounded border border-[var(--border-default)] bg-white" />
+              <Input aria-label={t('settings.embed_color')} value={color} onChange={(e) => setColor(e.target.value)} className="flex-1 font-mono text-sm" />
             </div>
           </div>
           <div>
-            <Label className="text-xs">{t('settings.embed_lang')}</Label>
-            <select value={lang} onChange={(e) => setLang(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm">
+            <Label htmlFor="f-embed-lang" className="text-xs">{t('settings.embed_lang')}</Label>
+            <select id="f-embed-lang" value={lang} onChange={(e) => setLang(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-input)] bg-white px-3 text-sm">
               <option value="es">Español (es)</option>
               <option value="en">English (en)</option>
             </select>
           </div>
           {mode === 'floating' && (
             <div>
-              <Label className="text-xs">{t('settings.embed_position')}</Label>
-              <select value={position} onChange={(e) => setPosition(e.target.value as 'bottom-right' | 'bottom-left')} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm">
+              <Label htmlFor="f-embed-position" className="text-xs">{t('settings.embed_position')}</Label>
+              <select id="f-embed-position" value={position} onChange={(e) => setPosition(e.target.value as 'bottom-right' | 'bottom-left')} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-input)] bg-white px-3 text-sm">
                 <option value="bottom-right">{t('settings.embed_pos_br')}</option>
                 <option value="bottom-left">{t('settings.embed_pos_bl')}</option>
               </select>
@@ -263,14 +263,14 @@ export default function SettingsEmbed() {
           )}
           {mode === 'inline' && (
             <div>
-              <Label className="text-xs">{t('settings.embed_target_id')}</Label>
-              <Input value={targetId} onChange={(e) => setTargetId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))} className="mt-1 font-mono text-sm" />
+              <Label htmlFor="f-embed-target-id" className="text-xs">{t('settings.embed_target_id')}</Label>
+              <Input id="f-embed-target-id" value={targetId} onChange={(e) => setTargetId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))} className="mt-1 font-mono text-sm" />
               <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('settings.embed_target_id_hint')}</p>
             </div>
           )}
           <div className={mode === 'inline' ? '' : 'sm:col-span-2'}>
-            <Label className="text-xs">{t('settings.embed_whatsapp')}</Label>
-            <Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+573001234567" className="mt-1" />
+            <Label htmlFor="f-embed-whatsapp" className="text-xs">{t('settings.embed_whatsapp')}</Label>
+            <Input id="f-embed-whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+573001234567" className="mt-1" />
             <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('settings.embed_whatsapp_hint')}</p>
           </div>
           </div>
@@ -284,7 +284,7 @@ export default function SettingsEmbed() {
                   <f.icon className="h-3 w-3" />
                   {f.label}
                   {f.required
-                    ? <span className="font-semibold text-red-500">{t('settings.embed_field_req')}</span>
+                    ? <span className="font-semibold text-red-700">{t('settings.embed_field_req')}</span>
                     : <span className="text-[var(--text-tertiary)]">{t('settings.embed_field_opt')}</span>}
                 </span>
               ))}
@@ -298,7 +298,7 @@ export default function SettingsEmbed() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Eye className="h-5 w-5 text-[var(--accent-primary)]" />
+            <Eye className="h-5 w-5 text-[var(--accent-strong)]" />
             {t('settings.embed_preview_card')}
           </CardTitle>
         </CardHeader>
@@ -345,7 +345,7 @@ export default function SettingsEmbed() {
       <Card className="border-amber-200 bg-amber-50/30">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <BadgeInfo className="h-5 w-5 text-amber-600" />
+            <BadgeInfo className="h-5 w-5 text-amber-800" />
             {t('settings.embed_ads_card')}
           </CardTitle>
         </CardHeader>
@@ -354,13 +354,13 @@ export default function SettingsEmbed() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label className="text-xs">{t('settings.embed_gtm_event')}</Label>
-              <Input value={gtmEvent} onChange={(e) => setGtmEvent(e.target.value)} className="mt-1 font-mono text-sm" placeholder="imagina_audit_lead" />
+              <Label htmlFor="f-embed-gtm-event" className="text-xs">{t('settings.embed_gtm_event')}</Label>
+              <Input id="f-embed-gtm-event" value={gtmEvent} onChange={(e) => setGtmEvent(e.target.value)} className="mt-1 font-mono text-sm" placeholder="imagina_audit_lead" />
               <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('settings.embed_gtm_event_hint')}</p>
             </div>
             <div>
-              <Label className="text-xs">{t('settings.embed_gtag_conv')}</Label>
-              <Input value={gtagConv} onChange={(e) => setGtagConv(e.target.value)} className="mt-1 font-mono text-sm" placeholder="AW-1234567890/AbC-D_efG" />
+              <Label htmlFor="f-embed-gtag-conv" className="text-xs">{t('settings.embed_gtag_conv')}</Label>
+              <Input id="f-embed-gtag-conv" value={gtagConv} onChange={(e) => setGtagConv(e.target.value)} className="mt-1 font-mono text-sm" placeholder="AW-1234567890/AbC-D_efG" />
               <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('settings.embed_gtag_conv_hint')}</p>
             </div>
           </div>
@@ -383,9 +383,9 @@ export default function SettingsEmbed() {
           <CardTitle className="text-base">{t('settings.embed_snippet_card')}</CardTitle>
           <button
             onClick={copy}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-white px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-white px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-primary)] hover:text-[var(--accent-strong)] transition-colors"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? t('common.copied') : t('settings.embed_copy')}
           </button>
         </CardHeader>
@@ -404,7 +404,7 @@ function PreviewSeg({ active, onClick, label }: { active: boolean; onClick: () =
       type="button"
       onClick={onClick}
       className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
-        active ? 'bg-[var(--accent-primary)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+        active ? 'bg-[var(--accent-solid)] text-[var(--accent-on)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
       }`}
     >
       {label}
@@ -419,7 +419,7 @@ function SegBtn({ active, onClick, label }: { active: boolean; onClick: () => vo
       onClick={onClick}
       className={`rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
         active
-          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/5 text-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
+          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/5 text-[var(--accent-strong)] ring-1 ring-[var(--accent-primary)]'
           : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
       }`}
     >

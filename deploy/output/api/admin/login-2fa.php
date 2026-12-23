@@ -8,9 +8,8 @@
  * Body: { code: '123456' }   (acepta TOTP o recovery code)
  *
  * En éxito: completa el login (admin_authenticated=true, regenera id de
- * sesión, devuelve csrfToken). Rate limit: máx 5 códigos por sesión
- * pending; en el 5to fallo invalidamos el pending y obligamos volver al
- * paso 1 (password).
+ * sesión, devuelve csrfToken). Los intentos se cuentan en la base de datos,
+ * por IP y por cuenta (ver AdminTwoFactor); al pasarse se vuelve al paso 1.
  */
 
 require_once dirname(__DIR__) . '/bootstrap.php';
@@ -19,10 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
-// Ensurar session está iniciada (debe estarlo desde login.php)
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+Auth::ensureSession();
 
 // ─── Validar estado pending ─────────────────────────────────────────
 if (empty($_SESSION['pending_2fa']) || $_SESSION['pending_2fa'] !== true) {
@@ -32,59 +28,34 @@ if (empty($_SESSION['pending_2fa']) || $_SESSION['pending_2fa'] !== true) {
 $pendingAt = (int) ($_SESSION['pending_2fa_at'] ?? 0);
 $maxAgeSec = 180; // 3 minutos para introducir el código
 if ($pendingAt === 0 || (time() - $pendingAt) > $maxAgeSec) {
-    unset($_SESSION['pending_2fa'], $_SESSION['pending_2fa_at'], $_SESSION['pending_2fa_attempts']);
+    unset($_SESSION['pending_2fa'], $_SESSION['pending_2fa_at']);
     Response::error(Translator::t('admin_auth.login2fa.session_expired'), 401);
-}
-
-// ─── Rate limit por sesión ──────────────────────────────────────────
-$attempts = (int) ($_SESSION['pending_2fa_attempts'] ?? 0);
-if ($attempts >= 5) {
-    unset($_SESSION['pending_2fa'], $_SESSION['pending_2fa_at'], $_SESSION['pending_2fa_attempts']);
-    Response::error(Translator::t('admin_auth.login2fa.too_many'), 401);
 }
 
 // ─── Verificar código ───────────────────────────────────────────────
 $body = Response::getJsonBody();
-$code = trim((string) ($body['code'] ?? ''));
+$code = is_scalar($body['code'] ?? null) ? trim((string) $body['code']) : '';
 
 if ($code === '') {
     Response::error(Translator::t('admin_auth.login2fa.code_required'), 400);
 }
 
 $db = Database::getInstance();
-$secret = '';
+$ip = RateLimiter::ip();
 try {
-    $row = $db->queryOne("SELECT value FROM settings WHERE `key` = 'admin_2fa_secret'");
-    $secret = $row ? (string) $row['value'] : '';
-} catch (Throwable $e) { /* ignore */ }
-
-$totpValid = !empty($secret) && Totp::verify($secret, $code);
-$recoveryValid = false;
-
-if (!$totpValid) {
-    // Intentar recovery code
-    try {
-        $row = $db->queryOne("SELECT value FROM settings WHERE `key` = 'admin_2fa_recovery_codes'");
-        if ($row) {
-            $hashes = json_decode((string) $row['value'], true);
-            if (is_array($hashes)) {
-                $targetHash = Totp::hashRecoveryCode($code);
-                $idx = array_search($targetHash, $hashes, true);
-                if ($idx !== false) {
-                    // Consumir el recovery code
-                    array_splice($hashes, (int) $idx, 1);
-                    $db->setting('admin_2fa_recovery_codes', json_encode($hashes));
-                    $recoveryValid = true;
-                    Logger::info('Admin logged in con recovery code (quedan ' . count($hashes) . ')');
-                }
-            }
-        }
-    } catch (Throwable $e) { /* ignore */ }
+    $check = AdminTwoFactor::attempt($db, $code, $ip);
+} catch (Throwable $e) {
+    Logger::error('No se pudo comprobar el código 2FA: ' . $e->getMessage());
+    Response::error(Translator::t('api.common.internal_error'), 500);
 }
 
-if (!$totpValid && !$recoveryValid) {
-    $_SESSION['pending_2fa_attempts'] = $attempts + 1;
-    Response::error(Translator::t('admin_auth.login2fa.invalid_code'), 401);
+if ($check['wait'] > 0) {
+    unset($_SESSION['pending_2fa'], $_SESSION['pending_2fa_at']);
+    header("Retry-After: {$check['wait']}");
+    Response::error(Translator::t('admin_auth.login2fa.blocked', ['minutes' => (int) ceil($check['wait'] / 60)]), 429);
+}
+if (!$check['ok']) {
+    Response::error(Translator::t('admin_auth.login2fa.invalid_code'), 422);
 }
 
 // ─── Éxito — completar login ────────────────────────────────────────
@@ -93,16 +64,17 @@ $_SESSION['admin_authenticated'] = true;
 $_SESSION['admin_login_time'] = time();
 $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
-unset($_SESSION['pending_2fa'], $_SESSION['pending_2fa_at'], $_SESSION['pending_2fa_attempts']);
+unset($_SESSION['pending_2fa'], $_SESSION['pending_2fa_at']);
 
-// Limpiar login_attempts para esta IP (password + 2FA correctos)
 try {
-    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    $db->execute("DELETE FROM login_attempts WHERE ip_address = ?", [$ip]);
-} catch (Throwable $e) { /* ignore */ }
+    (new LoginThrottle($db, 'login_attempts', $ip))->succeed();
+    AdminTwoFactor::rememberDevice($db);
+} catch (Throwable $e) {
+    Logger::warning('login-2fa: ' . $e->getMessage());
+}
 
 Response::success([
     'authenticated'  => true,
     'csrfToken'      => $_SESSION['csrf_token'],
-    'usedRecovery'   => $recoveryValid,
+    'usedRecovery'   => $check['recovery'],
 ]);

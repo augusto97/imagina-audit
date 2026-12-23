@@ -12,7 +12,7 @@ AuditAccess::require((string) $id);
 
 try {
     $db = Database::getInstance();
-    $audit = $db->queryOne("SELECT result_json, lead_name, lead_email, lead_whatsapp, lead_company, is_pinned, created_at FROM audits WHERE id = ?", [$id]);
+    $audit = $db->queryOne("SELECT result_json, lang, lead_name, lead_email, lead_whatsapp, lead_company, is_pinned, created_at FROM audits WHERE id = ?", [$id]);
 
     if (!$audit) {
         Response::error(Translator::t('admin_api.lead_detail.not_found'), 404);
@@ -21,7 +21,9 @@ try {
     $result = JsonStore::decode($audit['result_json']) ?? [];
     // Re-evaluar scores con la config de scoring ACTUAL (la del admin
     // puede haber cambiado pesos/cap/disabled desde que se hizo el scan).
-    $result = Scoring::recalculate($result);
+    $lang = ReportSummary::langOf($result, $audit['lang']);
+    $result = ReportSummary::inLang($lang, fn() => PublicTexts::refreshSales(Scoring::recalculate($result), $lang));
+    $result['lang'] = $lang;
     // Agregar datos del lead al resultado
     $result['leadName'] = $audit['lead_name'];
     $result['leadEmail'] = $audit['lead_email'];

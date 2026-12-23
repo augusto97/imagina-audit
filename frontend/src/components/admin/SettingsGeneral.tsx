@@ -1,21 +1,21 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { Loader2, Save, Send, Copy, Code, X, Plus } from 'lucide-react'
+import { Loader2, Save, Bell, Code, X, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
-import api from '@/lib/api'
+import { apiError } from '@/lib/share'
 
 export default function SettingsGeneral() {
   const { t } = useTranslation()
   const { fetchSettings, updateSettings } = useAdmin()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [testingEmail, setTestingEmail] = useState(false)
   const [origins, setOrigins] = useState<string[]>([])
   const [originInput, setOriginInput] = useState('')
   const { register, handleSubmit, reset, watch, setValue } = useForm()
@@ -56,14 +56,14 @@ export default function SettingsGeneral() {
       delete payload.confirmPassword
       payload.allowedOrigins = origins.length > 0 ? origins.join(',') : '*'
 
-      if (newPass && newPass.length >= 8) {
+      if (newPass && newPass.length >= 10) {
         if (newPass !== confirmPass) {
           toast.error(t('settings.general_password_mismatch'))
           setSaving(false)
           return
         }
         payload.adminPassword = newPass
-      } else if (newPass && newPass.length < 8) {
+      } else if (newPass && newPass.length < 10) {
         toast.error(t('settings.general_password_too_short'))
         setSaving(false)
         return
@@ -71,26 +71,10 @@ export default function SettingsGeneral() {
 
       await updateSettings(payload)
       toast.success(t('settings.general_saved'))
-    } catch {
-      toast.error(t('settings.save_error'))
+    } catch (err) {
+      toast.error(apiError(err, t('settings.save_error')))
     }
     setSaving(false)
-  }
-
-  const sendTestEmail = async () => {
-    const email = watch('leadNotificationEmail') as string
-    if (!email) {
-      toast.error(t('settings.general_smtp_test_need_email'))
-      return
-    }
-    setTestingEmail(true)
-    try {
-      await api.post('/admin/test-email.php', { to: email })
-      toast.success(t('settings.general_smtp_test_sent', { email }))
-    } catch {
-      toast.error(t('settings.general_smtp_test_error'))
-    }
-    setTestingEmail(false)
   }
 
   if (loading) return <div className="space-y-4">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
@@ -107,17 +91,17 @@ export default function SettingsGeneral() {
           <CardHeader><CardTitle>{t('settings.general_company_card')}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div><label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_name')}</label><Input {...register('companyName')} /></div>
-              <div><label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_url')}</label><Input {...register('companyUrl')} type="url" /></div>
-              <div><label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_whatsapp')}</label><Input {...register('companyWhatsapp')} placeholder="+573001234567" /></div>
-              <div><label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_email')}</label><Input {...register('companyEmail')} type="email" /></div>
-              <div><label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_plans_url')}</label><Input {...register('companyPlansUrl')} type="url" /></div>
+              <div><label htmlFor="f-general-company-name" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_name')}</label><Input id="f-general-company-name" {...register('companyName')} /></div>
+              <div><label htmlFor="f-general-company-url" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_url')}</label><Input id="f-general-company-url" {...register('companyUrl')} type="url" /></div>
+              <div><label htmlFor="f-general-company-whatsapp" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_whatsapp')}</label><Input id="f-general-company-whatsapp" {...register('companyWhatsapp')} placeholder="+573001234567" /></div>
+              <div><label htmlFor="f-general-company-email" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_email')}</label><Input id="f-general-company-email" {...register('companyEmail')} type="email" /></div>
+              <div><label htmlFor="f-general-company-plans-url" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_plans_url')}</label><Input id="f-general-company-plans-url" {...register('companyPlansUrl')} type="url" /></div>
               {/* logoUrl acepta tanto URLs absolutas como paths relativos
                   (/uploads/logo-xxx.png que genera el upload del branding).
                   type="url" HTML5 rechazaba el path relativo con "Ingresa
                   una URL". type="text" porque ambos formatos son válidos
                   como atributo src de <img>. */}
-              <div><label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_logo_url')}</label><Input {...register('logoUrl')} type="text" /></div>
+              <div><label htmlFor="f-general-company-logo-url" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_logo_url')}</label><Input id="f-general-company-logo-url" {...register('logoUrl')} type="text" /></div>
             </div>
             {watch('logoUrl') && (
               <div className="mt-2"><img src={watch('logoUrl') as string} alt="Logo preview" className="h-10 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /></div>
@@ -131,13 +115,13 @@ export default function SettingsGeneral() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_rate_limit_label')}</label>
-                <Input {...register('rateLimitMaxPerHour')} type="number" min={1} max={1000} placeholder="100" />
+                <label htmlFor="f-general-rate-limit-label" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_rate_limit_label')}</label>
+                <Input id="f-general-rate-limit-label" {...register('rateLimitMaxPerHour')} type="number" min={1} max={1000} placeholder="100" />
                 <p className="mt-1 text-xs text-[var(--text-tertiary)]">{t('settings.general_rate_limit_hint')}</p>
               </div>
               <div>
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_cache_label')}</label>
-                <Input {...register('cacheTtlHours')} type="number" min={0} max={168} placeholder="24" />
+                <label htmlFor="f-general-cache-label" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_cache_label')}</label>
+                <Input id="f-general-cache-label" {...register('cacheTtlHours')} type="number" min={0} max={168} placeholder="24" />
                 <p className="mt-1 text-xs text-[var(--text-tertiary)]">{t('settings.general_cache_hint')}</p>
               </div>
             </div>
@@ -155,6 +139,7 @@ export default function SettingsGeneral() {
           <CardContent className="space-y-3">
             <div className="flex gap-2">
               <Input
+                aria-label={t('settings.general_origins_card')}
                 value={originInput}
                 onChange={e => setOriginInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addOrigin() } }}
@@ -171,14 +156,14 @@ export default function SettingsGeneral() {
                 {origins.map((o, i) => (
                   <span key={i} className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-sm text-blue-700">
                     {o}
-                    <button type="button" onClick={() => removeOrigin(i)} className="text-blue-400 hover:text-blue-700 transition-colors">
+                    <button type="button" aria-label={`${t('common.delete')}: ${o}`} onClick={() => removeOrigin(i)} className="text-blue-700 hover:text-blue-700 transition-colors">
                       <X className="h-3.5 w-3.5" strokeWidth={2} />
                     </button>
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-amber-600 bg-amber-50 rounded-lg px-3 py-2">
+              <p className="text-xs text-amber-800 bg-amber-50 rounded-lg px-3 py-2">
                 {t('settings.general_origins_empty')}
               </p>
             )}
@@ -244,81 +229,13 @@ export default function SettingsGeneral() {
           </CardContent>
         </Card>
 
-        {/* Notificaciones email */}
-        <Card>
-          <CardHeader><CardTitle>{t('settings.general_notifications_card')}</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_notifications_email_label')}</label>
-              <Input {...register('leadNotificationEmail')} type="email" placeholder={t('settings.general_notifications_email_placeholder')} />
-              <p className="mt-1 text-xs text-[var(--text-tertiary)]">{t('settings.general_notifications_email_hint')}</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Configuración SMTP */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('settings.general_smtp_card')}</CardTitle>
-            <p className="text-sm text-[var(--text-secondary)]">{t('settings.general_smtp_subtitle')}</p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_host')}</label>
-                <Input {...register('smtpHost')} placeholder="smtp.gmail.com" />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_port')}</label>
-                <Input {...register('smtpPort')} type="number" placeholder="587" />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_username')}</label>
-                <Input {...register('smtpUsername')} placeholder="tu@gmail.com" />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_password')}</label>
-                <Input {...register('smtpPassword')} type="password" placeholder={t('settings.general_smtp_password_placeholder')} />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_encryption')}</label>
-                <select {...register('smtpEncryption')} className="h-10 w-full rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm">
-                  <option value="tls">{t('settings.general_smtp_encryption_tls')}</option>
-                  <option value="ssl">{t('settings.general_smtp_encryption_ssl')}</option>
-                  <option value="">{t('settings.general_smtp_encryption_none')}</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_from_email')}</label>
-                <Input {...register('smtpFromEmail')} type="email" placeholder="noreply@tudominio.com" />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_from_name')}</label>
-                <Input {...register('smtpFromName')} placeholder="Imagina Audit" />
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-[var(--bg-tertiary)] p-3 text-xs text-[var(--text-secondary)] space-y-1">
-              <p className="font-medium">{t('settings.general_smtp_examples')}</p>
-              <p dangerouslySetInnerHTML={{ __html: t('settings.general_smtp_example_gmail') }} />
-              <p dangerouslySetInnerHTML={{ __html: t('settings.general_smtp_example_cpanel') }} />
-              <p dangerouslySetInnerHTML={{ __html: t('settings.general_smtp_example_brevo') }} />
-            </div>
-
-            <Button type="button" variant="outline" size="sm" onClick={sendTestEmail} disabled={testingEmail}>
-              {testingEmail ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" strokeWidth={1.5} />}
-              {t('settings.general_smtp_send_test')}
-            </Button>
-          </CardContent>
-        </Card>
-
         {/* API Keys */}
         <Card>
           <CardHeader><CardTitle>{t('settings.general_apikeys_card')}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_pagespeed_label')}</label>
-              <Input {...register('googlePagespeedApiKey')} placeholder="AIza..." />
+              <label htmlFor="f-general-pagespeed-label" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_pagespeed_label')}</label>
+              <Input id="f-general-pagespeed-label" {...register('googlePagespeedApiKey')} placeholder="AIza..." />
               <p className="text-xs text-[var(--text-tertiary)]">{t('settings.general_pagespeed_hint')}</p>
             </div>
           </CardContent>
@@ -332,8 +249,8 @@ export default function SettingsGeneral() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_provider_default')}</label>
-              <select {...register('defaultAiProvider')} className="h-10 w-full rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm">
+              <label htmlFor="f-ai-provider-default" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_provider_default')}</label>
+              <select id="f-ai-provider-default" {...register('defaultAiProvider')} className="h-10 w-full rounded-xl border border-[var(--border-input)] bg-white px-3 text-sm">
                 <option value="claude">Claude (Anthropic)</option>
                 <option value="chatgpt">ChatGPT (OpenAI)</option>
                 <option value="google">Google Translate</option>
@@ -341,26 +258,26 @@ export default function SettingsGeneral() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_openai_key')}</label>
-                <Input {...register('openaiApiKey')} type="password" placeholder="sk-..." />
+                <label htmlFor="f-ai-openai-key" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_openai_key')}</label>
+                <Input id="f-ai-openai-key" {...register('openaiApiKey')} type="password" placeholder="sk-..." />
                 <p className="text-xs text-[var(--text-tertiary)]">{t('settings.ai_openai_key_hint')}</p>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_openai_model')}</label>
-                <Input {...register('openaiModel')} placeholder="gpt-4o-mini" />
+                <label htmlFor="f-ai-openai-model" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_openai_model')}</label>
+                <Input id="f-ai-openai-model" {...register('openaiModel')} placeholder="gpt-4o-mini" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_anthropic_key')}</label>
-                <Input {...register('anthropicApiKey')} type="password" placeholder="sk-ant-..." />
+                <label htmlFor="f-ai-anthropic-key" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_anthropic_key')}</label>
+                <Input id="f-ai-anthropic-key" {...register('anthropicApiKey')} type="password" placeholder="sk-ant-..." />
                 <p className="text-xs text-[var(--text-tertiary)]">{t('settings.ai_anthropic_key_hint')}</p>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_anthropic_model')}</label>
-                <Input {...register('anthropicModel')} placeholder="claude-sonnet-4-5" />
+                <label htmlFor="f-ai-anthropic-model" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_anthropic_model')}</label>
+                <Input id="f-ai-anthropic-model" {...register('anthropicModel')} placeholder="claude-sonnet-4-5" />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_google_key')}</label>
-                <Input {...register('googleTranslateApiKey')} type="password" placeholder="AIza..." />
+                <label htmlFor="f-ai-google-key" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.ai_google_key')}</label>
+                <Input id="f-ai-google-key" {...register('googleTranslateApiKey')} type="password" placeholder="AIza..." />
                 <p className="text-xs text-[var(--text-tertiary)]">{t('settings.ai_google_key_hint')}</p>
               </div>
             </div>
@@ -372,12 +289,12 @@ export default function SettingsGeneral() {
           <CardHeader><CardTitle>{t('settings.general_password_card')}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_password_new')}</label>
-              <Input {...register('newPassword')} type="password" placeholder={t('settings.general_password_new_placeholder')} />
+              <label htmlFor="f-general-password-new" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_password_new')}</label>
+              <Input id="f-general-password-new" {...register('newPassword')} type="password" placeholder={t('settings.general_password_new_placeholder')} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_password_confirm')}</label>
-              <Input {...register('confirmPassword')} type="password" />
+              <label htmlFor="f-general-password-confirm" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_password_confirm')}</label>
+              <Input id="f-general-password-confirm" {...register('confirmPassword')} type="password" />
             </div>
           </CardContent>
         </Card>
@@ -388,109 +305,25 @@ export default function SettingsGeneral() {
         </Button>
       </form>
 
-      {/* Widget Embebible */}
-      <WidgetSection />
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-[var(--text-primary)]">{t('settings.notices_title')}</h2>
+            <p className="text-sm text-[var(--text-secondary)]">{t('settings.notices_subtitle')}</p>
+          </div>
+          <Button asChild variant="outline"><Link to="/admin/notifications"><Bell className="h-4 w-4" strokeWidth={1.5} /> {t('settings.notices_open')}</Link></Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-[var(--text-primary)]">{t('settings.widget_card')}</h2>
+            <p className="text-sm text-[var(--text-secondary)]">{t('settings.widget_subtitle')}</p>
+          </div>
+          <Button asChild variant="outline"><Link to="/admin/embed"><Code className="h-4 w-4" strokeWidth={1.5} /> {t('settings.widget_open')}</Link></Button>
+        </CardContent>
+      </Card>
     </div>
-  )
-}
-
-/** Sección del widget embebible con código copiable y personalización */
-function WidgetSection() {
-  const { t } = useTranslation()
-  const [widgetColor, setWidgetColor] = useState('#0CC0DF')
-  const [widgetPosition, setWidgetPosition] = useState('bottom-right')
-  const [widgetLang, setWidgetLang] = useState('es')
-  const [widgetWhatsapp, setWidgetWhatsapp] = useState('')
-
-  const baseUrl = window.location.origin
-  const whatsappAttr = widgetWhatsapp ? `\n  data-whatsapp="${widgetWhatsapp}"` : ''
-  const widgetCode = `<script\n  src="${baseUrl}/widget/imagina-audit-widget.js"\n  data-api="${baseUrl}/api"\n  data-color="${widgetColor}"\n  data-position="${widgetPosition}"\n  data-lang="${widgetLang}"${whatsappAttr}>\n</script>`
-
-  const copyCode = () => {
-    navigator.clipboard.writeText(widgetCode)
-    toast.success(t('settings.widget_copied'))
-  }
-
-  return (
-    <Card className="mt-6">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <Code className="h-5 w-5 text-[var(--accent-primary)]" strokeWidth={1.5} />
-          <CardTitle>{t('settings.widget_card')}</CardTitle>
-        </div>
-        <p className="text-sm text-[var(--text-secondary)]">
-          {t('settings.widget_subtitle')}
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {/* Personalizadores */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('settings.widget_whatsapp_label')}</label>
-            <Input
-              value={widgetWhatsapp}
-              onChange={(e) => setWidgetWhatsapp(e.target.value)}
-              placeholder="+573001234567"
-            />
-            <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">{t('settings.widget_whatsapp_hint')}</p>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('settings.widget_color_label')}</label>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={widgetColor}
-                onChange={(e) => setWidgetColor(e.target.value)}
-                className="h-10 w-12 cursor-pointer rounded-lg border border-[var(--border-default)] bg-white p-1"
-              />
-              <span className="text-xs text-[var(--text-tertiary)] font-mono">{widgetColor}</span>
-            </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('settings.widget_position_label')}</label>
-            <select
-              value={widgetPosition}
-              onChange={(e) => setWidgetPosition(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm"
-            >
-              <option value="bottom-right">{t('settings.widget_position_bottom_right')}</option>
-              <option value="bottom-left">{t('settings.widget_position_bottom_left')}</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('settings.widget_lang_label')}</label>
-            <select
-              value={widgetLang}
-              onChange={(e) => setWidgetLang(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm"
-            >
-              <option value="es">{t('settings.widget_lang_es')}</option>
-              <option value="en">{t('settings.widget_lang_en')}</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Código */}
-        <div className="relative">
-          <pre className="overflow-x-auto rounded-xl bg-[#1e293b] p-4 text-[13px] leading-relaxed text-emerald-300 font-mono">
-            {widgetCode}
-          </pre>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="absolute right-3 top-3"
-            onClick={copyCode}
-          >
-            <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
-            {t('settings.widget_copy')}
-          </Button>
-        </div>
-
-        <p className="text-xs text-[var(--text-tertiary)]">
-          {t('settings.widget_footer_note')}
-        </p>
-      </CardContent>
-    </Card>
   )
 }

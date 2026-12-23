@@ -18,11 +18,18 @@ $method = $_SERVER['REQUEST_METHOD'];
 $db = Database::getInstance();
 
 if ($method === 'GET' && isset($_GET['download'])) {
-    $filename = basename((string) $_GET['download']);
-    $path = Backup::dir() . '/' . $filename;
-    if (!is_file($path)) Response::error('Backup not found', 404);
-    header('Content-Type: ' . (str_ends_with($filename, '.gz') ? 'application/gzip' : 'application/sql'));
-    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    $path = Backup::resolve((string) $_GET['download']);
+    if ($path === null) Response::error(Translator::t('admin_api.backup.not_found'), 404);
+    $type = match (true) {
+        str_ends_with($path, '.gz') => 'application/gzip',
+        str_ends_with($path, '.db') => 'application/vnd.sqlite3',
+        default => 'application/sql',
+    };
+    // La descarga puede tardar: no retener el bloqueo de sesión ni la memoria.
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+    while (ob_get_level() > 0) ob_end_clean();
+    header('Content-Type: ' . $type);
+    header('Content-Disposition: attachment; filename="' . basename($path) . '"');
     header('Content-Length: ' . filesize($path));
     header('Cache-Control: no-store');
     readfile($path);
@@ -38,14 +45,18 @@ if ($method === 'GET') {
 }
 
 if ($method !== 'POST') {
-    Response::error('Method not allowed', 405);
+    Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
 $body = Response::getJsonBody();
 $action = $body['action'] ?? '';
 
+// Crear o restaurar puede tardar minutos: soltar la sesión para que el resto
+// del panel siga respondiendo.
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+
 if ($action === 'create') {
-    set_time_limit(300);
+    set_time_limit(600);
     try {
         $path = Backup::create($db);
         Logger::info('Backup created: ' . basename($path));
@@ -56,34 +67,40 @@ if ($action === 'create') {
         ]);
     } catch (Throwable $e) {
         Logger::error('Backup creation failed: ' . $e->getMessage());
-        Response::error('Backup failed: ' . $e->getMessage(), 500);
+        Response::error(Translator::t('admin_api.backup.create_failed', ['reason' => $e->getMessage()]), 500);
     }
 }
 
 if ($action === 'restore') {
-    $filename = basename((string) ($body['filename'] ?? ''));
-    if ($filename === '') Response::error('filename is required', 400);
-    $path = Backup::dir() . '/' . $filename;
-    if (!is_file($path)) Response::error('Backup not found', 404);
+    $path = Backup::resolve((string) ($body['filename'] ?? ''));
+    if ($path === null) Response::error(Translator::t('admin_api.backup.not_found'), 404);
 
-    set_time_limit(300);
+    set_time_limit(0);
+    $startedAt = date('Y-m-d H:i:s');
     try {
         $result = Backup::restore($db, $path);
-        Logger::info('Backup restored: ' . $filename . ' (statements=' . ($result['statementsExecuted'] ?? '?') . ')');
+        try {
+            QueueManager::dropJobsBefore($startedAt);
+        } catch (Throwable $e) {
+            // Un respaldo antiguo puede no tener la cola: no es un fallo.
+            Logger::warning('Tras restaurar no se pudo limpiar la cola: ' . $e->getMessage());
+        }
+        Logger::info(sprintf(
+            'Backup restored: %s (tables=%d rows=%d, previous state in %s)',
+            basename($path), $result['tables'], $result['rows'], $result['safetyBackup']
+        ));
         Response::success(['ok' => true, ...$result]);
     } catch (Throwable $e) {
         Logger::error('Restore failed: ' . $e->getMessage());
-        Response::error('Restore failed: ' . $e->getMessage(), 500);
+        Response::error(Translator::t('admin_api.backup.restore_failed', ['reason' => $e->getMessage()]), 500);
     }
 }
 
 if ($action === 'delete') {
-    $filename = basename((string) ($body['filename'] ?? ''));
-    if ($filename === '') Response::error('filename is required', 400);
-    if (Backup::delete($filename)) {
+    if (Backup::delete((string) ($body['filename'] ?? ''))) {
         Response::success(['ok' => true]);
     }
-    Response::error('Backup not found or could not be deleted', 404);
+    Response::error(Translator::t('admin_api.backup.not_found'), 404);
 }
 
-Response::error('Unknown action', 400);
+Response::error(Translator::t('admin_api.common.unknown_action'), 400);

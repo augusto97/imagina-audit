@@ -109,7 +109,7 @@ export default function UserProjectDetailPage() {
   if (isLoading || loadingDetail || !isAuthenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-secondary)]">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-strong)]" />
       </div>
     )
   }
@@ -119,7 +119,7 @@ export default function UserProjectDetailPage() {
       <div className="flex min-h-screen items-center justify-center bg-[#F4F6F8]">
         <div className="text-center">
           <p className="text-sm text-[var(--text-tertiary)]">{t('projects.detail_history_empty')}</p>
-          <Link to="/account/projects"><Button variant="ghost" size="sm" className="mt-2"><ArrowLeft className="h-4 w-4" /> {t('projects.detail_back')}</Button></Link>
+          <Button asChild variant="ghost" size="sm" className="mt-2"><Link to="/account/projects"><ArrowLeft className="h-4 w-4" /> {t('projects.detail_back')}</Link></Button>
         </div>
       </div>
     )
@@ -199,7 +199,7 @@ export default function UserProjectDetailPage() {
                         {t('projects.detail_score_change_up', { value: evolution.scoreDelta })}
                       </span>
                     ) : evolution.scoreDelta < 0 ? (
-                      <span className="inline-flex items-center gap-1 text-red-600">
+                      <span className="inline-flex items-center gap-1 text-red-700">
                         <TrendingDown className="h-3 w-3" />
                         {t('projects.detail_score_change_down', { value: evolution.scoreDelta })}
                       </span>
@@ -246,7 +246,7 @@ export default function UserProjectDetailPage() {
               <div className="space-y-1.5 text-sm">
                 {evolution.scoreDelta !== 0 && (
                   <EvolutionLine
-                    icon={evolution.scoreDelta > 0 ? <TrendingUp className="h-3.5 w-3.5 text-emerald-700" /> : <TrendingDown className="h-3.5 w-3.5 text-red-600" />}
+                    icon={evolution.scoreDelta > 0 ? <TrendingUp className="h-3.5 w-3.5 text-emerald-700" /> : <TrendingDown className="h-3.5 w-3.5 text-red-700" />}
                     tone={evolution.scoreDelta > 0 ? 'good' : 'bad'}
                     text={evolution.scoreDelta > 0
                       ? t('projects.detail_evolution_score_up', { value: evolution.scoreDelta })
@@ -255,7 +255,7 @@ export default function UserProjectDetailPage() {
                 )}
                 {evolution.issuesDelta.critical !== 0 && (
                   <EvolutionLine
-                    icon={<AlertCircle className="h-3.5 w-3.5 text-red-600" />}
+                    icon={<AlertCircle className="h-3.5 w-3.5 text-red-700" />}
                     tone={evolution.issuesDelta.critical > 0 ? 'bad' : 'good'}
                     text={evolution.issuesDelta.critical > 0
                       ? t('projects.detail_evolution_critical_up', { count: evolution.issuesDelta.critical })
@@ -264,7 +264,7 @@ export default function UserProjectDetailPage() {
                 )}
                 {evolution.issuesDelta.warning !== 0 && (
                   <EvolutionLine
-                    icon={<AlertTriangle className="h-3.5 w-3.5 text-amber-600" />}
+                    icon={<AlertTriangle className="h-3.5 w-3.5 text-amber-800" />}
                     tone={evolution.issuesDelta.warning > 0 ? 'bad' : 'good'}
                     text={evolution.issuesDelta.warning > 0
                       ? t('projects.detail_evolution_warning_up', { count: evolution.issuesDelta.warning })
@@ -273,7 +273,7 @@ export default function UserProjectDetailPage() {
                 )}
                 {evolution.wordpress?.changed && evolution.wordpress.latestVersion && (
                   <EvolutionLine
-                    icon={<Package className="h-3.5 w-3.5 text-blue-600" />}
+                    icon={<Package className="h-3.5 w-3.5 text-blue-700" />}
                     tone="neutral"
                     text={t('projects.detail_evolution_wp_changed', {
                       from: evolution.wordpress.previousVersion ?? '—',
@@ -283,7 +283,7 @@ export default function UserProjectDetailPage() {
                 )}
                 {evolution.plugins.added.length > 0 && (
                   <EvolutionLine
-                    icon={<Package className="h-3.5 w-3.5 text-blue-600" />}
+                    icon={<Package className="h-3.5 w-3.5 text-blue-700" />}
                     tone="neutral"
                     text={t('projects.detail_evolution_plugins_added', { count: evolution.plugins.added.length })}
                   />
@@ -307,7 +307,7 @@ export default function UserProjectDetailPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Share2 className="h-4 w-4 text-[var(--accent-primary)]" />
+              <Share2 className="h-4 w-4 text-[var(--accent-strong)]" />
               {t('projects.share_title')}
             </CardTitle>
           </CardHeader>
@@ -332,7 +332,7 @@ export default function UserProjectDetailPage() {
                     type="button"
                     disabled={shareBusy}
                     onClick={() => handleShareEnable(true)}
-                    className="text-[11px] text-[var(--accent-primary)] hover:underline disabled:opacity-50"
+                    className="text-[11px] text-[var(--accent-strong)] hover:underline disabled:opacity-50"
                     title={t('projects.share_rotate_hint')}
                   >
                     {t('projects.share_rotate')}
@@ -341,7 +341,7 @@ export default function UserProjectDetailPage() {
                     type="button"
                     disabled={shareBusy}
                     onClick={handleShareDisable}
-                    className="text-[11px] text-red-600 hover:underline disabled:opacity-50"
+                    className="text-[11px] text-red-700 hover:underline disabled:opacity-50"
                   >
                     {t('projects.share_disable')}
                   </button>
@@ -398,13 +398,13 @@ export default function UserProjectDetailPage() {
                         </td>
                         <td className="px-3 py-2 text-right">
                           <div className="inline-flex items-center gap-2">
-                            <Link to={`/account/audits/${a.id}`} className="text-xs text-[var(--accent-primary)] hover:underline">
+                            <Link to={`/account/audits/${a.id}`} className="text-xs text-[var(--accent-strong)] hover:underline">
                               {t('account.history_view')}
                             </Link>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteAudit(a)}
-                              className="text-[var(--text-tertiary)] hover:text-red-600 p-1"
+                              className="text-[var(--text-tertiary)] hover:text-red-700 p-1"
                               title={t('account.history_delete')}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -420,7 +420,7 @@ export default function UserProjectDetailPage() {
             <p className="mt-2 text-[11px] text-[var(--text-tertiary)] text-right">
               {t('projects.card_audits', { count: audits.length })}
               {checklistSummary.open > 0 && (
-                <span className="ml-3 text-amber-700">{t('projects.card_open_tasks', { count: checklistSummary.open })}</span>
+                <span className="ml-3 text-amber-800">{t('projects.card_open_tasks', { count: checklistSummary.open })}</span>
               )}
             </p>
           </CardContent>
@@ -461,7 +461,7 @@ export default function UserProjectDetailPage() {
 
 function ScoreChip({ score, level }: { score: number; level: string }) {
   const tone = level === 'critical' ? 'bg-red-100 text-red-700'
-    : level === 'warning' ? 'bg-amber-100 text-amber-700'
+    : level === 'warning' ? 'bg-amber-100 text-amber-800'
     : level === 'excellent' ? 'bg-emerald-100 text-emerald-800'
     : level === 'good' ? 'bg-emerald-50 text-emerald-700'
     : 'bg-gray-100 text-gray-700'
@@ -528,7 +528,7 @@ function ChecklistRow({ item, onToggle }: { item: ProjectChecklistItem; onToggle
     : 'border-[var(--border-default)]'
 
   const icon = item.status === 'done'
-    ? <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+    ? <CheckCircle2 className="h-4 w-4 text-emerald-700" />
     : item.status === 'ignored'
     ? <CircleDashed className="h-4 w-4 text-[var(--text-tertiary)]" />
     : <Circle className="h-4 w-4 text-[var(--text-tertiary)]" />

@@ -21,7 +21,7 @@
 require_once dirname(__DIR__) . '/bootstrap.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    Response::error('Method not allowed', 405);
+    Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
 $installFlag = dirname(__DIR__, 2) . '/data/.installed';
@@ -85,7 +85,9 @@ Response::success([
     'hasEnv' => $hasEnv,
     'dbDriver' => $dbDriver,
     'dbConnected' => $dbConnected,
-    'dbConnectError' => $dbError,
+    // Ruta pública: en una instalación hecha, el mensaje de la base (usuario,
+    // servidor, rutas) no se enseña a cualquiera.
+    'dbConnectError' => $dbError !== null && $flagExists ? 'Database connection failed' : $dbError,
     'hasAdmin' => $hasAdmin,
     'migrationsApplied' => $migrationsApplied,
     'migrationsPending' => $migrationsPending,

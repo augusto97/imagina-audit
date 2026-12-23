@@ -50,9 +50,7 @@ try {
         $skipped = count($pinnedIds);
 
         if (!empty($deletable)) {
-            $ph2 = implode(',', array_fill(0, count($deletable), '?'));
-            $db->execute("DELETE FROM audits WHERE id IN ($ph2)", $deletable);
-            try { $db->execute("DELETE FROM wp_snapshots WHERE audit_id IN ($ph2)", $deletable); } catch (Throwable $e) {}
+            AuditData::delete($db, $deletable);
             $processed = count($deletable);
         }
     } elseif ($action === 'pin') {

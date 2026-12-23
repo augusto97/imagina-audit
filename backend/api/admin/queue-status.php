@@ -83,11 +83,10 @@ try {
         ?: (dirname(__DIR__, 2) . '/cron/drain-queue.php');
     $phpBin = PHP_BINARY && !str_contains(PHP_BINARY, 'fpm') ? PHP_BINARY : 'php';
     $cronInfo = [
-        'command'   => sprintf('* * * * * %s %s', $phpBin, $drainScript),
+        'command'   => sprintf('*/5 * * * * %s %s', $phpBin, $drainScript),
         'scriptPath' => $drainScript,
         'phpBinary' => $phpBin,
-        'frequency' => 'cada 1 minuto',
-        'note'      => 'Configúralo en cPanel → Cron Jobs. La cola igual se procesa sin él (el propio polling la drena), pero el cron es la red de seguridad recomendada.',
+        'frequency' => Translator::t('admin_api.queue_status.frequency'),
     ];
 
     Response::success([
@@ -111,7 +110,7 @@ try {
         'problematicUrls' => array_map(fn($r) => [
             'url' => $r['url'],
             'failures' => (int) $r['failures'],
-            'lastError' => $r['last_error'],
+            'lastError' => QueueManager::errorText($r['last_error']),
         ], $problematicUrls),
         'system' => SystemInfo::snapshot(),
         'recommendationTable' => SystemInfo::recommendationTable(),

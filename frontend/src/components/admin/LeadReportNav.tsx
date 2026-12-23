@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, FileText, BarChart3, Database, FileText as DetailIcon } from 'lucide-react'
+import { ArrowLeft, FileText, BarChart3, Database, FileText as DetailIcon, Handshake } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 /**
@@ -37,6 +37,8 @@ export default function LeadReportNav({
     { to: `${base}/report`,    label: t('settings.leadnav_report'),    icon: FileText },
     { to: `${base}/waterfall`, label: t('settings.leadnav_waterfall'), icon: BarChart3 },
     { to: `${base}/internal`,  label: t('settings.leadnav_internal'),  icon: Database },
+    // La propuesta comercial es de la agencia, no del usuario dueño del informe.
+    ...(basePath === '/admin/leads' ? [{ to: `${base}/proposal`, label: t('settings.leadnav_proposal'), icon: Handshake }] : []),
   ]
 
   return (
@@ -59,7 +61,7 @@ export default function LeadReportNav({
               to={tab.to}
               className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                 isActive
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-solid)] text-[var(--accent-on)]'
                   : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
               }`}
             >

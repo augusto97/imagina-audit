@@ -34,8 +34,21 @@ spl_autoload_register(function (string $class) {
     foreach ($paths as $p) { if (file_exists($p)) { require_once $p; return; } }
 });
 
-if (php_sapi_name() !== 'cli') {
-    $token = (string) ($_GET['token'] ?? '');
+if (php_sapi_name() === 'cli' && ($argv[1] ?? '') === '--check') {
+    // QueueManager::phpCli(): ¿puede este PHP procesar la cola?
+    try {
+        Database::getInstance()->scalar('SELECT COUNT(*) FROM audit_jobs');
+        if (!function_exists('curl_init') || !class_exists('DOMDocument')) exit(1);
+        echo QueueManager::CLI_OK . PHP_EOL;
+        exit(0);
+    } catch (Throwable $e) {
+        exit(1);
+    }
+}
+
+// La app se llama a sí misma con un pase temporal; el token es para los cron.
+if (php_sapi_name() !== 'cli' && !SelfCall::verify('drain', $_GET['ticket'] ?? null)) {
+    $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
     // Resolvemos el token esperado: .env > settings (auto-generado).
     // Si ensureCronToken falla (DB caída), denegamos. Antes caíamos al
     // literal 'cambiar-este-token' como fallback, que dejaba el endpoint
@@ -66,8 +79,19 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 try {
     Database::getInstance()->initSchema();
 
+    // Prueba de /admin/diagnostics: llegar hasta aquí ya es la respuesta.
+    if (php_sapi_name() !== 'cli' && !empty($_GET['dryrun'])) {
+        header('Content-Type: application/json');
+        echo json_encode(['success' => true, 'dryrun' => true, 'queued' => QueueManager::queuedCount(), 'running' => QueueManager::runningCount()]);
+        exit;
+    }
+
     // 1. Matar jobs huérfanos ('running' que llevan mucho tiempo)
     $reaped = QueueManager::reapStaleRunning();
+
+    // Sitios vigilados a los que les toca revisión: entran en la misma cola.
+    $monitor = new Monitor();
+    $monitor->enqueueDue();
 
     // 2. Drenar la cola si hay jobs 'queued' y slots libres
     $queued = QueueManager::queuedCount();
@@ -101,10 +125,20 @@ try {
         ]);
     }
     CronHealth::markRun('drain-queue', null, "processed=$processed");
+    // El resto lo hará el próximo cron, ya con el código de la versión nueva.
+    if (QueueManager::appWasUpdated()) exit;
+
+    // Resultados de la vigilancia, prospectos sin informe y avisos pendientes.
+    $monitor->collect();
+    LeadNotifier::sweepFailed();
+    Outbox::flush();
 
     // Actualizaciones: consulta GitHub como mucho 1 vez por hora y, si el
     // admin activó la instalación automática, la dispara por HTTP.
     UpdateManager::cronTick();
+
+    // Poner al día las notas guardadas si cambió la fórmula o la configuración.
+    ScoreSync::tick(10000);
 } catch (Throwable $e) {
     Logger::error('drain-queue cron falló: ' . $e->getMessage());
     if (php_sapi_name() === 'cli') {
@@ -112,5 +146,5 @@ try {
         exit(1);
     }
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+    echo json_encode(['success' => false, 'error' => 'Error procesando la cola. Revisa el registro.']);
 }

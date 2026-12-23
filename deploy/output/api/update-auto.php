@@ -1,6 +1,6 @@
 <?php
 /**
- * GET /api/update-auto.php?token=CRON_TOKEN
+ * GET /api/update-auto.php?ticket=PASE_TEMPORAL (o ?token=CRON_TOKEN)
  *
  * Instalación automática de la última versión. La dispara
  * UpdateManager::cronTick() (desde el cron de la cola) solo si el admin
@@ -13,10 +13,10 @@ require_once __DIR__ . '/bootstrap.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-$token = (string) ($_GET['token'] ?? '');
+$token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
 $expected = '';
 try { $expected = QueueManager::ensureCronToken(); } catch (Throwable $e) {}
-if ($expected === '' || !hash_equals($expected, $token)) {
+if (!SelfCall::verify('update-auto', $_GET['ticket'] ?? null) && ($expected === '' || !hash_equals($expected, $token))) {
     http_response_code(403);
     echo json_encode(['success' => false, 'error' => 'Acceso denegado']);
     exit;
@@ -34,18 +34,6 @@ if (function_exists('fastcgi_finish_request')) {
     fastcgi_finish_request();
 }
 
-$base = QueueManager::appBaseUrl();
-$http = function (string $url, int $timeout) {
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => $timeout,
-        CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0,
-    ]);
-    $body = curl_exec($ch);
-    curl_close($ch);
-    return $body;
-};
-
 try {
     $um = UpdateManager::forApp();
     $latest = $um->checkLatest(true);
@@ -55,11 +43,11 @@ try {
         if (!function_exists('fastcgi_finish_request')) echo json_encode(['success' => true, 'skipped' => true]);
         exit;
     }
-    $state = $um->runAutomatic(function (string $opsToken) use ($http, $base) {
-        $http("$base/api/update-migrate.php?token=" . urlencode($opsToken), 600);
+    $state = $um->runAutomatic(function (string $opsToken) {
+        SelfCall::get('/api/update-migrate.php', null, ['token' => $opsToken], 600_000, 5000);
     });
     // La versión nueva finaliza sola en su primera petición.
-    if (($state['status'] ?? '') === 'switched') $http("$base/api/health.php", 30);
+    if (($state['status'] ?? '') === 'switched') SelfCall::get('/api/health.php', null, [], 30_000, 5000);
     Logger::info('Actualización automática: ' . ($state['status'] ?? '?') . ' ' . ($state['fromVersion'] ?? '') . ' → ' . ($state['toVersion'] ?? '') . (empty($state['error']) ? '' : ' — ' . $state['error']));
     if (!function_exists('fastcgi_finish_request')) echo json_encode(['success' => true, 'status' => $state['status'] ?? null]);
 } catch (Throwable $e) {

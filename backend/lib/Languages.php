@@ -154,16 +154,26 @@ class Languages
             if (is_array($langJson)) $merged = self::deepMerge($merged, $langJson);
         }
 
-        // Overrides de la DB (dotted keys)
-        try {
-            $db = Database::getInstance();
-            $rows = $db->query("SELECT `key`, value FROM translations WHERE lang = ? AND namespace = 'frontend'", [$code]);
-            foreach ($rows as $row) {
-                self::setDotted($merged, $row['key'], $row['value']);
-            }
-        } catch (Throwable $e) { /* ignorar */ }
+        return self::deepMerge($merged, self::frontendOverrides($code));
+    }
 
-        return $merged;
+    /**
+     * Solo los textos editados por el admin (tabla `translations`), anidados.
+     * El frontend ya trae los de fábrica en inglés y español.
+     */
+    public static function frontendOverrides(string $code): array
+    {
+        $out = [];
+        try {
+            $rows = Database::getInstance()->query(
+                "SELECT `key`, value FROM translations WHERE lang = ? AND namespace = 'frontend'",
+                [self::normalize($code)]
+            );
+            foreach ($rows as $row) {
+                self::setDotted($out, $row['key'], $row['value']);
+            }
+        } catch (Throwable $e) { /* sin tabla o sin conexión: textos de fábrica */ }
+        return $out;
     }
 
     /**

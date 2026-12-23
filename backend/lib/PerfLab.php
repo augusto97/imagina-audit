@@ -21,6 +21,8 @@
  */
 class PerfLab {
     public const STRATEGIES = ['mobile', 'desktop', 'both'];
+    /** full = laboratorio; waterfall = solo waterfall (una medición). */
+    public const KINDS = ['full', 'waterfall'];
     public const MAX_RUNS = 3;
 
     /** Timeout de cada llamada a PSI. Sitios pesados tardan 40-60s. */
@@ -45,11 +47,12 @@ class PerfLab {
     /**
      * Crea una prueba. $url ya validada (UrlValidator). Devuelve la fila pública.
      */
-    public function create(string $url, string $strategy, int $runs, string $note = ''): array {
+    public function create(string $url, string $strategy, int $runs, string $note = '', string $kind = 'full'): array {
         if (!in_array($strategy, self::STRATEGIES, true)) {
             throw new InvalidArgumentException('strategy');
         }
-        $runs = max(1, min(self::MAX_RUNS, $runs));
+        if (!in_array($kind, self::KINDS, true)) $kind = 'full';
+        $runs = $kind === 'waterfall' ? 1 : max(1, min(self::MAX_RUNS, $runs));
         $note = mb_substr(trim($note), 0, 500);
         $now = date('Y-m-d H:i:s');
 
@@ -59,9 +62,9 @@ class PerfLab {
         } catch (Throwable $e) { /* no bloquea la creación */ }
 
         $this->db->execute(
-            "INSERT INTO perf_runs (url, url_hash, strategy, runs_requested, runs_done, attempts, status, note, created_at, updated_at)
-             VALUES (?, ?, ?, ?, 0, 0, 'pending', ?, ?, ?)",
-            [$url, sha1($url), $strategy, $runs, $note !== '' ? $note : null, $now, $now]
+            "INSERT INTO perf_runs (url, url_hash, strategy, runs_requested, runs_done, attempts, status, note, kind, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 0, 0, 'pending', ?, ?, ?, ?)",
+            [$url, sha1($url), $strategy, $runs, $note !== '' ? $note : null, $kind, $now, $now]
         );
         $id = (int) $this->db->lastInsertId();
         return $this->publicRow($this->fetchRow($id));
@@ -236,6 +239,7 @@ class PerfLab {
                     'clsElements' => $median['clsElements'] ?? [],
                     'mainThreadWork' => $median['mainThreadWork'] ?? [],
                     'crux' => $median['crux'] ?? null,
+                    'observed' => $median['observed'] ?? null,
                 ],
             ];
             $scores[$s] = $median['score'];
@@ -301,8 +305,8 @@ class PerfLab {
         $out['previous'] = null;
         if ($row['status'] === 'completed') {
             $prev = $this->db->queryOne(
-                "SELECT * FROM perf_runs WHERE url_hash = ? AND status = 'completed' AND id < ? ORDER BY id DESC LIMIT 1",
-                [$row['url_hash'], $id]
+                "SELECT * FROM perf_runs WHERE url_hash = ? AND kind = ? AND status = 'completed' AND id < ? ORDER BY id DESC LIMIT 1",
+                [$row['url_hash'], $row['kind'], $id]
             );
             if ($prev) {
                 $prevResult = JsonStore::decode($prev['result_json']) ?? [];
@@ -316,22 +320,47 @@ class PerfLab {
         return $out;
     }
 
+    /**
+     * Activa o quita el enlace público de una prueba. Al quitarlo el enlace
+     * deja de funcionar; al volver a activarlo se genera uno nuevo.
+     */
+    public function share(int $id, bool $enable): ?array {
+        $row = $this->fetchRow($id);
+        if (!$row || $row['status'] !== 'completed') return null;
+        if (!$enable || !$row['share_token']) {
+            $this->db->execute("UPDATE perf_runs SET share_token = ? WHERE id = ?", [$enable ? bin2hex(random_bytes(20)) : null, $id]);
+        }
+        return $this->publicRow($this->fetchRow($id));
+    }
+
+    /** Prueba compartida: sin notas internas ni datos de otras pruebas. */
+    public function getShared(string $token): ?array {
+        if (!preg_match('/^[a-f0-9]{40}$/', $token)) return null;
+        $row = $this->db->queryOne("SELECT * FROM perf_runs WHERE share_token = ? AND status = 'completed'", [$token]);
+        if (!$row) return null;
+        $out = $this->publicRow($row);
+        unset($out['note'], $out['shareToken'], $out['id']);
+        $out['result'] = JsonStore::decode($row['result_json']);
+        return $out;
+    }
+
     /** Lista de pruebas (más recientes primero), opcionalmente de una URL. */
-    public function listRuns(?string $url = null, int $limit = 100): array {
+    public function listRuns(?string $url = null, int $limit = 100, string $kind = 'full'): array {
         $limit = max(1, min(300, $limit));
-        $cols = "id, url, url_hash, strategy, runs_requested, runs_done, attempts, status, note, score_mobile, score_desktop, error, created_at, updated_at, completed_at";
+        $cols = "id, url, url_hash, strategy, runs_requested, runs_done, attempts, status, note, kind, share_token, score_mobile, score_desktop, error, created_at, updated_at, completed_at";
         $rows = $url !== null && $url !== ''
-            ? $this->db->query("SELECT $cols FROM perf_runs WHERE url_hash = ? ORDER BY id DESC LIMIT $limit", [sha1($url)])
-            : $this->db->query("SELECT $cols FROM perf_runs ORDER BY id DESC LIMIT $limit");
+            ? $this->db->query("SELECT $cols FROM perf_runs WHERE kind = ? AND url_hash = ? ORDER BY id DESC LIMIT $limit", [$kind, sha1($url)])
+            : $this->db->query("SELECT $cols FROM perf_runs WHERE kind = ? ORDER BY id DESC LIMIT $limit", [$kind]);
         return array_map(fn($r) => $this->publicRow($r), $rows);
     }
 
     /** URLs probadas recientemente (para el selector rápido). */
-    public function recentUrls(int $limit = 20): array {
+    public function recentUrls(int $limit = 20, string $kind = 'full'): array {
         $limit = max(1, min(100, $limit));
         $rows = $this->db->query(
             "SELECT url, url_hash, COUNT(*) AS total, MAX(created_at) AS last_at
-             FROM perf_runs GROUP BY url_hash, url ORDER BY last_at DESC LIMIT $limit"
+             FROM perf_runs WHERE kind = ? GROUP BY url_hash, url ORDER BY last_at DESC LIMIT $limit",
+            [$kind]
         );
         return array_map(fn($r) => [
             'url' => $r['url'],
@@ -364,6 +393,8 @@ class PerfLab {
             'runsDone' => (int) $r['runs_done'],
             'status' => $r['status'],
             'note' => $r['note'],
+            'kind' => $r['kind'] ?? 'full',
+            'shareToken' => $r['share_token'] ?? null,
             'scoreMobile' => $r['score_mobile'] !== null ? (int) $r['score_mobile'] : null,
             'scoreDesktop' => $r['score_desktop'] !== null ? (int) $r['score_desktop'] : null,
             'error' => $r['error'],

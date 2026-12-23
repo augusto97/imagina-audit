@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Loader2, Database, Server, HardDrive, ShieldCheck, CheckCircle2, AlertCircle,
@@ -144,17 +144,17 @@ export default function SetupPage() {
   if (statusChecking) {
     return (
       <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-        <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-strong)]" />
       </div>
     )
   }
 
   if (alreadyInstalled) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)] p-4">
+      <main className="flex h-screen items-center justify-center bg-[var(--bg-secondary)] p-4">
         <Card className="max-w-md">
           <CardContent className="pt-6 text-center space-y-3">
-            <ShieldCheck className="h-12 w-12 text-emerald-600 mx-auto" />
+            <ShieldCheck className="h-12 w-12 text-emerald-700 mx-auto" />
             <h1 className="text-xl font-bold">{t('setup.already_installed_title')}</h1>
             <p className="text-sm text-[var(--text-secondary)]">{t('setup.already_installed_body')}</p>
             <Button onClick={() => { window.location.href = '/admin/login' }}>
@@ -162,7 +162,7 @@ export default function SetupPage() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </main>
     )
   }
 
@@ -174,7 +174,7 @@ export default function SetupPage() {
     admin.password === admin.confirm
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--bg-secondary)] via-[var(--bg-primary)] to-[var(--bg-secondary)] py-8 px-4">
+    <main className="min-h-screen bg-gradient-to-br from-[var(--bg-secondary)] via-[var(--bg-primary)] to-[var(--bg-secondary)] py-8 px-4">
       <div className="mx-auto max-w-2xl space-y-6">
         {/* Header */}
         <div className="text-center">
@@ -191,9 +191,9 @@ export default function SetupPage() {
             <div key={n} className="flex items-center">
               <div className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold ${
                 step === n
-                  ? 'bg-[var(--accent-primary)] text-white'
+                  ? 'bg-[var(--accent-solid)] text-[var(--accent-on)]'
                   : step > n
-                  ? 'bg-emerald-600 text-white'
+                  ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
                   : 'bg-[var(--bg-secondary)] text-[var(--text-tertiary)] border border-[var(--border-default)]'
               }`}>
                 {step > n ? <CheckCircle2 className="h-4 w-4" /> : n}
@@ -209,7 +209,7 @@ export default function SetupPage() {
             <CardContent className="pt-6 space-y-4">
               <div>
                 <h2 className="text-lg font-semibold flex items-center gap-2">
-                  <Database className="h-5 w-5 text-[var(--accent-primary)]" />
+                  <Database className="h-5 w-5 text-[var(--accent-strong)]" />
                   {t('setup.step1_title')}
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] mt-1">{t('setup.step1_subtitle')}</p>
@@ -261,7 +261,7 @@ export default function SetupPage() {
                   {t('setup.test_connection')}
                 </Button>
                 {testResult && (
-                  <span className={`text-xs flex items-center gap-1.5 ${testResult.ok ? 'text-emerald-700' : 'text-red-600'}`}>
+                  <span className={`text-xs flex items-center gap-1.5 ${testResult.ok ? 'text-emerald-700' : 'text-red-700'}`}>
                     {testResult.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
                     {testResult.message}
                   </span>
@@ -284,7 +284,7 @@ export default function SetupPage() {
             <CardContent className="pt-6 space-y-4">
               <div>
                 <h2 className="text-lg font-semibold flex items-center gap-2">
-                  <ShieldCheck className="h-5 w-5 text-[var(--accent-primary)]" />
+                  <ShieldCheck className="h-5 w-5 text-[var(--accent-strong)]" />
                   {t('setup.step2_title')}
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] mt-1">{t('setup.step2_subtitle')}</p>
@@ -341,7 +341,7 @@ export default function SetupPage() {
             <CardContent className="pt-6 space-y-4">
               <div>
                 <h2 className="text-lg font-semibold flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-[var(--accent-primary)]" />
+                  <Sparkles className="h-5 w-5 text-[var(--accent-strong)]" />
                   {t('setup.step3_title')}
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] mt-1">{t('setup.step3_subtitle')}</p>
@@ -381,7 +381,7 @@ export default function SetupPage() {
           </Card>
         )}
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -404,7 +404,7 @@ function DriverCard({ active, onClick, icon, title, body, recommended }: {
       }`}
     >
       <div className="flex items-center gap-2 mb-1">
-        <span className={active ? 'text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'}>{icon}</span>
+        <span className={active ? 'text-[var(--accent-strong)]' : 'text-[var(--text-tertiary)]'}>{icon}</span>
         <span className="font-semibold text-sm">{title}</span>
         {recommended && (
           <span className="text-[9px] uppercase font-bold tracking-wider text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
@@ -428,10 +428,11 @@ function Field({
   icon?: React.ReactNode
   className?: string
 }) {
+  const id = useId()
   return (
     <div className={className}>
-      <Label className="text-xs flex items-center gap-1.5">{icon}{label}</Label>
-      <Input
+      <Label htmlFor={id} className="text-xs flex items-center gap-1.5">{icon}{label}</Label>
+      <Input id={id}
         type={type}
         value={value}
         onChange={e => onChange(e.target.value)}

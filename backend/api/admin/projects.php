@@ -20,6 +20,7 @@ $db = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
+    ScoreSync::tick();
     $userId = isset($_GET['user_id']) ? (int) $_GET['user_id'] : null;
     $search = trim((string) ($_GET['search'] ?? ''));
 

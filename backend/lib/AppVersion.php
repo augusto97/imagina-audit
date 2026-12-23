@@ -13,11 +13,14 @@ final class AppVersion {
         if (class_exists('BuildInfo')) {
             return BuildInfo::VERSION;
         }
+        return self::onDisk();
+    }
+
+    /** Versión que hay ahora en disco, aunque este proceso haya cargado otra. */
+    public static function onDisk(): string {
         foreach ([dirname(__DIR__) . '/VERSION', dirname(__DIR__, 2) . '/VERSION'] as $file) {
-            if (is_file($file)) {
-                $v = trim((string) @file_get_contents($file));
-                if (self::isValid($v)) return $v;
-            }
+            $v = is_file($file) ? trim((string) @file_get_contents($file)) : '';
+            if (self::isValid($v)) return $v;
         }
         return '0.0.0';
     }

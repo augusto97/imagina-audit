@@ -6,7 +6,7 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 export const DEFAULT_CONFIG = {
   companyName: 'Imagina WP',
   companyUrl: 'https://imaginawp.com',
-  companyWhatsapp: '+573001234567',
+  companyWhatsapp: '',
   companyEmail: 'hola@imaginawp.com',
   companyPlansUrl: 'https://imaginawp.com/mensualidad',
   logoUrl: '',

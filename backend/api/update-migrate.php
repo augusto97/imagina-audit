@@ -56,7 +56,7 @@ try {
 
     $release = $um->workDir() . '/releases/' . $state['toVersion'];
     if (!is_file("$release/lib/Migrator.php")) {
-        $state = $um->afterExternalMigrate($token, [], 'no se encontró el Migrator de la versión nueva');
+        $state = $um->afterExternalMigrate($token, [], 'lib/Migrator.php');
         $reply(200, ['success' => true, 'data' => $um->publicState($state)]);
     }
 
@@ -71,6 +71,7 @@ try {
     $applied = [];
     $error = null;
     try {
+        if (class_exists('Translator')) Translator::setLang($state['lang'] ?? null);
         $db = Database::getInstance();
         $migrator = new Migrator($db); // usa releases/<versión>/database/migrations
         $applied = $migrator->up();

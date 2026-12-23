@@ -7,12 +7,12 @@
  *   0 3 * * * php /path/to/backend/cron/backup.php
  *
  * El script:
- *   1. Crea un backup con `Backup::create()`.
+ *   1. Crea un backup con `Backup::create()`, que lo verifica al terminar.
  *   2. Rota: mantiene solo los últimos BACKUP_RETENTION_COUNT archivos.
  *   3. Loguea el resultado en backend/logs/backup.log.
  *
- * Si shell_exec está disponible y el driver es MySQL, usa mysqldump
- * nativo (rápido y consistente). Si no, cae al dump PHP nativo.
+ * SQLite: copia completa del archivo de la base (.db.gz). MySQL: volcado SQL
+ * (.sql.gz) con mysqldump si el hosting lo permite, o con PHP si no.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -22,9 +22,10 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once dirname(__DIR__) . '/config/env.php';
-require_once dirname(__DIR__) . '/lib/Database.php';
-require_once dirname(__DIR__) . '/lib/Backup.php';
-require_once dirname(__DIR__) . '/lib/Logger.php';
+spl_autoload_register(function (string $class) {
+    $paths = [dirname(__DIR__) . '/lib/' . $class . '.php', dirname(__DIR__) . '/lib/db/' . $class . '.php'];
+    foreach ($paths as $p) { if (file_exists($p)) { require_once $p; return; } }
+});
 
 try {
     $db = Database::getInstance();

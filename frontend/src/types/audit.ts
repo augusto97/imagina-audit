@@ -11,8 +11,8 @@ export interface MetricResult {
   value: string | number | boolean | null
   /** Valor formateado para mostrar: "Válido hasta 2025-12-01" */
   displayValue: string
-  /** 0-100 para esta métrica individual */
-  score: number
+  /** 0-100, o null si es informativa / opcional (no cuenta para la nota) */
+  score: number | null
   /** Semáforo visual */
   level: SemaphoreLevel
   /** Explicación para el usuario */
@@ -32,8 +32,8 @@ export interface ModuleResult {
   name: string
   /** Nombre del icono Lucide: "shield", "gauge", etc. */
   icon: string
-  /** 0-100 promedio ponderado del módulo */
-  score: number
+  /** 0-100, o null si no se pudo medir */
+  score: number | null
   /** Nivel de semáforo */
   level: SemaphoreLevel
   /** Peso en el score global (0.05 - 0.25) */
@@ -53,8 +53,24 @@ export interface SolutionItem {
   level: SemaphoreLevel
   /** Solución que ofrece Imagina WP */
   solution: string
-  /** Plan que incluye la solución: "Basic" | "Pro" | "Custom" */
+  /** Nombre del plan que incluye la solución (el que configuró el admin) */
   includedInPlan: string
+  moduleId?: string
+  metricId?: string
+  /** Nombre corto del problema: "Certificado SSL" */
+  name?: string
+}
+
+/** Pérdida estimada por lentitud (Scoring::calculateEconomicImpact). */
+export interface EconomicImpactData {
+  measured?: boolean
+  enabled?: boolean
+  estimatedMonthlyLoss: number
+  currency: string
+  explanation: string
+  loadSeconds?: number | null
+  lossPercent?: number
+  assumptions?: { monthlyVisits: number; conversionRate: number; avgTicket: number }
 }
 
 export interface AuditResult {
@@ -64,6 +80,8 @@ export interface AuditResult {
   url: string
   /** Dominio limpio */
   domain: string
+  /** Idioma en que está escrito el informe */
+  lang?: string
   /** Fecha ISO 8601 */
   timestamp: string
   /** Duración total en milisegundos */
@@ -83,11 +101,9 @@ export interface AuditResult {
   /** ¿Es WordPress? */
   isWordPress: boolean
   /** Estimación de impacto económico */
-  economicImpact: {
-    estimatedMonthlyLoss: number
-    currency: string
-    explanation: string
-  }
+  economicImpact: EconomicImpactData
+  /** true: el servidor recortó el detalle hasta que el visitante deje sus datos */
+  locked?: boolean
   /** Mapeo problema → solución */
   solutionMap: SolutionItem[]
   /** Stack tecnológico detectado (informativo, no afecta score) */

@@ -201,7 +201,7 @@ export default function SettingsTranslations() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Languages className="h-6 w-6 text-[var(--accent-primary)]" /> {t('settings.trans_title')}
+          <Languages className="h-6 w-6 text-[var(--accent-strong)]" /> {t('settings.trans_title')}
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">{t('settings.trans_subtitle')}</p>
       </div>
@@ -211,9 +211,9 @@ export default function SettingsTranslations() {
         <CardContent className="pt-5 space-y-4">
           <div className="flex flex-wrap gap-3 items-end">
             <div className="space-y-1">
-              <Label className="text-xs">{t('settings.trans_target_lang')}</Label>
+              <Label htmlFor="f-lang" className="text-xs">{t('settings.trans_target_lang')}</Label>
               <Select value={targetLang} onValueChange={(v) => setTargetLang(v as SupportedLanguage)}>
-                <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="f-lang" className="w-[180px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {meta.languages.filter(l => l !== meta.defaultLang).map(lang => (
                     <SelectItem key={lang} value={lang}>{COMMON_LANGUAGE_NAMES[lang] ?? lang.toUpperCase()}</SelectItem>
@@ -222,18 +222,18 @@ export default function SettingsTranslations() {
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">{t('settings.trans_namespace')}</Label>
+              <Label htmlFor="f-ns" className="text-xs">{t('settings.trans_namespace')}</Label>
               <Select value={namespace} onValueChange={setNamespace}>
-                <SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="f-ns" className="w-[200px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {meta.namespaces.map(ns => <SelectItem key={ns} value={ns}>{ns}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">{t('settings.trans_provider')}</Label>
+              <Label htmlFor="f-prov" className="text-xs">{t('settings.trans_provider')}</Label>
               <Select value={provider} onValueChange={(v) => setProvider(v as Provider)}>
-                <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="f-prov" className="w-[180px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="claude">Claude</SelectItem>
                   <SelectItem value="chatgpt">ChatGPT</SelectItem>
@@ -276,7 +276,7 @@ export default function SettingsTranslations() {
                   onClick={() => setFilter(v)}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     filter === v
-                      ? 'bg-[var(--accent-primary)] text-white'
+                      ? 'bg-[var(--accent-solid)] text-[var(--accent-on)]'
                       : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--border-default)]'
                   }`}
                 >
@@ -378,13 +378,13 @@ function TranslationRow({
         )}
 
         {isMultiline ? (
-          <Textarea value={value} onChange={(e) => onChange(e.target.value)} rows={2} className="text-sm" />
+          <Textarea aria-label={item.key} value={value} onChange={(e) => onChange(e.target.value)} rows={2} className="text-sm" />
         ) : (
-          <Input value={value} onChange={(e) => onChange(e.target.value)} className="text-sm" />
+          <Input aria-label={item.key} value={value} onChange={(e) => onChange(e.target.value)} className="text-sm" />
         )}
 
         {item.source === 'ai' && !item.reviewed && (
-          <p className="text-[11px] text-amber-700 flex items-center gap-1">
+          <p className="text-[11px] text-amber-800 flex items-center gap-1">
             <AlertTriangle className="h-3 w-3" />
             {t('settings.trans_ai_warning')}
           </p>

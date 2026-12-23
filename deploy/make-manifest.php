@@ -14,7 +14,8 @@ $version = trim((string) @file_get_contents("$dir/VERSION"));
 if (!preg_match('/^\d+\.\d+\.\d+$/', $version)) { fwrite(STDERR, "VERSION inválida: '$version'\n"); exit(1); }
 
 // Entradas que el actualizador NUNCA mueve (datos del sitio, no código).
-$shared = ['.env', 'cache', 'logs', 'uploads', 'storage', 'manifest.json'];
+// robots.txt solo viaja en instalaciones nuevas: el del sitio no se pisa.
+$shared = ['.env', 'cache', 'logs', 'uploads', 'storage', 'manifest.json', 'robots.txt'];
 $entries = [];
 foreach (scandir($dir) as $e) {
     if ($e === '.' || $e === '..' || in_array($e, $shared, true) || str_starts_with($e, '.env.') && $e !== '.env.example') continue;

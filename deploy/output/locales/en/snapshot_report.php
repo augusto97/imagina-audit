@@ -1,7 +1,6 @@
 <?php
 return [
     // Fallback name for a vulnerability when the API doesn't supply one.
-    'vuln.fallback_name' => 'Vulnerability',
 
     // ——— Environment ——————————————————————————————————————————————
     'env.wp_outdated.title'   => 'WordPress {{version}} — {{latest}} available',

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
+import { formatSize } from '@/lib/utils'
 
 interface PluginInfo {
   slug: string
@@ -101,7 +102,7 @@ export default function SettingsPluginVault() {
         <Card key={p.slug}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Package className="h-5 w-5 text-[var(--accent-primary)]" strokeWidth={1.5} />
+              <Package className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} />
               {p.displayName}
               {p.version && <Badge variant="secondary" className="ml-1 font-mono text-[10px]">v{p.version}</Badge>}
               {p.fileExists
@@ -131,7 +132,7 @@ export default function SettingsPluginVault() {
                 </code>
                 <Button size="sm" variant="outline" onClick={() => copyLink(p.publicUrl)}>
                   {copied === p.publicUrl
-                    ? <><Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} /> {t('settings.vault_copied_label')}</>
+                    ? <><Check className="h-3.5 w-3.5 text-emerald-700" strokeWidth={2} /> {t('settings.vault_copied_label')}</>
                     : <><Copy className="h-3.5 w-3.5" strokeWidth={1.5} /> {t('settings.vault_copy_label')}</>}
                 </Button>
               </div>
@@ -204,10 +205,4 @@ function Stat({ label, value, hint, mono }: { label: string; value: string; hint
       {hint && <div className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">{hint}</div>}
     </div>
   )
-}
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1048576).toFixed(2)} MB`
 }
