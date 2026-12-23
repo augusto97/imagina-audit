@@ -11,6 +11,9 @@
  */
 
 class Fetcher {
+    /** Servicios que solo contestan si se pide su formato exacto. */
+    private const ACCEPT = ['cloudflare-dns.com' => 'application/dns-json'];
+
     private const USER_AGENT = 'ImaginaAudit/1.0 (+https://imaginawp.com)';
     private const MAX_REDIRECTS = 5;
     private const MAX_RESPONSE_SIZE = 5 * 1024 * 1024; // 5MB descomprimidos
@@ -173,10 +176,11 @@ class Fetcher {
     }
 
     /**
-     * Realiza un POST request con body JSON
+     * Realiza un POST request: un array se envía como JSON y un texto como XML.
      */
-    public static function post(string $url, array $data, int $timeout = self::DEFAULT_TIMEOUT): array {
-        $job = self::job('POST', $url, (string) json_encode($data), $timeout, true, null);
+    public static function post(string $url, array|string $data, int $timeout = self::DEFAULT_TIMEOUT): array {
+        $job = self::job('POST', $url, is_array($data) ? (string) json_encode($data) : $data, $timeout, true, null);
+        $job['type'] = is_array($data) ? 'application/json' : 'text/xml';
         $result = self::runBatch(['r' => $job])['r'];
         if ($result['statusCode'] === 0 && self::isRetryable($result)) {
             if (self::$transport === null) usleep(500000);
@@ -396,7 +400,7 @@ class Fetcher {
             CURLOPT_SSL_VERIFYHOST => $verify ? 2 : 0,
             CURLOPT_ENCODING => '', // Aceptar gzip, deflate, br
             CURLOPT_HTTPHEADER => [
-                'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                'Accept: ' . (self::ACCEPT[strtolower($target['host'])] ?? 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'),
                 'Accept-Language: es,en;q=0.5',
             ],
             CURLOPT_HEADERFUNCTION => function ($ch, $line) use ($state) {
@@ -421,7 +425,7 @@ class Fetcher {
         if ($job['method'] === 'POST') {
             $opts[CURLOPT_POST] = true;
             $opts[CURLOPT_POSTFIELDS] = (string) $job['body'];
-            $opts[CURLOPT_HTTPHEADER] = ['Content-Type: application/json', 'Accept: application/json'];
+            $opts[CURLOPT_HTTPHEADER] = ["Content-Type: {$job['type']}", "Accept: {$job['type']}"];
         }
 
         curl_setopt_array($state->ch, $opts);

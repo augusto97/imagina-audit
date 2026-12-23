@@ -230,6 +230,13 @@ final class WordPressDetectorTest extends ScanTestCase
         Fetcher::endScan();
         $this->serve('https://sitio.com/xmlrpc.php', 'XML-RPC server accepts POST requests only.', 405);
         $this->assertSame(75, $this->metric($this->analyze(self::THEME_CSS), 'xmlrpc_active')['score']);
+
+        // El servidor rechaza GET: decide lo que contesta a una orden real.
+        $this->serve('https://sitio.com/xmlrpc.php', '405 Not Allowed', 405);
+        $this->serve('POST https://sitio.com/xmlrpc.php', '<methodResponse><string>wp.getUsersBlogs</string></methodResponse>');
+        $this->assertSame(75, $this->metric($this->analyze(self::THEME_CSS), 'xmlrpc_active')['score']);
+        $this->serve('POST https://sitio.com/xmlrpc.php', '<methodResponse><string>pingback.ping</string></methodResponse>');
+        $this->assertSame(100, $this->metric($this->analyze(self::THEME_CSS), 'xmlrpc_active')['score']);
     }
 
     #[Test]
