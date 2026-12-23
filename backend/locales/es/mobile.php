@@ -3,35 +3,36 @@
  * Strings del MobileAnalyzer (español).
  */
 return [
-    // Módulo
     'summary' => 'Tu sitio tiene una puntuación móvil de {{score}}/100.',
 
     // viewport
-    'viewport.name'             => 'Meta Viewport',
-    'viewport.display.missing'  => 'No configurada',
-    'viewport.desc.ok'          => 'Meta viewport configurada correctamente con width=device-width.',
-    'viewport.desc.partial'     => 'Meta viewport presente pero sin width=device-width.',
-    'viewport.desc.missing'     => 'No se encontró meta viewport. El sitio no se adaptará a pantallas móviles.',
-    'viewport.recommendation'   => 'Agregar <meta name="viewport" content="width=device-width, initial-scale=1">.',
-    'viewport.solution'         => 'Configuramos el viewport y la experiencia móvil completa.',
-
-    // mobile_speed
-    'mobile_speed.name'           => 'Velocidad en Móvil (PageSpeed)',
-    'mobile_speed.display.none'   => 'No disponible',
-    'mobile_speed.desc.ok'        => 'Google PageSpeed califica la velocidad móvil con {{score}}/100.',
-    'mobile_speed.desc.missing'   => 'No fue posible obtener la puntuación de velocidad móvil.',
-    'mobile_speed.recommendation' => 'Optimizar la velocidad móvil: reducir CSS/JS, optimizar imágenes, usar lazy loading.',
-    'mobile_speed.solution'       => 'Optimizamos específicamente para velocidad en dispositivos móviles.',
+    'viewport.name'               => 'Adaptación a la pantalla (viewport)',
+    'viewport.display.missing'    => 'No configurada',
+    'viewport.desc.ok'            => 'La página le indica al celular que use el ancho real de su pantalla.',
+    'viewport.desc.no_zoom'       => 'La página se adapta a la pantalla, pero impide ampliar con los dedos. Las personas con baja visión no pueden agrandar el texto.',
+    'viewport.desc.incomplete'    => 'La etiqueta viewport existe, pero no usa el ancho real de la pantalla (width=device-width).',
+    'viewport.desc.fixed'         => 'La etiqueta viewport fija un ancho en píxeles. En la mayoría de celulares la página se ve cortada o en miniatura.',
+    'viewport.desc.missing'       => 'Falta la etiqueta viewport: los celulares muestran la versión de escritorio en miniatura y hay que ampliar para leer.',
+    'viewport.recommendation.fix'  => 'Usar <meta name="viewport" content="width=device-width, initial-scale=1">.',
+    'viewport.recommendation.zoom' => 'Quitar user-scalable=no y maximum-scale de la etiqueta viewport.',
+    'viewport.solution'           => 'Configuramos el viewport y revisamos la experiencia móvil completa.',
 
     // responsive
-    'responsive.name'              => 'Diseño Responsivo',
-    'responsive.display.none'      => 'No se detectaron indicadores claros',
-    'responsive.desc.found'        => 'Se detectaron indicadores de diseño responsivo: {{list}}.',
-    'responsive.desc.missing'      => 'No se detectaron indicadores claros de diseño responsivo (sin viewport móvil, sin media queries accesibles y sin clases de framework responsivo).',
-    'responsive.recommendation.partial' => 'No pudimos verificar media queries en los CSS externos. Asegúrate de que el CSS principal tenga breakpoints (@media (max-width: 768px)) para tablets y móviles.',
-    'responsive.recommendation.missing' => 'Implementar diseño responsive: agregar <meta name="viewport" content="width=device-width, initial-scale=1"> y usar media queries en CSS.',
-    'responsive.solution'          => 'Aseguramos que tu sitio sea 100% responsive en todos los dispositivos.',
-    'responsive.indicator.viewport'  => 'Viewport móvil',
-    'responsive.indicator.srcset'    => 'Imágenes responsivas',
-    'responsive.indicator.media'     => 'Media queries',
+    'responsive.name'            => 'Diseño adaptable',
+    'responsive.display.ok'      => 'Se adapta ({{list}})',
+    'responsive.display.missing' => 'No detectado',
+    'responsive.display.unknown' => 'No verificable',
+    'responsive.desc.ok'         => 'El diseño tiene reglas para distintos tamaños de pantalla: {{list}}.',
+    'responsive.desc.missing'    => 'Revisamos todas las hojas de estilo de la página y ninguna tiene reglas para pantallas pequeñas.',
+    'responsive.desc.unknown'    => 'No fue posible leer todas las hojas de estilo, así que no se puede afirmar si el diseño se adapta. No afecta la nota.',
+    'responsive.recommendation'  => 'Agregar reglas CSS para tabletas y celulares, o cambiar a un tema adaptable.',
+    'responsive.solution'        => 'Ajustamos tu sitio para que se vea bien en cualquier pantalla.',
+    'responsive.sign.srcset'     => 'imágenes por tamaño de pantalla',
+    'responsive.sign.media'      => 'reglas CSS por tamaño de pantalla',
+    'responsive.sign.framework'  => 'columnas adaptables',
+
+    // mobile_speed
+    'mobile_speed.name'     => 'Velocidad en móvil',
+    'mobile_speed.desc'     => 'Google PageSpeed califica la velocidad en móvil con {{score}}/100. Esta nota ya cuenta en el módulo de rendimiento y aquí es solo informativa.',
+    'mobile_speed.solution' => 'Optimizamos la velocidad pensando primero en los celulares.',
 ];
