@@ -31,6 +31,13 @@ final class ConversionAnalyzerTest extends ScanTestCase
     }
 
     #[Test]
+    public function a_javascript_application_may_hide_its_analytics(): void
+    {
+        $this->assertSame(55, $this->metric($this->analyze('<p>Hola</p>'), 'analytics')['score']);
+        $this->assertNull($this->metric($this->analyze('<script src="/_next/static/immutable/chunks/2vuo.js"></script>'), 'analytics')['score']);
+    }
+
+    #[Test]
     public function an_unreadable_container_is_not_a_missing_analytics(): void
     {
         $this->serve(self::GTM, '', 503);
@@ -108,6 +115,7 @@ final class ConversionAnalyzerTest extends ScanTestCase
             ['<a href="/p/9">Términos y condiciones</a><script src="https://connect.facebook.net/es_LA/fbevents.js"></script>', 85],
             ['<a href="/p/9">Términos</a><script src="https://connect.facebook.net/es_LA/fbevents.js"></script><div id="cookie-law-info-bar"></div>', 100],
             ['<a href="/p/9">Términos</a><script src="https://plausible.io/js/script.js"></script>', 100],
+            ['<a href="/about/privacy/">Privacy</a>', 100],
             ['<a href="/blog">Blog</a>', 60],
         ];
     }

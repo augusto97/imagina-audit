@@ -19,19 +19,21 @@ class SecurityWpChecker {
         'cleantalk-spam-protect' => 'CleanTalk',
         'jetpack-protect' => 'Jetpack Protect',
     ];
-    /** Los que no cargan nada en la portada: solo se ven por su readme. */
-    private const PROBED = ['wordfence', 'better-wp-security', 'all-in-one-wp-security-and-firewall', 'sucuri-scanner'];
+
+    /** Topes de lectura: basta el comienzo para reconocer cada archivo. */
+    public const FILE_BYTES = 65536;
+    public const INSTALLER_BYTES = 65536;
 
     public function __construct(private SiteUrls $urls, private array $headers, private array $plugins = []) {}
 
-    /** Direcciones que se piden junto al resto de la página. */
-    public static function requests(SiteUrls $urls): array {
-        return [
-            "{$urls->wpSite}/wp-content/uploads/",
-            "{$urls->wpSite}/wp-content/plugins/",
-            "{$urls->wpSite}/readme.html",
-            ...array_map(fn($slug) => "{$urls->wpSite}/wp-content/plugins/$slug/readme.txt", self::PROBED),
-        ];
+    /** Carpetas que se piden junto al resto de la página (con redirecciones). */
+    public static function folderRequests(SiteUrls $urls): array {
+        return ["{$urls->wpSite}/wp-content/uploads/", "{$urls->wpSite}/wp-content/plugins/"];
+    }
+
+    /** Archivos que se piden junto al resto de la página (sin redirecciones). */
+    public static function fileRequests(SiteUrls $urls): array {
+        return ["{$urls->wpSite}/readme.html"];
     }
 
     /** Instaladores: se piden al final porque algunos firewalls bloquean al verlos. */
@@ -44,7 +46,7 @@ class SecurityWpChecker {
     }
 
     public static function fetchInstallers(SiteUrls $urls): array {
-        return Fetcher::multiGet(self::installerUrls($urls), 5, false, 65536);
+        return Fetcher::multiGet(self::installerUrls($urls), 5, false, self::INSTALLER_BYTES);
     }
 
     /**
@@ -59,9 +61,9 @@ class SecurityWpChecker {
             '/installer.php' => '/duplicator/i',
         ];
         $open = [];
-        $answered = 0;
-        foreach (self::fetchInstallers($this->urls) as $path => $response) {
-            if ($response['statusCode'] > 0) $answered++;
+        $responses = self::fetchInstallers($this->urls);
+        $answered = Fetcher::conclusive(...array_values($responses));
+        foreach ($responses as $path => $response) {
             if ($response['statusCode'] === 200 && preg_match($signatures[$path], $response['body'])) $open[] = $path;
         }
         $state = $open ? 'open' : ($answered ? 'ok' : 'unknown');
@@ -70,13 +72,12 @@ class SecurityWpChecker {
 
     public function checkDirectoryListing(): array {
         $listings = [];
-        $answered = 0;
+        $responses = [];
         foreach (['/wp-content/uploads/', '/wp-content/plugins/'] as $dir) {
-            $response = Fetcher::get($this->urls->wpSite . $dir, 5, true, 0);
-            if ($response['statusCode'] > 0) $answered++;
+            $responses[] = $response = Fetcher::get($this->urls->wpSite . $dir, 5, true, 0, self::FILE_BYTES);
             if ($response['statusCode'] === 200 && preg_match('#<title>\s*(?:Index of|Directory listing for|Índice de)\s+/#iu', $response['body'])) $listings[] = $dir;
         }
-        $state = $listings ? 'exposed' : ($answered ? 'ok' : 'unknown');
+        $state = $listings ? 'exposed' : (Fetcher::conclusive(...$responses) ? 'ok' : 'unknown');
         return $this->metric(
             'directory_listing', 'dir', count($listings), ['exposed' => 65, 'ok' => 100, 'unknown' => null][$state], $state,
             ['count' => count($listings), 'list' => implode(', ', $listings)], ['exposed' => $listings]
@@ -85,7 +86,7 @@ class SecurityWpChecker {
 
     /** readme.html viene con WordPress y no es un riesgo: se sugiere borrarlo, no resta. */
     public function checkInfoFiles(): ?array {
-        $response = Fetcher::get("{$this->urls->wpSite}/readme.html", 5, false, 0);
+        $response = Fetcher::get("{$this->urls->wpSite}/readme.html", 5, false, 0, self::FILE_BYTES);
         if ($response['statusCode'] !== 200 || !preg_match('#<title>\s*WordPress#i', $response['body'])) return null;
         return Scoring::createMetric(
             'wp_info_files',
@@ -102,16 +103,13 @@ class SecurityWpChecker {
 
     /**
      * Informativo: desde fuera se puede ver que hay protección, pero no
-     * afirmar que falta (un 403 tampoco prueba que el plugin esté instalado).
+     * afirmar que falta. Buscar uno por uno los plugins que no cargan nada en
+     * la portada costaba varios segundos y podía activar el firewall.
      */
     public function checkSecurityPlugin(): array {
         $found = [];
         foreach (array_column($this->plugins, 'slug') as $slug) {
             if (isset(self::SECURITY_PLUGINS[$slug])) $found[self::SECURITY_PLUGINS[$slug]] = true;
-        }
-        foreach (self::PROBED as $slug) {
-            $readme = Fetcher::get("{$this->urls->wpSite}/wp-content/plugins/$slug/readme.txt", 5, false, 0);
-            if ($readme['statusCode'] === 200 && preg_match('/^\s*===\s.+===/', $readme['body'])) $found[self::SECURITY_PLUGINS[$slug]] = true;
         }
         $edge = ['cf-ray' => 'Cloudflare', 'x-sucuri-id' => 'Sucuri Firewall', 'x-iinfo' => 'Imperva', 'x-akamai-transformed' => 'Akamai'];
         foreach ($edge as $header => $name) {

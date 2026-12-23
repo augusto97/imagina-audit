@@ -15,7 +15,7 @@ class WpExposureChecker {
         '/wp-config.txt', '/.wp-config.php.swp', '/wp-content/debug.log',
     ];
     private const ROOT_FILES = ['/.env', '/debug.log', '/error_log', '/backup.zip', '/backup.sql', '/database.sql', '/dump.sql', '/backup.tar.gz'];
-    private const SAMPLE_BYTES = 4096;
+    public const SAMPLE_BYTES = 4096;
 
     public function __construct(private SiteUrls $urls) {}
 
@@ -66,7 +66,7 @@ class WpExposureChecker {
         $users = array_values(array_unique($users));
 
         if (!$users) {
-            $checked = $rest['statusCode'] > 0 || $author['statusCode'] > 0;
+            $checked = Fetcher::conclusive($rest) && Fetcher::conclusive($author);
             return $this->metric('user_enumeration', 'user_enum', false, $checked ? 100 : null, $checked ? 'safe' : 'unknown');
         }
 
@@ -82,9 +82,9 @@ class WpExposureChecker {
 
     public function checkXmlRpc(): array {
         $response = Fetcher::get("{$this->urls->wpSite}/xmlrpc.php", 6, false, 0);
-        if ($response['statusCode'] === 0) return $this->metric('xmlrpc_active', 'xmlrpc', null, null, 'unknown');
         // El propio WordPress lo dice con esta frase; un 200 o 405 a secas no prueba nada.
         $active = stripos($response['body'], 'XML-RPC server accepts POST requests only') !== false;
+        if (!$active && !Fetcher::conclusive($response)) return $this->metric('xmlrpc_active', 'xmlrpc', null, null, 'unknown');
         return $this->metric('xmlrpc_active', 'xmlrpc', $active, $active ? 75 : 100, $active ? 'active' : 'inactive');
     }
 
@@ -125,9 +125,9 @@ class WpExposureChecker {
     public function checkSensitiveFiles(): array {
         $found = [];
         $onlyLogs = true;
-        $answered = 0;
-        foreach (self::fetchSensitive($this->urls) as $path => $response) {
-            if ($response['statusCode'] > 0) $answered++;
+        $responses = self::fetchSensitive($this->urls);
+        $answered = Fetcher::conclusive(...array_values($responses));
+        foreach ($responses as $path => $response) {
             $kind = $response['statusCode'] === 200 ? self::sensitiveKind($path, $response['body']) : null;
             if ($kind === null) continue;
             $found[] = $path;

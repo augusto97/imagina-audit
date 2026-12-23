@@ -40,7 +40,10 @@ class ConversionAnalyzer {
     ];
     /** Herramientas de aviso de cookies. */
     private const CONSENT = '#cookiebot\.com|\bCookiebot\b|cookieyes|cookie-law-info|complianz|\bcmplz|cookie-notice|onetrust|optanon|cdn\.cookielaw\.org|iubenda|quantcast|__tcfapi|didomi|usercentrics|borlabs-cookie|moove_gdpr|termly\.io|osano\.com|klaro(?:\.min)?\.js|tarteaucitron|cookiefirst|real-cookie-banner|axeptio|fundingchoicesmessages|cookie[-_ ]?(?:consent|banner|bar|popup|policy-popup)#i';
-    private const LEGAL = '#privaci|privacidad|privacidade|aviso[-_ ]?legal|legal[-_ ]?(?:notice|information)|t[eé]rminos|termos|\bterms\b|condiciones|condi[cç][oõ]es|cookie[-_ ]?polic|pol[ií]tica[-_ ]de[-_ ]cookies|(?:tratamiento|protecci[oó]n|manejo)[-_ ]de[-_ ](?:los[-_ ])?datos|datos[-_ ]personales|habeas[-_ ]?data|\blegal(?:es)?\b|\bgdpr\b|\brgpd\b|impressum|datenschutz#iu';
+    private const LEGAL = '#privac[iy]|aviso[-_ ]?legal|legal[-_ ]?(?:notice|information)|t[eé]rminos|termos|\bterms\b|condiciones|condi[cç][oõ]es|cookie[-_ ]?polic|pol[ií]tica[-_ ]de[-_ ]cookies|(?:tratamiento|protecci[oó]n|manejo)[-_ ]de[-_ ](?:los[-_ ])?datos|datos[-_ ]personales|habeas[-_ ]?data|\blegal(?:es)?\b|\bgdpr\b|\brgpd\b|impressum|datenschutz#iu';
+
+    /** Páginas armadas con un empaquetador de JavaScript (Next.js, Nuxt, Vite, CRA…). */
+    private const BUNDLED = '#/_next/static/|/_nuxt/|/static/js/main\.[\w-]+\.(?:chunk\.)?js|/assets/index-[\w-]{8}\.js|/_astro/|/_app/immutable/|/page-data/app-data\.json#';
 
     private HtmlParser $parser;
     private TrackingTools $tracking;
@@ -83,15 +86,17 @@ class ConversionAnalyzer {
             // Hay un contenedor que no se pudo abrir: puede estar ahí dentro.
             $this->tracking->unread !== [] => 'unknown',
             $this->tracking->names('retired') !== [] => 'retired',
+            // La medición puede ir dentro del código de la aplicación (así la carga nextjs.org).
+            preg_match(self::BUNDLED, $this->html) === 1 => 'bundled',
             default => 'none',
         };
         $vars = ['list' => implode(', ', $names)];
         return Scoring::createMetric(
             'analytics',
             Translator::t('conversion.analytics.name'),
-            $state === 'unknown' ? null : $state === 'ok',
+            in_array($state, ['unknown', 'bundled'], true) ? null : $state === 'ok',
             Translator::t("conversion.analytics.display.$state", $vars),
-            ['ok' => 100, 'unknown' => null, 'retired' => 55, 'none' => 55][$state],
+            ['ok' => 100, 'unknown' => null, 'bundled' => null, 'retired' => 55, 'none' => 55][$state],
             Translator::t("conversion.analytics.desc.$state", $vars),
             in_array($state, ['retired', 'none'], true) ? Translator::t('conversion.analytics.recommend') : '',
             Translator::t('conversion.analytics.solution'),

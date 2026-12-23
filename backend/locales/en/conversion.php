@@ -8,10 +8,12 @@ return [
     'analytics.display.none'    => 'Not detected',
     'analytics.display.retired' => 'Only Universal Analytics (retired)',
     'analytics.display.unknown' => 'Not verifiable',
+    'analytics.display.bundled' => 'Not verifiable',
     'analytics.desc.ok'         => 'The site measures its visits with {{list}}.',
     'analytics.desc.none'       => 'No measurement tool was found on the page or in Tag Manager. Without data you cannot know how many visits arrive, where they come from or which ones become customers.',
     'analytics.desc.retired'    => 'Only Universal Analytics was found, which Google shut down in July 2023. It is not recording any visits today.',
     'analytics.desc.unknown'    => 'The site uses Google Tag Manager, but its content could not be read to know whether visits are measured.',
+    'analytics.desc.bundled'    => 'The page is a JavaScript application and tracking may be bundled inside its code. It cannot be confirmed from outside whether visits are measured.',
     'analytics.recommend'       => 'Install Google Analytics 4 or another measurement tool.',
     'analytics.solution'        => 'We install and configure Google Analytics 4 with contact and sales tracking.',
 

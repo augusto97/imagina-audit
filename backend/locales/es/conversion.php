@@ -8,10 +8,12 @@ return [
     'analytics.display.none'    => 'No detectada',
     'analytics.display.retired' => 'Solo Universal Analytics (retirado)',
     'analytics.display.unknown' => 'No verificable',
+    'analytics.display.bundled' => 'No verificable',
     'analytics.desc.ok'         => 'El sitio mide sus visitas con {{list}}.',
     'analytics.desc.none'       => 'No se encontró ninguna herramienta de medición en la página ni en Tag Manager. Sin datos no se sabe cuántas visitas llegan, de dónde vienen ni cuáles se convierten en clientes.',
     'analytics.desc.retired'    => 'Solo se encontró Universal Analytics, que Google apagó en julio de 2023. Hoy no está registrando visitas.',
     'analytics.desc.unknown'    => 'El sitio usa Google Tag Manager, pero no se pudo leer su contenido para saber si mide las visitas.',
+    'analytics.desc.bundled'    => 'La página es una aplicación JavaScript y la medición puede ir dentro de su código. Desde fuera no se puede confirmar si mide las visitas.',
     'analytics.recommend'       => 'Instalar Google Analytics 4 u otra herramienta de medición.',
     'analytics.solution'        => 'Instalamos y configuramos Google Analytics 4 con seguimiento de contactos y ventas.',
 

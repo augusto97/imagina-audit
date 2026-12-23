@@ -169,6 +169,12 @@ final class WordPressDetectorTest extends ScanTestCase
         $this->assertSame(['retirado', 'viejo'], array_column($m['details']['plugins'], 'slug'));
 
         $this->assertSame(100, $this->metric($this->analyze(self::asset('activo') . self::asset('premium')), 'plugins_abandoned')['score']);
+
+        // WPML se vende en su propia página: salir de wordpress.org no es abandono.
+        $this->servePlugin('sitepress-multilingual-cms', ['error' => 'closed', 'name' => 'WPML Multilingual CMS', 'closed' => true, 'closed_date' => '2017-11-28', 'reason' => 'unknown'], 404);
+        $m = $this->metric($this->analyze(self::asset('sitepress-multilingual-cms') . self::asset('activo')), 'plugins_abandoned');
+        $this->assertNull($m['score']);
+        $this->assertStringContainsString('WPML', $m['description']);
         // Un plugin de pago no está en wordpress.org: eso no es abandono.
         $this->assertNull($this->findMetric($this->analyze(self::asset('premium')), 'plugins_abandoned'));
     }
@@ -224,6 +230,16 @@ final class WordPressDetectorTest extends ScanTestCase
         Fetcher::endScan();
         $this->serve('https://sitio.com/xmlrpc.php', 'XML-RPC server accepts POST requests only.', 405);
         $this->assertSame(75, $this->metric($this->analyze(self::THEME_CSS), 'xmlrpc_active')['score']);
+    }
+
+    #[Test]
+    public function a_rate_limited_answer_does_not_prove_that_the_site_is_protected(): void
+    {
+        $this->serve('~^https://sitio\.com/(?!$)~', 'Too Many Requests', 429);
+        $module = $this->analyze(self::THEME_CSS);
+        foreach (['xmlrpc_active', 'user_enumeration', 'sensitive_files'] as $id) {
+            $this->assertNull($this->metric($module, $id)['score'], $id);
+        }
     }
 
     #[Test]

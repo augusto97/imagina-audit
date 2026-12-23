@@ -10,6 +10,8 @@
 
 class WpExtensions {
     private const MAX_PLUGINS = 30;
+    /** De readme.txt y style.css solo interesa la cabecera. */
+    public const README_BYTES = 16384;
 
     /** Huellas que dejan los plugins en el HTML: slug → patrón (grupo 1 = versión). */
     private const SIGNATURES = [
@@ -92,7 +94,7 @@ class WpExtensions {
             $readmes[$slug] = self::readmeUrl($urls, $slug);
         }
         $info = RemoteJson::many($specs);
-        $readmes = Fetcher::multiGet($readmes, 5, false, 16384);
+        $readmes = Fetcher::multiGet($readmes, 5, false, self::README_BYTES);
 
         $plugins = [];
         foreach ($slugs as $slug) {
@@ -113,7 +115,7 @@ class WpExtensions {
             );
             $plugins[] = [
                 'slug' => $slug,
-                'name' => self::cleanName((string) ($data['name'] ?? '')) ?: ucwords(str_replace(['-', '_'], ' ', $slug)),
+                'name' => self::displayName($slug, (string) ($data['name'] ?? '')),
                 'detectedVersion' => $version,
                 'versionSource' => $source,
                 'latestVersion' => $latest,
@@ -139,7 +141,7 @@ class WpExtensions {
         $themes = [];
         $requests = [];
         foreach ($slugs as $slug) $requests[$slug] = self::styleUrl($urls, $slug);
-        foreach (Fetcher::multiGet($requests, 5, false, 16384) as $slug => $style) {
+        foreach (Fetcher::multiGet($requests, 5, false, self::README_BYTES) as $slug => $style) {
             $themes[$slug] = self::parseStyle((string) $slug, $style);
         }
 
@@ -152,7 +154,7 @@ class WpExtensions {
         $parentSlug = $themes[$active]['template'];
         $parent = null;
         if ($parentSlug !== null) {
-            $parent = $themes[$parentSlug] ?? self::parseStyle($parentSlug, Fetcher::get(self::styleUrl($urls, $parentSlug), 5, false, 0, 16384));
+            $parent = $themes[$parentSlug] ?? self::parseStyle($parentSlug, Fetcher::get(self::styleUrl($urls, $parentSlug), 5, false, 0, self::README_BYTES));
         }
 
         $pick = fn(array $t) => ['slug' => $t['slug'], 'name' => $t['name'], 'version' => $t['version']];
@@ -165,6 +167,13 @@ class WpExtensions {
 
     private static function styleUrl(SiteUrls $urls, string $slug): string {
         return "{$urls->wpSite}/wp-content/themes/$slug/style.css";
+    }
+
+    /** Los plugins de pago no están en wordpress.org: su nombre sale de data/known-plugins.json. */
+    private static function displayName(string $slug, string $official): string {
+        static $known = null;
+        $known ??= json_decode((string) @file_get_contents(dirname(__DIR__) . '/data/known-plugins.json'), true) ?: [];
+        return $known[$slug] ?? (self::cleanName($official) ?: ucwords(str_replace(['-', '_'], ' ', $slug)));
     }
 
     private static function cleanName(string $name): string {

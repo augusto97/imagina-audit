@@ -91,6 +91,15 @@ class Fetcher {
         return self::$insecureHosts[strtolower($host)] ?? null;
     }
 
+    /**
+     * ¿Estas respuestas permiten decir que un archivo NO está? Un 429, un 5xx o
+     * un corte no prueban nada; deben contestar de verdad al menos la mitad.
+     */
+    public static function conclusive(array ...$responses): bool {
+        $valid = array_filter($responses, fn($r) => $r['statusCode'] > 0 && $r['statusCode'] !== 429 && $r['statusCode'] < 500);
+        return $valid !== [] && count($valid) * 2 >= count($responses);
+    }
+
     /** ¿El resultado falló por el certificado del sitio (y no por la red)? */
     public static function isCertificateError(array $result): bool {
         // 51/60: certificado no válido para el host o cadena no verificable.
@@ -216,6 +225,27 @@ class Fetcher {
         $ordered = [];
         foreach ($urls as $key => $_) $ordered[$key] = $results[$key];
         return $ordered;
+    }
+
+    /**
+     * Descarga en un solo lote peticiones de distinto tipo y las deja en el
+     * memo. Quien después las pida con get() o multiGet() las recibe al instante.
+     *
+     * @param array $requests Lista de ['url', 'follow' => bool, 'maxBytes' => ?int, 'timeout' => int]
+     */
+    public static function prefetch(array $requests): void {
+        if (!self::$scanActive) return;
+        $jobs = [];
+        foreach ($requests as $r) {
+            $key = "{$r['url']}|" . (int) $r['follow'];
+            // Pedida dos veces con topes distintos: vale el mayor.
+            if (isset($jobs[$key]) && ($jobs[$key]['maxBytes'] ?? PHP_INT_MAX) >= ($r['maxBytes'] ?? PHP_INT_MAX)) continue;
+            if (self::recall($r['url'], $r['follow'], $r['maxBytes']) !== null) continue;
+            $jobs[$key] = self::job('GET', $r['url'], null, $r['timeout'], $r['follow'], $r['maxBytes']);
+        }
+        foreach (self::runBatch($jobs) as $key => $result) {
+            self::remember($jobs[$key]['url'], $jobs[$key]['follow'], $jobs[$key]['maxBytes'], $result);
+        }
     }
 
     // ─── Memo por scan ─────────────────────────────────────────────
