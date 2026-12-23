@@ -144,6 +144,8 @@ if ($action === 'run') {
             'durationSeconds' => $result['durationSeconds'],
             'tables' => $result['tables'],
         ]);
+    } catch (InvalidArgumentException $e) {
+        Response::error($e->getMessage(), 400);
     } catch (Throwable $e) {
         Logger::error('SQLite → MySQL migration failed: ' . $e->getMessage());
         Response::error('Migration failed: ' . $e->getMessage(), 500);

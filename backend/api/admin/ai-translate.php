@@ -60,6 +60,9 @@ if (!is_array($items) || empty($items)) {
 if (empty($namespace)) {
     Response::error(Translator::t('admin_api.ai_translate.namespace_required'), 400);
 }
+if (!preg_match('/^[a-z_][a-z0-9_]{0,63}$/i', $namespace)) {
+    Response::error(Translator::t('admin_api.translations.namespace_invalid'), 400);
+}
 
 // Instanciar provider (viene del body o del setting default_ai_provider)
 $db = Database::getInstance();
