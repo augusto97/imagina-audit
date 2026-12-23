@@ -218,6 +218,27 @@ class Fetcher {
         return $ordered;
     }
 
+    /**
+     * Descarga en un solo lote peticiones de distinto tipo y las deja en el
+     * memo. Quien después las pida con get() o multiGet() las recibe al instante.
+     *
+     * @param array $requests Lista de ['url', 'follow' => bool, 'maxBytes' => ?int, 'timeout' => int]
+     */
+    public static function prefetch(array $requests): void {
+        if (!self::$scanActive) return;
+        $jobs = [];
+        foreach ($requests as $r) {
+            $key = "{$r['url']}|" . (int) $r['follow'];
+            // Pedida dos veces con topes distintos: vale el mayor.
+            if (isset($jobs[$key]) && ($jobs[$key]['maxBytes'] ?? PHP_INT_MAX) >= ($r['maxBytes'] ?? PHP_INT_MAX)) continue;
+            if (self::recall($r['url'], $r['follow'], $r['maxBytes']) !== null) continue;
+            $jobs[$key] = self::job('GET', $r['url'], null, $r['timeout'], $r['follow'], $r['maxBytes']);
+        }
+        foreach (self::runBatch($jobs) as $key => $result) {
+            self::remember($jobs[$key]['url'], $jobs[$key]['follow'], $jobs[$key]['maxBytes'], $result);
+        }
+    }
+
     // ─── Memo por scan ─────────────────────────────────────────────
 
     private static function recall(string $url, bool $follow, ?int $maxBytes): ?array {

@@ -169,6 +169,12 @@ final class WordPressDetectorTest extends ScanTestCase
         $this->assertSame(['retirado', 'viejo'], array_column($m['details']['plugins'], 'slug'));
 
         $this->assertSame(100, $this->metric($this->analyze(self::asset('activo') . self::asset('premium')), 'plugins_abandoned')['score']);
+
+        // WPML se vende en su propia página: salir de wordpress.org no es abandono.
+        $this->servePlugin('sitepress-multilingual-cms', ['error' => 'closed', 'name' => 'WPML Multilingual CMS', 'closed' => true, 'closed_date' => '2017-11-28', 'reason' => 'unknown'], 404);
+        $m = $this->metric($this->analyze(self::asset('sitepress-multilingual-cms') . self::asset('activo')), 'plugins_abandoned');
+        $this->assertNull($m['score']);
+        $this->assertStringContainsString('WPML', $m['description']);
         // Un plugin de pago no está en wordpress.org: eso no es abandono.
         $this->assertNull($this->findMetric($this->analyze(self::asset('premium')), 'plugins_abandoned'));
     }

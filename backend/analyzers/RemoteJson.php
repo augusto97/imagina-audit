@@ -47,6 +47,12 @@ class RemoteJson {
         return $results;
     }
 
+    /** Direcciones de estas consultas que no están en el cache de disco. */
+    public static function pending(array $specs): array {
+        $cache = Fetcher::isFaked() ? null : new Cache();
+        return array_column(array_filter($specs, fn($spec) => !isset($cache?->getByName($spec['cache'])['status'])), 'url');
+    }
+
     /** Igual que many() para una sola consulta. */
     public static function one(array $spec, int $timeout = 6): array {
         return self::many(['r' => $spec], $timeout)['r'];

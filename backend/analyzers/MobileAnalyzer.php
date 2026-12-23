@@ -5,7 +5,7 @@
 
 class MobileAnalyzer {
     private const MAX_STYLESHEETS = 6;
-    private const CSS_BYTES = 400000;
+    public const CSS_BYTES = 400000;
 
     private HtmlParser $parser;
 

@@ -14,6 +14,9 @@ class SecurityTransportChecker {
         '/.DS_Store' => '#^\x00\x00\x00\x01Bud1#',
     ];
 
+    /** Los repositorios y copias se reconocen por sus primeros bytes. */
+    public const SOURCE_BYTES = 1024;
+
     public function __construct(private SiteUrls $urls, private string $host, private bool $isWordPress = false) {}
 
     /** Direcciones que se piden junto al resto de la página (con redirecciones). */
@@ -29,7 +32,7 @@ class SecurityTransportChecker {
     }
 
     public static function fetchSource(SiteUrls $urls): array {
-        return Fetcher::multiGet(self::sourceUrls($urls), 5, false, 1024);
+        return Fetcher::multiGet(self::sourceUrls($urls), 5, false, self::SOURCE_BYTES);
     }
 
     private static function httpUrl(SiteUrls $urls): string {
@@ -85,7 +88,8 @@ class SecurityTransportChecker {
             'ssl_valid',
             Translator::t('security.ssl.name'),
             $ok || $state === 'expiring',
-            Translator::t("security.ssl.display.$state", $vars),
+            // La fecha solo se dice si se pudo leer del certificado vencido.
+            Translator::t('security.ssl.display.' . ($state === 'expired' && ($details['daysRemaining'] ?? 0) < 0 ? 'expired_on' : $state), $vars),
             $score,
             Translator::t("security.ssl.desc.$state", $vars),
             $ok ? '' : Translator::t($state === 'missing' ? 'security.ssl.recommend.install' : 'security.ssl.recommend.fix'),

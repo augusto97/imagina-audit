@@ -187,20 +187,22 @@ class WordPressDetector {
         $stale = array_values(array_filter($known, fn($p) => ($p['lastUpdated'] ?? '') !== '' && $p['lastUpdated'] !== null && $p['lastUpdated'] < $limit));
         $unsafe = array_filter($closed, fn($p) => str_contains((string) $p['closedReason'], 'security'));
 
-        $describe = function (array $p): string {
+        $describe = function (array $p) use ($unsafe): string {
             if ($p['directory'] === 'listed') return Translator::t('wordpress.abandoned.item.stale', ['name' => $p['name'], 'date' => $p['lastUpdated']]);
-            $reason = str_contains((string) $p['closedReason'], 'security') ? 'security' : 'closed';
-            return Translator::t("wordpress.abandoned.item.$reason", ['name' => $p['name'], 'date' => $p['closedDate'] ?? '—']);
+            return Translator::t(in_array($p, $unsafe, true) ? 'wordpress.abandoned.item.security' : 'wordpress.abandoned.item.closed', ['name' => $p['name'], 'date' => $p['closedDate'] ?? '—']);
         };
-        $affected = [...$closed, ...$stale];
-        $score = match (true) {
-            $unsafe !== [] => 35,
-            $closed !== [] => 60,
-            $stale !== [] => 72,
-            default => 100,
+        // Cerrado sin motivo de seguridad puede ser un plugin de pago que se
+        // mudó a su propia tienda (WPML): se avisa, pero no se da por abandonado.
+        $affected = [...$unsafe, ...$stale];
+        [$state, $score] = match (true) {
+            $unsafe !== [] => ['found', 35],
+            $stale !== [] => ['found', 72],
+            $closed !== [] => ['moved', null],
+            default => ['none', 100],
         };
+        if ($state === 'moved') $affected = $closed;
         return $this->metric(
-            'plugins_abandoned', 'abandoned', count($affected), $score, $affected ? 'found' : 'none',
+            'plugins_abandoned', 'abandoned', count($affected), $score, $state,
             ['count' => count($affected), 'list' => implode('; ', array_map($describe, $affected)), 'checked' => count($known)],
             ['plugins' => array_map(fn($p) => array_intersect_key($p, array_flip(['slug', 'name', 'directory', 'closedDate', 'closedReason', 'lastUpdated'])), $affected)]
         );
@@ -214,7 +216,7 @@ class WordPressDetector {
             Translator::t("wordpress.$key.display.$state", $vars),
             $score,
             Translator::t("wordpress.$key.desc.$state", $vars),
-            $score !== null && $score < 100 ? Translator::t("wordpress.$key.recommendation", $vars) : '',
+            $score !== null && $score < 100 || $state === 'moved' ? Translator::t($state === 'moved' ? "wordpress.$key.recommendation.moved" : "wordpress.$key.recommendation", $vars) : '',
             Translator::t("wordpress.$key.solution"),
             $details
         );

@@ -15,7 +15,7 @@ class WpExposureChecker {
         '/wp-config.txt', '/.wp-config.php.swp', '/wp-content/debug.log',
     ];
     private const ROOT_FILES = ['/.env', '/debug.log', '/error_log', '/backup.zip', '/backup.sql', '/database.sql', '/dump.sql', '/backup.tar.gz'];
-    private const SAMPLE_BYTES = 4096;
+    public const SAMPLE_BYTES = 4096;
 
     public function __construct(private SiteUrls $urls) {}
 
