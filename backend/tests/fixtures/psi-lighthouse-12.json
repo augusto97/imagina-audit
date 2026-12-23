@@ -1,0 +1,626 @@
+{
+ "loadingExperience": {},
+ "lighthouseResult": {
+  "lighthouseVersion": "12.2.1",
+  "mainDocumentUrl": "https://sitio.com/",
+  "finalUrl": "https://sitio.com/",
+  "audits": {
+   "first-contentful-paint": {
+    "id": "first-contentful-paint",
+    "title": "First Contentful Paint",
+    "score": 0.38,
+    "scoreDisplayMode": "numeric",
+    "numericValue": 3376.833230043785,
+    "numericUnit": "millisecond",
+    "displayValue": "3.4 s",
+    "scoringOptions": {
+     "p10": 1800,
+     "median": 3000
+    }
+   },
+   "largest-contentful-paint": {
+    "id": "largest-contentful-paint",
+    "title": "Largest Contentful Paint",
+    "score": 0.13,
+    "scoreDisplayMode": "numeric",
+    "numericValue": 5969.65831055911,
+    "numericUnit": "millisecond",
+    "displayValue": "6.0 s",
+    "scoringOptions": {
+     "p10": 2500,
+     "median": 4000
+    }
+   },
+   "cumulative-layout-shift": {
+    "id": "cumulative-layout-shift",
+    "title": "Cumulative Layout Shift",
+    "score": 1,
+    "scoreDisplayMode": "numeric",
+    "numericValue": 0.00022706714402632343,
+    "numericUnit": "unitless",
+    "displayValue": "0",
+    "scoringOptions": {
+     "p10": 0.1,
+     "median": 0.25
+    },
+    "details": {
+     "type": "debugdata",
+     "items": [
+      {
+       "cumulativeLayoutShiftMainFrame": 0.00022706714402632343,
+       "newEngineResult": {
+        "cumulativeLayoutShift": 0.00022706714402632343,
+        "cumulativeLayoutShiftMainFrame": 0.00022706714402632343
+       },
+       "newEngineResultDiffered": false
+      }
+     ]
+    }
+   },
+   "interactive": {
+    "id": "interactive",
+    "title": "Time to Interactive",
+    "score": 0.65,
+    "scoreDisplayMode": "numeric",
+    "numericValue": 5969.658310559111,
+    "numericUnit": "millisecond",
+    "displayValue": "6.0 s"
+   },
+   "total-blocking-time": {
+    "id": "total-blocking-time",
+    "title": "Total Blocking Time",
+    "score": 0.1,
+    "scoreDisplayMode": "numeric",
+    "numericValue": 1733,
+    "numericUnit": "millisecond",
+    "displayValue": "1,730 ms",
+    "scoringOptions": {
+     "p10": 200,
+     "median": 600
+    }
+   },
+   "speed-index": {
+    "id": "speed-index",
+    "title": "Speed Index",
+    "score": 0.84,
+    "scoreDisplayMode": "numeric",
+    "numericValue": 3783.95752951555,
+    "numericUnit": "millisecond",
+    "displayValue": "3.8 s",
+    "scoringOptions": {
+     "p10": 3387,
+     "median": 5800
+    }
+   },
+   "server-response-time": {
+    "id": "server-response-time",
+    "title": "Initial server response time was short",
+    "score": 1,
+    "scoreDisplayMode": "informative",
+    "numericValue": 4.025,
+    "numericUnit": "millisecond",
+    "displayValue": "Root document took 0 ms",
+    "metricSavings": {
+     "FCP": 0,
+     "LCP": 0
+    },
+    "details": {
+     "type": "opportunity",
+     "items": [
+      {
+       "url": "https://sitio.com/",
+       "responseTime": 4.025
+      }
+     ],
+     "overallSavingsMs": 0
+    },
+    "guidanceLevel": 1
+   },
+   "metrics": {
+    "id": "metrics",
+    "title": "Metrics",
+    "score": 1,
+    "scoreDisplayMode": "informative",
+    "numericValue": 5970,
+    "numericUnit": "millisecond",
+    "details": {
+     "type": "debugdata",
+     "items": [
+      {
+       "firstContentfulPaint": 3377,
+       "largestContentfulPaint": 5970,
+       "interactive": 5970,
+       "speedIndex": 3784,
+       "totalBlockingTime": 1733,
+       "maxPotentialFID": 1491,
+       "cumulativeLayoutShift": 0.00022706714402632343,
+       "cumulativeLayoutShiftMainFrame": 0.00022706714402632343,
+       "timeToFirstByte": 458,
+       "observedTimeOrigin": 0,
+       "observedTimeOriginTs": 355196656,
+       "observedNavigationStart": 0,
+       "observedNavigationStartTs": 355196656,
+       "observedFirstPaint": 410,
+       "observedFirstPaintTs": 355606577,
+       "observedFirstContentfulPaint": 410,
+       "observedFirstContentfulPaintTs": 355606577,
+       "observedFirstContentfulPaintAllFrames": 410,
+       "observedFirstContentfulPaintAllFramesTs": 355606577,
+       "observedLargestContentfulPaint": 1932,
+       "observedLargestContentfulPaintTs": 357128353,
+       "observedLargestContentfulPaintAllFrames": 1932,
+       "observedLargestContentfulPaintAllFramesTs": 357128353,
+       "observedTraceEnd": 3733,
+       "observedTraceEndTs": 358929538,
+       "observedLoad": 389,
+       "observedLoadTs": 355585221,
+       "observedDomContentLoaded": 383,
+       "observedDomContentLoadedTs": 355580141,
+       "observedCumulativeLayoutShift": 0.00022706714402632343,
+       "observedCumulativeLayoutShiftMainFrame": 0.00022706714402632343,
+       "observedFirstVisualChange": 444,
+       "observedFirstVisualChangeTs": 355640656,
+       "observedLastVisualChange": 2831,
+       "observedLastVisualChangeTs": 358027656,
+       "observedSpeedIndex": 1373,
+       "observedSpeedIndexTs": 356569593
+      },
+      {
+       "lcpInvalidated": false
+      }
+     ]
+    }
+   },
+   "network-requests": {
+    "id": "network-requests",
+    "title": "Network Requests",
+    "score": 1,
+    "scoreDisplayMode": "informative",
+    "details": {
+     "type": "table",
+     "items": [
+      {
+       "url": "https://sitio.com/",
+       "sessionTargetType": "page",
+       "protocol": "http/1.1",
+       "rendererStartTime": 0,
+       "networkRequestTime": 1.9249999999301508,
+       "networkEndTime": 8.529999999969732,
+       "finished": true,
+       "transferSize": 1176,
+       "resourceSize": 3513,
+       "statusCode": 200,
+       "mimeType": "text/html",
+       "resourceType": "Document",
+       "priority": "VeryHigh",
+       "experimentalFromMainFrame": true,
+       "entity": "sitio.com"
+      },
+      {
+       "url": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+       "sessionTargetType": "page",
+       "protocol": "h2",
+       "rendererStartTime": 22.701999999932013,
+       "networkRequestTime": 23.7039999999688,
+       "networkEndTime": 350.2579999999725,
+       "finished": true,
+       "transferSize": 1268,
+       "resourceSize": 15042,
+       "statusCode": 200,
+       "mimeType": "text/css",
+       "resourceType": "Stylesheet",
+       "priority": "VeryHigh",
+       "experimentalFromMainFrame": true,
+       "entity": "Google Fonts"
+      },
+      {
+       "url": "https://sitio.com/assets/index-Ci6XohFn.js",
+       "sessionTargetType": "page",
+       "protocol": "http/1.1",
+       "rendererStartTime": 23.209999999962747,
+       "networkRequestTime": 28.876999999920372,
+       "networkEndTime": 80.74099999997998,
+       "finished": true,
+       "transferSize": 88665,
+       "resourceSize": 301136,
+       "statusCode": 200,
+       "mimeType": "application/javascript",
+       "resourceType": "Script",
+       "priority": "High",
+       "experimentalFromMainFrame": true,
+       "entity": "sitio.com"
+      },
+      {
+       "url": "https://sitio.com/assets/chunk-BEqpzyXh.js",
+       "sessionTargetType": "page",
+       "protocol": "http/1.1",
+       "rendererStartTime": 23.353999999933876,
+       "networkRequestTime": 36.04699999996228,
+       "networkEndTime": 56.99699999997392,
+       "finished": true,
+       "transferSize": 711,
+       "resourceSize": 817,
+       "statusCode": 200,
+       "mimeType": "application/javascript",
+       "resourceType": "Script",
+       "priority": "High",
+       "isLinkPreload": true,
+       "experimentalFromMainFrame": true,
+       "entity": "sitio.com"
+      }
+     ]
+    }
+   },
+   "resource-summary": {
+    "id": "resource-summary",
+    "title": "Resources Summary",
+    "score": 1,
+    "scoreDisplayMode": "informative",
+    "details": {
+     "type": "table",
+     "items": [
+      {
+       "resourceType": "total",
+       "label": "Total",
+       "requestCount": 52,
+       "transferSize": 525061
+      },
+      {
+       "resourceType": "script",
+       "label": "Script",
+       "requestCount": 39,
+       "transferSize": 404225
+      },
+      {
+       "resourceType": "other",
+       "label": "Other",
+       "requestCount": 9,
+       "transferSize": 55212
+      },
+      {
+       "resourceType": "font",
+       "label": "Font",
+       "requestCount": 1,
+       "transferSize": 48794
+      }
+     ]
+    }
+   },
+   "unused-javascript": {
+    "id": "unused-javascript",
+    "title": "Reduce unused JavaScript",
+    "score": 0,
+    "scoreDisplayMode": "metricSavings",
+    "numericValue": 1640,
+    "numericUnit": "millisecond",
+    "displayValue": "Potential savings of 143 KiB",
+    "metricSavings": {
+     "FCP": 300,
+     "LCP": 1650
+    },
+    "details": {
+     "type": "opportunity",
+     "items": [
+      {
+       "url": "https://sitio.com/assets/CartesianChart-DbA5h0X5.js",
+       "totalBytes": 99199,
+       "wastedBytes": 80763,
+       "wastedPercent": 81.41571185076464
+      },
+      {
+       "url": "https://sitio.com/assets/index-Ci6XohFn.js",
+       "totalBytes": 88426,
+       "wastedBytes": 44191,
+       "wastedPercent": 49.97475888088849
+      },
+      {
+       "url": "https://sitio.com/assets/proxy-kB6vOJqu.js",
+       "totalBytes": 38876,
+       "wastedBytes": 21956,
+       "wastedPercent": 56.477220909505455
+      }
+     ],
+     "overallSavingsMs": 1640,
+     "overallSavingsBytes": 146910,
+     "sortedBy": [
+      "wastedBytes"
+     ]
+    },
+    "guidanceLevel": 1
+   },
+   "mainthread-work-breakdown": {
+    "id": "mainthread-work-breakdown",
+    "title": "Minimize main-thread work",
+    "score": 0,
+    "scoreDisplayMode": "metricSavings",
+    "numericValue": 6413.63999999993,
+    "numericUnit": "millisecond",
+    "displayValue": "6.4 s",
+    "metricSavings": {
+     "TBT": 1750
+    },
+    "details": {
+     "type": "table",
+     "items": [
+      {
+       "group": "scriptEvaluation",
+       "groupLabel": "Script Evaluation",
+       "duration": 2623.755999999936
+      },
+      {
+       "group": "styleLayout",
+       "groupLabel": "Style & Layout",
+       "duration": 2216.923999999998
+      },
+      {
+       "group": "other",
+       "groupLabel": "Other",
+       "duration": 1241.3159999999968
+      },
+      {
+       "group": "paintCompositeRender",
+       "groupLabel": "Rendering",
+       "duration": 239.56399999999974
+      }
+     ],
+     "sortedBy": [
+      "duration"
+     ]
+    },
+    "guidanceLevel": 1
+   },
+   "uses-optimized-images": {
+    "id": "uses-optimized-images",
+    "title": "Efficiently encode images",
+    "score": 1,
+    "scoreDisplayMode": "metricSavings",
+    "numericValue": 0,
+    "numericUnit": "millisecond",
+    "displayValue": "",
+    "warnings": [],
+    "metricSavings": {
+     "FCP": 0,
+     "LCP": 0
+    },
+    "details": {
+     "type": "opportunity",
+     "items": [],
+     "overallSavingsMs": 0,
+     "overallSavingsBytes": 0,
+     "sortedBy": [
+      "wastedBytes"
+     ]
+    },
+    "guidanceLevel": 2
+   },
+   "dom-size": {
+    "id": "dom-size",
+    "title": "Avoid an excessive DOM size",
+    "score": 0,
+    "scoreDisplayMode": "metricSavings",
+    "numericValue": 1642,
+    "numericUnit": "element",
+    "displayValue": "1,642 elements",
+    "metricSavings": {
+     "TBT": 900
+    },
+    "details": {
+     "type": "table",
+     "items": [
+      {
+       "statistic": "Total DOM Elements",
+       "value": {
+        "type": "numeric",
+        "granularity": 1,
+        "value": 1642
+       }
+      },
+      {
+       "node": {
+        "type": "node",
+        "lhId": "1-36-rect",
+        "path": "1,HTML,1,BODY,0,DIV,0,DIV,1,MAIN,2,DIV,0,DIV,0,DIV,1,DIV,0,DIV,0,DIV,0,DIV,0,DIV,0,svg,0,rect",
+        "selector": "div.flex > div.flex > svg.lucide > rect",
+        "boundingRect": {
+         "top": 1350,
+         "bottom": 1355,
+         "left": 67,
+         "right": 78,
+         "width": 11,
+         "height": 4
+        },
+        "snippet": "<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\">",
+        "nodeLabel": "div.flex > div.flex > svg.lucide > rect"
+       },
+       "statistic": "Maximum DOM Depth",
+       "value": {
+        "type": "numeric",
+        "granularity": 1,
+        "value": 14
+       }
+      },
+      {
+       "node": {
+        "type": "node",
+        "lhId": "1-37-DIV",
+        "path": "1,HTML,1,BODY,0,DIV,0,DIV,1,MAIN,2,DIV,10,DIV,0,DIV,1,DIV,0,DIV",
+        "selector": "div > div.bg-white > div.px-6 > div.space-y-3",
+        "boundingRect": {
+         "top": 10013,
+         "bottom": 14033,
+         "left": 41,
+         "right": 371,
+         "width": 330,
+         "height": 4020
+        },
+        "snippet": "<div class=\"space-y-3\">",
+        "nodeLabel": "REST API de usuarios: La REST API expone los nombres de usuario del sitio. Esto…"
+       },
+       "statistic": "Maximum Child Elements",
+       "value": {
+        "type": "numeric",
+        "granularity": 1,
+        "value": 25
+       }
+      }
+     ]
+    },
+    "guidanceLevel": 1
+   },
+   "third-party-summary": {
+    "id": "third-party-summary",
+    "title": "Minimize third-party usage",
+    "score": 1,
+    "scoreDisplayMode": "informative",
+    "displayValue": "Third-party code blocked the main thread for 0 ms",
+    "metricSavings": {
+     "TBT": 0
+    },
+    "details": {
+     "type": "table",
+     "items": [
+      {
+       "mainThreadTime": 4.108,
+       "blockingTime": 0,
+       "transferSize": 50062,
+       "tbtImpact": 0,
+       "entity": "Google Fonts",
+       "subItems": {
+        "type": "subitems",
+        "items": [
+         {
+          "url": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2",
+          "mainThreadTime": 0,
+          "blockingTime": 0,
+          "transferSize": 48794,
+          "tbtImpact": 0
+         },
+         {
+          "url": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "mainThreadTime": 4.108,
+          "blockingTime": 0,
+          "transferSize": 1268,
+          "tbtImpact": 0
+         }
+        ]
+       }
+      }
+     ],
+     "summary": {
+      "wastedBytes": 50062,
+      "wastedMs": 0
+     },
+     "isEntityGrouped": true
+    },
+    "guidanceLevel": 1
+   },
+   "uses-long-cache-ttl": {
+    "id": "uses-long-cache-ttl",
+    "title": "Uses efficient cache policy on static assets",
+    "score": 1,
+    "scoreDisplayMode": "metricSavings",
+    "numericValue": 0,
+    "numericUnit": "byte",
+    "displayValue": "0 resources found",
+    "details": {
+     "type": "table",
+     "items": []
+    },
+    "guidanceLevel": 3
+   }
+  },
+  "categories": {
+   "performance": {
+    "score": 0.43,
+    "auditRefs": [
+     {
+      "id": "first-contentful-paint",
+      "weight": 10,
+      "group": "metrics",
+      "acronym": "FCP"
+     },
+     {
+      "id": "largest-contentful-paint",
+      "weight": 25,
+      "group": "metrics",
+      "acronym": "LCP"
+     },
+     {
+      "id": "total-blocking-time",
+      "weight": 30,
+      "group": "metrics",
+      "acronym": "TBT"
+     },
+     {
+      "id": "cumulative-layout-shift",
+      "weight": 25,
+      "group": "metrics",
+      "acronym": "CLS"
+     },
+     {
+      "id": "speed-index",
+      "weight": 10,
+      "group": "metrics",
+      "acronym": "SI"
+     },
+     {
+      "id": "interactive",
+      "weight": 0,
+      "group": "hidden",
+      "acronym": "TTI"
+     },
+     {
+      "id": "unused-javascript",
+      "weight": 0,
+      "group": "diagnostics"
+     },
+     {
+      "id": "uses-optimized-images",
+      "weight": 0,
+      "group": "diagnostics"
+     },
+     {
+      "id": "server-response-time",
+      "weight": 0,
+      "group": "diagnostics"
+     },
+     {
+      "id": "uses-long-cache-ttl",
+      "weight": 0,
+      "group": "diagnostics"
+     },
+     {
+      "id": "dom-size",
+      "weight": 0,
+      "group": "diagnostics"
+     },
+     {
+      "id": "mainthread-work-breakdown",
+      "weight": 0,
+      "group": "diagnostics"
+     },
+     {
+      "id": "third-party-summary",
+      "weight": 0,
+      "group": "diagnostics"
+     },
+     {
+      "id": "network-requests",
+      "weight": 0,
+      "group": "hidden"
+     },
+     {
+      "id": "metrics",
+      "weight": 0,
+      "group": "hidden"
+     },
+     {
+      "id": "resource-summary",
+      "weight": 0,
+      "group": "hidden"
+     }
+    ]
+   }
+  }
+ }
+}

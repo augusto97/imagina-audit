@@ -1,25 +1,100 @@
 <?php
 /**
- * Wrapper seguro de cURL para peticiones HTTP externas
- * Incluye protección anti-SSRF, timeouts, límites de tamaño y reintentos
+ * Wrapper seguro de cURL para peticiones HTTP externas.
+ *
+ * - Anti-SSRF: cada URL (y cada redirect) se valida y la IP resuelta se fija
+ *   en la conexión, así que un cambio de DNS a mitad de camino no sirve.
+ * - Tope de tamaño sobre los bytes YA descomprimidos: una respuesta gzip
+ *   pequeña que se expande a cientos de MB se corta igual.
+ * - Todas las peticiones pasan por el mismo motor paralelo (curl_multi), que
+ *   reutiliza conexiones y limita cuántas van a la vez al mismo host.
  */
 
 class Fetcher {
     private const USER_AGENT = 'ImaginaAudit/1.0 (+https://imaginawp.com)';
     private const MAX_REDIRECTS = 5;
-    private const MAX_RESPONSE_SIZE = 5 * 1024 * 1024; // 5MB
+    private const MAX_RESPONSE_SIZE = 5 * 1024 * 1024; // 5MB descomprimidos
+    /** Las respuestas de PageSpeed son JSON grandes y vienen de Google. */
+    private const MAX_API_RESPONSE_SIZE = 20 * 1024 * 1024;
     private const DEFAULT_TIMEOUT = 10;
 
+    /** Peticiones simultáneas en total y contra un mismo host. */
+    private const MAX_PARALLEL = 24;
+    private const MAX_PER_HOST = 8;
+
+    /** Tope de memoria del memo por scan. Lo que no cabe se vuelve a pedir. */
+    private const MAX_SCAN_CACHE_BYTES = 32 * 1024 * 1024;
+
     /**
-     * Memo-cache por scan: clave = method:url. Los analyzers piden las
-     * mismas URLs (~10 redundantes por scan WP: /wp-json/wp/v2/users ×3,
-     * /robots.txt ×2, /?author=1 ×2, etc.). Con esto se ahorran ~5-10s.
-     * Se invalida al inicio de cada scan vía clearScanCache().
+     * Memo por scan. Varios analyzers piden las mismas URLs; con esto cada
+     * una se descarga una sola vez. Se vacía al empezar y terminar el scan.
      */
     private static array $scanCache = [];
+    private static int $scanCacheBytes = 0;
+    private static bool $scanActive = false;
 
+    /** Hosts del sitio auditado cuyo certificado falló: host → motivo. */
+    private static array $insecureHosts = [];
+
+    /** host → IP pública validada, durante el scan. */
+    private static array $dnsCache = [];
+
+    private static ?CurlMultiHandle $multi = null;
+
+    /** @var callable|null Sustituye la red en las pruebas automáticas. */
+    private static $transport = null;
+
+    /** Empieza un scan: nada del anterior sobrevive. */
     public static function clearScanCache(): void {
         self::$scanCache = [];
+        self::$scanCacheBytes = 0;
+        self::$insecureHosts = [];
+        self::$dnsCache = [];
+        self::$scanActive = true;
+        self::closeMulti();
+    }
+
+    /** Termina el scan: libera memoria, conexiones y excepciones de certificado. */
+    public static function endScan(): void {
+        self::clearScanCache();
+        self::$scanActive = false;
+    }
+
+    /**
+     * Sustituye la red por una función — solo para pruebas.
+     * Firma: fn(string $method, string $url): ?array con statusCode, headers,
+     * body y, opcionalmente, error / errorMessage / ttfb / httpVersion.
+     */
+    public static function setTransport(?callable $transport): void {
+        self::$transport = $transport;
+        self::clearScanCache();
+        self::$scanActive = $transport !== null;
+    }
+
+    public static function isFaked(): bool {
+        return self::$transport !== null;
+    }
+
+    /**
+     * Permite seguir auditando un host cuyo certificado es inválido. Solo debe
+     * llamarse para el sitio auditado y después de un error de certificado:
+     * el resto de validaciones (anti-SSRF incluida) siguen activas.
+     */
+    public static function allowInvalidCertificate(string $host, string $reason): void {
+        self::$insecureHosts[strtolower($host)] = $reason;
+        self::$scanCache = [];
+        self::$scanCacheBytes = 0;
+    }
+
+    /** Motivo del error de certificado del host, o null si no hubo. */
+    public static function certificateError(string $host): ?string {
+        return self::$insecureHosts[strtolower($host)] ?? null;
+    }
+
+    /** ¿El resultado falló por el certificado del sitio (y no por la red)? */
+    public static function isCertificateError(array $result): bool {
+        // 51/60: certificado no válido para el host o cadena no verificable.
+        return ($result['statusCode'] ?? 0) === 0 && in_array($result['error'] ?? 0, [51, 60], true);
     }
 
     /**
@@ -31,7 +106,8 @@ class Fetcher {
         string $body,
         string $finalUrl,
         float $responseTime,
-        string $httpVersion = ''
+        string $httpVersion = '',
+        array $extra = []
     ): array {
         return [
             'statusCode' => $statusCode,
@@ -40,6 +116,15 @@ class Fetcher {
             'finalUrl' => $finalUrl,
             'responseTime' => $responseTime,
             'httpVersion' => $httpVersion,
+            // Tiempo hasta el primer byte, sin contar DNS ni conexión (ms)
+            'ttfb' => $extra['ttfb'] ?? $responseTime,
+            // Código y mensaje de cURL cuando statusCode es 0
+            'error' => $extra['error'] ?? 0,
+            'errorMessage' => $extra['errorMessage'] ?? '',
+            // true si se cortó en el maxBytes que pidió el caller
+            'truncated' => $extra['truncated'] ?? false,
+            // Saltos previos: [['url' => ..., 'status' => ...], ...]
+            'redirects' => $extra['redirects'] ?? [],
         ];
     }
 
@@ -49,128 +134,365 @@ class Fetcher {
      * @param int $timeout Timeout en segundos
      * @param bool $followRedirects Si debe seguir redirecciones
      * @param int $retries Número de reintentos
+     * @param int|null $maxBytes Si se indica, corta ahí y devuelve lo recibido
+     *   con truncated=true. Sin él, pasarse del tope general es un error.
      * @return array Resultado del fetch
      */
     public static function get(
         string $url,
         int $timeout = self::DEFAULT_TIMEOUT,
         bool $followRedirects = true,
-        int $retries = 1
+        int $retries = 1,
+        ?int $maxBytes = null
     ): array {
-        // Cache hit: misma URL+method ya consultada en este scan.
-        $cacheKey = "GET:$url:$followRedirects";
-        if (isset(self::$scanCache[$cacheKey])) {
-            return self::$scanCache[$cacheKey];
+        $attempts = 1 + max(0, $retries);
+        for ($attempt = 1; ; $attempt++) {
+            $result = self::multiGet(['r' => $url], $timeout, $followRedirects, $maxBytes)['r'];
+            if ($result['statusCode'] > 0 || $attempt >= $attempts || !self::isRetryable($result)) {
+                return $result;
+            }
+            self::forget($url, $followRedirects);
+            if (self::$transport === null) usleep(500000);
         }
-        $result = self::request('GET', $url, null, $timeout, $followRedirects, $retries);
-        // Solo cachear respuestas válidas (status > 0) para no enmascarar
-        // errores de red transientes en re-fetches.
-        if (($result['statusCode'] ?? 0) > 0) {
-            self::$scanCache[$cacheKey] = $result;
-        }
-        return $result;
     }
 
     /**
      * Realiza un HEAD request
      */
     public static function head(string $url, int $timeout = 5): array {
-        return self::request('HEAD', $url, null, $timeout, false, 0);
+        return self::runBatch(['r' => self::job('HEAD', $url, null, $timeout, false, null)])['r'];
     }
 
     /**
      * Realiza un POST request con body JSON
      */
     public static function post(string $url, array $data, int $timeout = self::DEFAULT_TIMEOUT): array {
-        return self::request('POST', $url, json_encode($data), $timeout, true, 1);
-    }
-
-    /**
-     * Ejecuta una petición HTTP con validación anti-SSRF en cada hop.
-     *
-     * Los redirects se siguen manualmente (no con CURLOPT_FOLLOWLOCATION) para
-     * re-validar cada URL destino contra SSRF. Esto cierra el hueco donde
-     * evil.com redirige a 127.0.0.1 / 169.254.169.254 / etc.
-     */
-    private static function request(
-        string $method,
-        string $url,
-        ?string $body,
-        int $timeout,
-        bool $followRedirects,
-        int $retries
-    ): array {
-        $attempt = 0;
-        $maxAttempts = 1 + $retries;
-        $result = self::createResult(0, [], '', $url, 0);
-
-        while ($attempt < $maxAttempts) {
-            $attempt++;
-            $result = self::followChain($method, $url, $body, $timeout, $followRedirects);
-
-            if ($result['statusCode'] > 0) {
-                return $result;
-            }
-
-            // Solo reintentar en timeout (statusCode === 0)
-            if ($attempt < $maxAttempts) {
-                usleep(500000); // Esperar 0.5s antes de reintentar
-            }
+        $job = self::job('POST', $url, (string) json_encode($data), $timeout, true, null);
+        $result = self::runBatch(['r' => $job])['r'];
+        if ($result['statusCode'] === 0 && self::isRetryable($result)) {
+            if (self::$transport === null) usleep(500000);
+            $result = self::runBatch(['r' => $job])['r'];
         }
-
         return $result;
     }
 
     /**
-     * Sigue la cadena de redirects manualmente, validando SSRF en cada hop.
+     * Realiza múltiples GET en paralelo. Preserva las claves de entrada y
+     * comparte memo con get(): lo ya descargado en este scan no se repite.
+     *
+     * @param array $urls Mapa clave → URL
+     * @param int $timeout Timeout por petición en segundos
+     * @return array Mapa clave → resultado (mismo shape que get())
      */
-    private static function followChain(
-        string $method,
-        string $url,
-        ?string $body,
-        int $timeout,
-        bool $followRedirects
+    public static function multiGet(
+        array $urls,
+        int $timeout = 30,
+        bool $followRedirects = false,
+        ?int $maxBytes = null
     ): array {
-        $currentUrl = $url;
-        $hops = 0;
+        $results = [];
+        $jobs = [];
+        $sameUrl = [];
 
-        while (true) {
-            $ssrf = self::validateUrlForRequest($currentUrl);
-            if ($ssrf === null) {
-                // Bloqueado por SSRF
-                return self::createResult(0, [], '', $currentUrl, 0);
+        foreach ($urls as $key => $url) {
+            $cached = self::recall($url, $followRedirects, $maxBytes);
+            if ($cached !== null) {
+                $results[$key] = $cached;
+            } elseif (isset($sameUrl[$url])) {
+                $sameUrl[$url][] = $key;
+            } else {
+                $sameUrl[$url] = [$key];
+                $jobs[$key] = self::job('GET', $url, null, $timeout, $followRedirects, $maxBytes);
             }
+        }
 
-            // Nunca dejamos que cURL siga redirects — los seguimos aquí
-            $result = self::executeRequest(
-                $method,
-                $currentUrl,
-                $body,
-                $timeout,
-                false,
-                $ssrf['dnsResolve']
-            );
+        foreach (self::runBatch($jobs) as $key => $result) {
+            $url = $jobs[$key]['url'];
+            self::remember($url, $followRedirects, $maxBytes, $result);
+            foreach ($sameUrl[$url] as $k) $results[$k] = $result;
+        }
 
-            $status = $result['statusCode'];
-            $isRedirect = $status >= 300 && $status < 400 && !empty($result['headers']['location']);
+        // Mismo orden de claves que la entrada
+        $ordered = [];
+        foreach ($urls as $key => $_) $ordered[$key] = $results[$key];
+        return $ordered;
+    }
 
-            if (!$followRedirects || !$isRedirect || $hops >= self::MAX_REDIRECTS) {
-                return $result;
+    // ─── Memo por scan ─────────────────────────────────────────────
+
+    private static function recall(string $url, bool $follow, ?int $maxBytes): ?array {
+        // Fuera de un scan (p. ej. mediciones repetidas) cada petición es nueva.
+        if (!self::$scanActive) return null;
+        $entry = self::$scanCache["$url|" . (int) $follow] ?? null;
+        if ($entry === null) return null;
+        // Una respuesta cortada solo sirve a quien pide igual o menos.
+        if ($entry['result']['truncated'] && ($maxBytes === null || $maxBytes > $entry['limit'])) return null;
+        // Y un "demasiado grande" no vale para quien acepta la respuesta cortada.
+        if ($entry['result']['error'] === CURLE_FILESIZE_EXCEEDED && $maxBytes !== null) return null;
+        return $entry['result'];
+    }
+
+    private static function remember(string $url, bool $follow, ?int $maxBytes, array $result): void {
+        // También se guardan los fallos: repetir una URL que ya agotó su
+        // timeout solo suma espera.
+        if (!self::$scanActive) return;
+        $size = strlen($result['body']);
+        if (self::$scanCacheBytes + $size > self::MAX_SCAN_CACHE_BYTES) return;
+        self::forget($url, $follow);
+        self::$scanCacheBytes += $size;
+        self::$scanCache["$url|" . (int) $follow] = ['limit' => $maxBytes ?? self::MAX_RESPONSE_SIZE, 'result' => $result];
+    }
+
+    /** Olvida lo recordado de una URL para poder pedirla otra vez en el mismo scan. */
+    public static function forgetUrl(string $url): void {
+        self::forget($url, true);
+        self::forget($url, false);
+    }
+
+    private static function forget(string $url, bool $follow): void {
+        $key = "$url|" . (int) $follow;
+        if (!isset(self::$scanCache[$key])) return;
+        self::$scanCacheBytes -= strlen(self::$scanCache[$key]['result']['body']);
+        unset(self::$scanCache[$key]);
+    }
+
+    // ─── Motor paralelo ────────────────────────────────────────────
+
+    private static function job(string $method, string $url, ?string $body, int $timeout, bool $follow, ?int $maxBytes): array {
+        return [
+            'method' => $method, 'url' => $url, 'body' => $body,
+            'timeout' => $timeout, 'follow' => $follow, 'maxBytes' => $maxBytes,
+            'redirects' => [],
+        ];
+    }
+
+    /** Solo se reintentan fallos de red, no los que darán siempre lo mismo. */
+    private static function isRetryable(array $result): bool {
+        // 0 = bloqueada por SSRF/DNS, 51/60 = certificado, 63 = demasiado grande
+        return !in_array($result['error'], [0, 51, 60, 63], true);
+    }
+
+    /**
+     * Ejecuta un lote de peticiones en paralelo.
+     *
+     * Los redirects se siguen aquí (no con CURLOPT_FOLLOWLOCATION) para
+     * re-validar cada destino: evita que evil.com redirija a 127.0.0.1.
+     */
+    private static function runBatch(array $jobs): array {
+        $results = [];
+        $queue = [];
+        foreach ($jobs as $key => $job) $queue[] = $job + ['key' => $key];
+        $active = [];
+        $perHost = [];
+
+        while ($queue || $active) {
+            foreach ($queue as $i => $job) {
+                if (count($active) >= self::MAX_PARALLEL) break;
+                $host = strtolower((string) parse_url($job['url'], PHP_URL_HOST));
+                if (($perHost[$host] ?? 0) >= self::MAX_PER_HOST) continue;
+                unset($queue[$i]);
+
+                $target = self::validateUrlForRequest($job['url']);
+                if ($target === null) {
+                    $results[$job['key']] = self::createResult(0, [], '', $job['url'], 0, '', [
+                        'errorMessage' => 'blocked', 'redirects' => $job['redirects'],
+                    ]);
+                    continue;
+                }
+                if (self::$transport !== null) {
+                    self::settle($job, self::fakeResponse($job), $queue, $results);
+                    continue;
+                }
+                $state = self::open($job, $target);
+                $active[spl_object_id($state->ch)] = ['job' => $job, 'state' => $state, 'host' => $host];
+                $perHost[$host] = ($perHost[$host] ?? 0) + 1;
             }
+            if (!$active) continue;
 
-            $nextUrl = self::resolveRedirectUrl($currentUrl, $result['headers']['location']);
-            if ($nextUrl === null) {
-                return $result; // Location inválida, devolvemos lo que tenemos
+            $status = curl_multi_exec(self::multi(), $running);
+            $finished = false;
+            while ($info = curl_multi_info_read(self::multi())) {
+                $finished = true;
+                $entry = $active[spl_object_id($info['handle'])];
+                unset($active[spl_object_id($info['handle'])]);
+                $perHost[$entry['host']]--;
+                self::settle($entry['job'], self::close($entry['job'], $entry['state'], $info['result']), $queue, $results);
             }
+            if ($status !== CURLM_OK) {
+                // Fallo del propio motor: nada de lo que quede activo va a terminar.
+                foreach ($active as $entry) {
+                    $results[$entry['job']['key']] = self::close($entry['job'], $entry['state'], CURLE_FAILED_INIT);
+                }
+                $active = [];
+                self::closeMulti();
+            } elseif (!$finished && $running > 0) {
+                curl_multi_select(self::multi(), 0.2);
+            }
+        }
 
-            $currentUrl = $nextUrl;
-            $hops++;
-            // Solo GET para redirects (las normas HTTP permiten 307/308 preservar método,
-            // pero en auditoría queremos simplicidad: leemos, no operamos)
-            $method = 'GET';
-            $body = null;
+        return $results;
+    }
+
+    /** Guarda el resultado, o vuelve a encolar el trabajo si hay que seguir un redirect. */
+    private static function settle(array $job, array $result, array &$queue, array &$results): void {
+        $status = $result['statusCode'];
+        $location = $result['headers']['location'] ?? '';
+        if ($job['follow'] && $status >= 300 && $status < 400 && $location !== '' && count($job['redirects']) < self::MAX_REDIRECTS) {
+            $next = self::resolveRedirectUrl($job['url'], $location);
+            if ($next !== null) {
+                $job['redirects'][] = ['url' => $job['url'], 'status' => $status];
+                // Tras un redirect siempre GET: en auditoría leemos, no operamos.
+                $queue[] = ['url' => $next, 'method' => 'GET', 'body' => null] + $job;
+                return;
+            }
+        }
+        $result['redirects'] = $job['redirects'];
+        $results[$job['key']] = $result;
+    }
+
+    /** Prepara un handle y lo añade al motor. */
+    private static function open(array $job, array $target): object {
+        $state = (object) ['ch' => curl_init(), 'headers' => [], 'body' => '', 'full' => false];
+        $limit = $job['maxBytes'] ?? self::sizeLimit($target['host']);
+        $verify = !isset(self::$insecureHosts[strtolower($target['host'])]);
+
+        $opts = [
+            CURLOPT_URL => $job['url'],
+            CURLOPT_TIMEOUT => $job['timeout'],
+            CURLOPT_CONNECTTIMEOUT => min(5, $job['timeout']),
+            CURLOPT_USERAGENT => self::USER_AGENT,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_SSL_VERIFYPEER => $verify,
+            CURLOPT_SSL_VERIFYHOST => $verify ? 2 : 0,
+            CURLOPT_ENCODING => '', // Aceptar gzip, deflate, br
+            CURLOPT_HTTPHEADER => [
+                'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                'Accept-Language: es,en;q=0.5',
+            ],
+            CURLOPT_HEADERFUNCTION => function ($ch, $line) use ($state) {
+                self::collectHeader($state->headers, $line);
+                return strlen($line);
+            },
+            // Con WRITEFUNCTION el tope se aplica a lo ya descomprimido.
+            CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use ($state, $limit) {
+                $room = $limit - strlen($state->body);
+                if (strlen($chunk) > $room) {
+                    $state->body .= substr($chunk, 0, $room);
+                    $state->full = true;
+                    return -1; // aborta la descarga
+                }
+                $state->body .= $chunk;
+                return strlen($chunk);
+            },
+        ];
+        if (defined('CURLOPT_PIPEWAIT')) $opts[CURLOPT_PIPEWAIT] = true; // aprovechar HTTP/2
+        if ($target['dnsResolve'] !== null) $opts[CURLOPT_RESOLVE] = [$target['dnsResolve']];
+        if ($job['method'] === 'HEAD') $opts[CURLOPT_NOBODY] = true;
+        if ($job['method'] === 'POST') {
+            $opts[CURLOPT_POST] = true;
+            $opts[CURLOPT_POSTFIELDS] = (string) $job['body'];
+            $opts[CURLOPT_HTTPHEADER] = ['Content-Type: application/json', 'Accept: application/json'];
+        }
+
+        curl_setopt_array($state->ch, $opts);
+        curl_multi_add_handle(self::multi(), $state->ch);
+        return $state;
+    }
+
+    /** Convierte un handle terminado en resultado y lo libera. */
+    private static function close(array $job, object $state, int $errno): array {
+        $ch = $state->ch;
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $total = round((float) curl_getinfo($ch, CURLINFO_TOTAL_TIME) * 1000, 2);
+        $ttfb = max(0.0, (float) curl_getinfo($ch, CURLINFO_STARTTRANSFER_TIME) - (float) curl_getinfo($ch, CURLINFO_PRETRANSFER_TIME));
+        $version = match (curl_getinfo($ch, CURLINFO_HTTP_VERSION)) {
+            CURL_HTTP_VERSION_1_0 => '1.0',
+            CURL_HTTP_VERSION_2_0 => '2',
+            30, 31, 3 => '3',
+            default => '1.1',
+        };
+        $message = $errno !== 0 ? (curl_error($ch) ?: (string) curl_strerror($errno)) : '';
+        curl_multi_remove_handle(self::multi(), $ch);
+        curl_close($ch);
+
+        $truncated = $state->full && $job['maxBytes'] !== null;
+        if ($truncated) {
+            $errno = 0;
+            $message = '';
+        } elseif ($state->full) {
+            $errno = CURLE_FILESIZE_EXCEEDED;
+            $message = 'response too large';
+        }
+        if ($errno !== 0) {
+            Logger::warning('cURL error: ' . $message, ['url' => $job['url']]);
+            $status = 0;
+            $state->body = '';
+        }
+
+        return self::createResult($status, $state->headers, $state->body, $job['url'], $total, $version, [
+            'ttfb' => round($ttfb * 1000, 2),
+            'error' => $errno,
+            'errorMessage' => $message,
+            'truncated' => $truncated,
+        ]);
+    }
+
+    /** Respuesta de la red simulada, con los mismos topes que la real. */
+    private static function fakeResponse(array $job): array {
+        $r = (self::$transport)($job['method'], $job['url']) ?? ['statusCode' => 404];
+        $body = $job['method'] === 'HEAD' ? '' : (string) ($r['body'] ?? '');
+        $host = strtolower((string) parse_url($job['url'], PHP_URL_HOST));
+        if (in_array($r['error'] ?? 0, [51, 60], true) && isset(self::$insecureHosts[$host])) {
+            unset($r['error'], $r['errorMessage']);
+        } elseif (!empty($r['error'])) {
+            $r['statusCode'] = 0;
+            $body = '';
+        }
+        $truncated = $job['maxBytes'] !== null && strlen($body) > $job['maxBytes'];
+        if ($truncated) $body = substr($body, 0, $job['maxBytes']);
+        return self::createResult(
+            (int) ($r['statusCode'] ?? 200),
+            array_change_key_case($r['headers'] ?? []),
+            $body,
+            $job['url'],
+            (float) ($r['responseTime'] ?? 100),
+            (string) ($r['httpVersion'] ?? '2'),
+            ['truncated' => $truncated] + $r
+        );
+    }
+
+    private static function sizeLimit(string $host): int {
+        return str_ends_with(strtolower($host), '.googleapis.com') ? self::MAX_API_RESPONSE_SIZE : self::MAX_RESPONSE_SIZE;
+    }
+
+    /** Acumula un header. Los repetidos se unen (Set-Cookie, con salto de línea). */
+    private static function collectHeader(array &$headers, string $line): void {
+        if (str_starts_with($line, 'HTTP/')) {
+            $headers = []; // empieza otra respuesta (p. ej. tras un 103)
+            return;
+        }
+        $parts = explode(':', $line, 2);
+        if (count($parts) !== 2) return;
+        $name = strtolower(trim($parts[0]));
+        $value = trim($parts[1]);
+        if (!isset($headers[$name]) || $name === 'location') {
+            $headers[$name] = $value;
+        } else {
+            $headers[$name] .= ($name === 'set-cookie' ? "\n" : ', ') . $value;
         }
     }
+
+    /** Motor compartido: conserva las conexiones abiertas entre lotes. */
+    private static function multi(): CurlMultiHandle {
+        return self::$multi ??= curl_multi_init();
+    }
+
+    private static function closeMulti(): void {
+        if (self::$multi !== null) curl_multi_close(self::$multi);
+        self::$multi = null;
+    }
+
+    // ─── Anti-SSRF ─────────────────────────────────────────────────
 
     /**
      * Valida una URL contra SSRF. Retorna null si debe bloquearse.
@@ -191,33 +513,46 @@ class Fetcher {
 
         $host = $parsed['host'];
         $port = $parsed['port'] ?? ($scheme === 'https' ? 443 : 80);
-        $resolvedIp = null;
-
-        if (filter_var($host, FILTER_VALIDATE_IP)) {
-            // Es IP directa
-            if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-                Logger::warning("SSRF bloqueado: IP privada $host");
-                return null;
-            }
-        } else {
-            // Resolver DNS y fijar la IP en cURL (anti DNS-rebinding dentro del request)
-            $resolvedIp = gethostbyname($host);
-            if ($resolvedIp === $host) {
-                Logger::warning("SSRF bloqueado: no se pudo resolver $host");
-                return null;
-            }
-            if (filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-                Logger::warning("SSRF bloqueado: $host resuelve a IP privada $resolvedIp");
-                return null;
-            }
-        }
+        $resolvedIp = self::hostIp($host);
+        if ($resolvedIp === null) return null;
 
         return [
             'host' => $host,
             'port' => $port,
-            'resolvedIp' => $resolvedIp,
-            'dnsResolve' => $resolvedIp ? "$host:$port:$resolvedIp" : null,
+            'resolvedIp' => $resolvedIp === $host ? null : $resolvedIp,
+            'dnsResolve' => $resolvedIp === $host ? null : "$host:$port:$resolvedIp",
         ];
+    }
+
+    /** IP pública del host (él mismo si ya es una IP), o null si no se permite. */
+    public static function hostIp(string $host): ?string {
+        $key = strtolower($host);
+        if (isset(self::$dnsCache[$key])) return self::$dnsCache[$key];
+
+        $isIp = filter_var($host, FILTER_VALIDATE_IP) !== false;
+        if (!$isIp && self::$transport !== null) {
+            return $key === 'localhost' ? null : '203.0.113.10'; // sin DNS en las pruebas
+        }
+        $ip = $isIp ? $host : gethostbyname($host);
+        if (!$isIp && $ip === $host) {
+            Logger::warning("SSRF bloqueado: no se pudo resolver $host");
+            return null;
+        }
+        if (!self::isPublicIp($ip)) {
+            Logger::warning("SSRF bloqueado: $host apunta a la IP no pública $ip");
+            return null;
+        }
+        if (self::$scanActive) self::$dnsCache[$key] = $ip;
+        return $ip;
+    }
+
+    private static function isPublicIp(string $ip): bool {
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return false;
+        }
+        // 100.64.0.0/10 (red interna de proveedores) no lo cubre el filtro de PHP.
+        $long = ip2long($ip);
+        return $long === false || ($long & 0xFFC00000) !== ip2long('100.64.0.0');
     }
 
     /**
@@ -267,272 +602,127 @@ class Fetcher {
         return $authority . $dir . $location;
     }
 
-    /**
-     * Ejecuta la petición cURL
-     */
-    private static function executeRequest(
-        string $method,
-        string $url,
-        ?string $body,
-        int $timeout,
-        bool $followRedirects,
-        ?string $dnsResolve = null
-    ): array {
-        $ch = curl_init();
-        $responseHeaders = [];
-
-        $opts = [
-            CURLOPT_URL => $url,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => $timeout,
-            CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
-            CURLOPT_USERAGENT => self::USER_AGENT,
-            CURLOPT_FOLLOWLOCATION => $followRedirects,
-            CURLOPT_MAXREDIRS => self::MAX_REDIRECTS,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_ENCODING => '', // Aceptar gzip, deflate, br
-            CURLOPT_MAXFILESIZE => self::MAX_RESPONSE_SIZE,
-            CURLOPT_HTTPHEADER => [
-                'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                'Accept-Language: es,en;q=0.5',
-            ],
-            // Capturar headers de respuesta
-            CURLOPT_HEADERFUNCTION => function ($ch, $header) use (&$responseHeaders) {
-                $len = strlen($header);
-                $parts = explode(':', $header, 2);
-                if (count($parts) === 2) {
-                    $name = strtolower(trim($parts[0]));
-                    $value = trim($parts[1]);
-                    $responseHeaders[$name] = $value;
-                }
-                return $len;
-            },
-        ];
-
-        if ($dnsResolve !== null) {
-            $opts[CURLOPT_RESOLVE] = [$dnsResolve];
-        }
-
-        curl_setopt_array($ch, $opts);
-
-        if ($method === 'HEAD') {
-            curl_setopt($ch, CURLOPT_NOBODY, true);
-        }
-
-        if ($method === 'POST' && $body !== null) {
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Content-Type: application/json',
-                'Accept: application/json',
-            ]);
-        }
-
-        $startTime = microtime(true);
-        $responseBody = curl_exec($ch);
-        $endTime = microtime(true);
-
-        $responseTime = round(($endTime - $startTime) * 1000, 2); // milisegundos
-        $statusCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $finalUrl = curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-        $httpVersion = '';
-
-        // Detectar versión HTTP
-        $httpVersionCode = curl_getinfo($ch, CURLINFO_HTTP_VERSION);
-        switch ($httpVersionCode) {
-            case CURL_HTTP_VERSION_1_0: $httpVersion = '1.0'; break;
-            case CURL_HTTP_VERSION_1_1: $httpVersion = '1.1'; break;
-            case CURL_HTTP_VERSION_2_0: $httpVersion = '2'; break;
-            case 3: $httpVersion = '3'; break; // CURL_HTTP_VERSION_3
-            default: $httpVersion = '1.1';
-        }
-
-        if (curl_errno($ch)) {
-            Logger::warning('cURL error: ' . curl_error($ch), ['url' => $url]);
-            $statusCode = 0;
-            $responseBody = '';
-        }
-
-        curl_close($ch);
-
-        return self::createResult(
-            $statusCode,
-            $responseHeaders,
-            $responseBody ?: '',
-            $finalUrl ?: $url,
-            $responseTime,
-            $httpVersion
-        );
-    }
+    // ─── Certificado y versiones TLS ───────────────────────────────
 
     /**
-     * Realiza múltiples GET en paralelo con curl_multi.
+     * Obtiene los datos del certificado que presenta un dominio.
      *
-     * Valida cada URL contra SSRF antes de firar y fija la IP resuelta
-     * en CURLOPT_RESOLVE (anti DNS-rebinding). No sigue redirects: los
-     * callers de este método asumen endpoints confiables (p. ej. APIs
-     * de Google). Preserva las claves del array de entrada.
+     * Solo lee el certificado (fechas, emisor, nombres). Si la cadena es de
+     * confianza lo decide la petición HTTPS normal, que usa las autoridades
+     * del servidor: aquí no se verifica para poder explicar qué está mal.
      *
-     * @param array $urls Mapa clave → URL
-     * @param int $timeout Timeout por petición en segundos
-     * @return array Mapa clave → resultado (mismo shape que get())
-     */
-    public static function multiGet(array $urls, int $timeout = 30): array {
-        if (empty($urls)) {
-            return [];
-        }
-
-        $results = [];
-        $handles = [];
-        $allHeaders = [];
-        $multi = curl_multi_init();
-
-        foreach ($urls as $key => $url) {
-            $ssrf = self::validateUrlForRequest($url);
-            if ($ssrf === null) {
-                $results[$key] = self::createResult(0, [], '', $url, 0);
-                continue;
-            }
-
-            $ch = curl_init();
-            $id = spl_object_id($ch);
-            $allHeaders[$id] = [];
-
-            $opts = [
-                CURLOPT_URL => $url,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => $timeout,
-                CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
-                CURLOPT_USERAGENT => self::USER_AGENT,
-                CURLOPT_FOLLOWLOCATION => false,
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_SSL_VERIFYHOST => 2,
-                CURLOPT_ENCODING => '',
-                CURLOPT_MAXFILESIZE => self::MAX_RESPONSE_SIZE,
-                CURLOPT_HTTPHEADER => [
-                    'Accept: application/json,text/html;q=0.9,*/*;q=0.8',
-                    'Accept-Language: es,en;q=0.5',
-                ],
-                CURLOPT_HEADERFUNCTION => function ($ch, $header) use (&$allHeaders, $id) {
-                    $parts = explode(':', $header, 2);
-                    if (count($parts) === 2) {
-                        $allHeaders[$id][strtolower(trim($parts[0]))] = trim($parts[1]);
-                    }
-                    return strlen($header);
-                },
-            ];
-            if ($ssrf['dnsResolve'] !== null) {
-                $opts[CURLOPT_RESOLVE] = [$ssrf['dnsResolve']];
-            }
-
-            curl_setopt_array($ch, $opts);
-            curl_multi_add_handle($multi, $ch);
-
-            $handles[$key] = ['ch' => $ch, 'id' => $id, 'url' => $url, 'start' => microtime(true)];
-        }
-
-        // Ejecutar en paralelo
-        $running = null;
-        do {
-            $status = curl_multi_exec($multi, $running);
-            if ($running > 0) {
-                curl_multi_select($multi, 0.1);
-            }
-        } while ($running > 0 && $status === CURLM_OK);
-
-        // Recolectar resultados
-        foreach ($handles as $key => $h) {
-            $ch = $h['ch'];
-            $body = curl_multi_getcontent($ch);
-            $statusCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $finalUrl = curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-            $responseTime = round((microtime(true) - $h['start']) * 1000, 2);
-
-            if (curl_errno($ch)) {
-                Logger::warning('cURL multi error: ' . curl_error($ch), ['url' => $h['url']]);
-                $statusCode = 0;
-                $body = '';
-            }
-
-            $results[$key] = self::createResult(
-                $statusCode,
-                $allHeaders[$h['id']] ?? [],
-                $body ?: '',
-                $finalUrl ?: $h['url'],
-                $responseTime
-            );
-
-            curl_multi_remove_handle($multi, $ch);
-            curl_close($ch);
-        }
-
-        curl_multi_close($multi);
-
-        return $results;
-    }
-
-    /**
-     * Obtiene información del certificado SSL de un dominio
+     * @return array found, issuer, validFrom, validTo, daysUntilExpiry,
+     *   expired, notYetValid, hostMatches, selfSigned, protocol
      */
     public static function getSslInfo(string $host): array {
         $result = [
-            'valid' => false,
-            'issuer' => '',
-            'validFrom' => '',
-            'validTo' => '',
-            'daysUntilExpiry' => 0,
-            'protocol' => '',
+            'found' => false, 'issuer' => '', 'validFrom' => '', 'validTo' => '',
+            'daysUntilExpiry' => 0, 'expired' => false, 'notYetValid' => false,
+            'hostMatches' => true, 'selfSigned' => false, 'protocol' => '',
         ];
+        if (self::$transport !== null) {
+            return ((self::$transport)('SSL', "ssl://$host:443") ?? []) + $result;
+        }
 
         try {
-            $context = stream_context_create([
-                'ssl' => [
-                    'capture_peer_cert' => true,
-                    'verify_peer' => false,
-                    'verify_peer_name' => false,
-                ],
-            ]);
-
-            $socket = @stream_socket_client(
-                "ssl://$host:443",
-                $errno,
-                $errstr,
-                5,
-                STREAM_CLIENT_CONNECT,
-                $context
-            );
-
-            if ($socket === false) {
-                return $result;
-            }
+            $socket = @self::openTls($host, ['capture_peer_cert' => true]);
+            if ($socket === null) return $result;
 
             $params = stream_context_get_params($socket);
+            $meta = stream_get_meta_data($socket);
             fclose($socket);
 
-            if (!isset($params['options']['ssl']['peer_certificate'])) {
-                return $result;
-            }
+            $cert = openssl_x509_parse($params['options']['ssl']['peer_certificate'] ?? '');
+            if ($cert === false) return $result;
 
-            $cert = openssl_x509_parse($params['options']['ssl']['peer_certificate']);
-            if ($cert === false) {
-                return $result;
-            }
+            $from = (int) ($cert['validFrom_time_t'] ?? 0);
+            $to = (int) ($cert['validTo_time_t'] ?? 0);
+            $issuer = $cert['issuer'] ?? [];
+            $issuerName = $issuer['O'] ?? $issuer['CN'] ?? '';
 
-            $validFrom = $cert['validFrom_time_t'] ?? 0;
-            $validTo = $cert['validTo_time_t'] ?? 0;
-            $issuer = $cert['issuer']['O'] ?? $cert['issuer']['CN'] ?? 'Desconocido';
-
-            $result['valid'] = $validTo > time();
-            $result['issuer'] = $issuer;
-            $result['validFrom'] = date('Y-m-d', $validFrom);
-            $result['validTo'] = date('Y-m-d', $validTo);
-            $result['daysUntilExpiry'] = max(0, (int) floor(($validTo - time()) / 86400));
-
+            return [
+                'found' => true,
+                'issuer' => is_array($issuerName) ? implode(', ', $issuerName) : (string) $issuerName,
+                'validFrom' => date('Y-m-d', $from),
+                'validTo' => date('Y-m-d', $to),
+                'daysUntilExpiry' => max(0, (int) floor(($to - time()) / 86400)),
+                'expired' => $to > 0 && $to < time(),
+                'notYetValid' => $from > time(),
+                'hostMatches' => self::certificateCovers($cert, $host),
+                'selfSigned' => ($cert['issuer'] ?? null) === ($cert['subject'] ?? false),
+                'protocol' => (string) ($meta['crypto']['protocol'] ?? ''),
+            ];
         } catch (Throwable $e) {
             Logger::warning("Error obteniendo SSL info para $host: " . $e->getMessage());
         }
 
         return $result;
+    }
+
+    /**
+     * ¿El servidor acepta una versión concreta de TLS?
+     *
+     * @param string $version '1.0' o '1.1'
+     * @return bool|null null si no se puede saber (este servidor no puede
+     *   hablar esa versión, o el sitio no respondió)
+     */
+    public static function acceptsTlsVersion(string $host, string $version): ?bool {
+        if (self::$transport !== null) {
+            return ((self::$transport)('TLS', "tls$version://$host:443") ?? [])['accepted'] ?? null;
+        }
+        $method = $version === '1.0' ? STREAM_CRYPTO_METHOD_TLSv1_0_CLIENT : STREAM_CRYPTO_METHOD_TLSv1_1_CLIENT;
+        // OpenSSL 3 trae TLS 1.0/1.1 apagado por defecto; SECLEVEL=0 lo permite.
+        // Sin esto la prueba fallaba siempre en local y decía "todo bien".
+        $warnings = '';
+        set_error_handler(function (int $no, string $message) use (&$warnings): bool {
+            $warnings .= $message . "\n";
+            return true;
+        });
+        try {
+            $socket = self::openTls($host, ['crypto_method' => $method, 'ciphers' => 'DEFAULT@SECLEVEL=0'], 4);
+        } finally {
+            restore_error_handler();
+        }
+        if ($socket !== null) {
+            fclose($socket);
+            return true;
+        }
+        if (preg_match('/no protocols available|no ciphers available|cipher match/i', $warnings)) {
+            return null; // la limitación es de nuestro OpenSSL, no del sitio
+        }
+        // "Failed to enable crypto" = hubo conexión pero rechazó el protocolo.
+        return stripos($warnings, 'enable crypto') !== false ? false : null;
+    }
+
+    /** Conexión TLS a la IP ya validada, sin comprobar la cadena. */
+    private static function openTls(string $host, array $sslOptions, int $timeout = 5) {
+        $ip = self::hostIp($host);
+        if ($ip === null) return null;
+        $context = stream_context_create(['ssl' => $sslOptions + [
+            'verify_peer' => false,
+            'verify_peer_name' => false,
+            'peer_name' => $host,
+            'SNI_enabled' => true,
+        ]]);
+        $address = str_contains($ip, ':') ? "[$ip]" : $ip;
+        $socket = stream_socket_client("ssl://$address:443", $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT, $context);
+        return $socket === false ? null : $socket;
+    }
+
+    /** ¿El certificado incluye el host (SAN exacto o comodín de un nivel)? */
+    private static function certificateCovers(array $cert, string $host): bool {
+        $names = [];
+        foreach (explode(',', (string) ($cert['extensions']['subjectAltName'] ?? '')) as $entry) {
+            if (preg_match('/^\s*(?:DNS|IP Address):(.+)$/i', $entry, $m)) $names[] = strtolower(trim($m[1]));
+        }
+        if (!$names) {
+            foreach ((array) ($cert['subject']['CN'] ?? []) as $cn) $names[] = strtolower($cn);
+        }
+        $host = strtolower($host);
+        foreach ($names as $name) {
+            if ($name === $host) return true;
+            if (str_starts_with($name, '*.') && substr($name, 1) === strstr($host, '.')) return true;
+        }
+        return false;
     }
 }
