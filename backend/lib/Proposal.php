@@ -64,9 +64,18 @@ final class Proposal {
                 'currency' => $plan['currency'] ?? 'USD',
                 'lines' => $plan ? [['concept' => Translator::t('email.proposal.plan', ['plan' => $plan['name']]), 'detail' => '', 'price' => $price, 'period' => 'month']] : [],
                 'validUntil' => date('Y-m-d', time() + 15 * 86400),
-                'terms' => '',
+                'terms' => $this->lastTerms($r['lang']),
             ]);
         });
+    }
+
+    /** Las condiciones casi nunca cambian: se copian de la última propuesta en ese idioma. */
+    private function lastTerms(string $lang): string {
+        foreach ($this->db->query("SELECT data FROM proposals ORDER BY updated_at DESC LIMIT 5") as $row) {
+            $data = JsonStore::decode($row['data']) ?? [];
+            if (($data['lang'] ?? '') === $lang) return (string) ($data['terms'] ?? '');
+        }
+        return '';
     }
 
     public function save(string $auditId, array $data): ?array {

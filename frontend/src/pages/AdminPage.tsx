@@ -11,6 +11,7 @@ const DashboardPage = lazy(() => import('@/components/admin/DashboardPage'))
 const LeadsTable = lazy(() => import('@/components/admin/LeadsTable'))
 const LeadDetail = lazy(() => import('@/components/admin/LeadDetail'))
 const SettingsGeneral = lazy(() => import('@/components/admin/SettingsGeneral'))
+const SettingsNotices = lazy(() => import('@/components/admin/SettingsNotices'))
 const SettingsBranding = lazy(() => import('@/components/admin/SettingsBranding'))
 const SettingsPluginVault = lazy(() => import('@/components/admin/SettingsPluginVault'))
 const Settings2FA = lazy(() => import('@/components/admin/Settings2FA'))
@@ -35,6 +36,11 @@ const TechnicalReport = lazy(() => import('@/components/admin/TechnicalReport'))
 const SnapshotReport = lazy(() => import('@/components/admin/SnapshotReport'))
 const WaterfallPage = lazy(() => import('@/components/admin/WaterfallPage'))
 const PerfLab = lazy(() => import('@/components/admin/PerfLab'))
+const Monitoring = lazy(() => import('@/components/admin/Monitoring'))
+const MonitorDetail = lazy(() => import('@/components/admin/MonitorDetail'))
+const SiteAudit = lazy(() => import('@/components/admin/SiteAudit'))
+const SiteAuditDetail = lazy(() => import('@/components/admin/SiteAuditDetail'))
+const ProposalEditor = lazy(() => import('@/components/admin/ProposalEditor'))
 const AdminUpdates = lazy(() => import('@/components/admin/AdminUpdates'))
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
@@ -81,10 +87,16 @@ export default function AdminPage() {
         <Route path="leads/:id/report" element={<TechnicalReport />} />
         <Route path="leads/:id/internal" element={<SnapshotReport />} />
         <Route path="leads/:id/waterfall" element={<WaterfallPage />} />
+        <Route path="leads/:id/proposal" element={<ProposalEditor />} />
+        <Route path="monitoring" element={<Monitoring />} />
+        <Route path="monitoring/:id" element={<MonitorDetail />} />
+        <Route path="site-audit" element={<SiteAudit />} />
+        <Route path="site-audit/:id" element={<SiteAuditDetail />} />
         <Route path="performance-lab" element={<PerfLab key="full" />} />
         <Route path="waterfall" element={<PerfLab key="waterfall" kind="waterfall" />} />
         <Route path="updates" element={<AdminUpdates />} />
         <Route path="settings" element={<SettingsGeneral />} />
+        <Route path="notifications" element={<SettingsNotices />} />
         <Route path="branding" element={<SettingsBranding />} />
         <Route path="plugin-vault" element={<SettingsPluginVault />} />
         <Route path="security" element={<Settings2FA />} />

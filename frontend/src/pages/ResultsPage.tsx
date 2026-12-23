@@ -2,7 +2,6 @@ import { startTransition, useCallback, useEffect, useMemo, useState } from 'reac
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, LinkIcon, Plus, RefreshCw, Share2 } from 'lucide-react'
-import { toast } from 'sonner'
 import Layout from '@/components/layout/Layout'
 import ScoreOverview from '@/components/audit/ScoreOverview'
 import PriorityList from '@/components/audit/PriorityList'
@@ -21,12 +20,13 @@ import { useAuditStore } from '@/store/auditStore'
 import { useConfigStore } from '@/store/configStore'
 import { useAudit } from '@/hooks/useAudit'
 import { getAuditResult } from '@/lib/api'
+import { copyText, useReportShareUrl } from '@/lib/share'
 import type { AuditResult } from '@/types/audit'
 
 /** Genera mensaje de WhatsApp con resumen del informe */
 function buildWhatsAppMessage(
   result: AuditResult,
-  baseUrl: string,
+  link: string,
   t: (key: string, opts?: Record<string, unknown>) => string,
   lang: string,
   company: string,
@@ -52,7 +52,7 @@ function buildWhatsAppMessage(
     t('public.share_wa_issues', { critical: result.totalIssues.critical, warning: result.totalIssues.warning }),
     '',
     t('public.share_wa_report'),
-    `${baseUrl}/results/${result.id}`,
+    link,
     '',
     t('public.share_wa_footer', { company }),
   ].join('\n')
@@ -104,14 +104,8 @@ export default function ResultsPage() {
     setTimeout(() => startAudit({ url: result.url, forceRefresh: true }), 50)
   }
 
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-      toast.success(t('public.results_link_copied'))
-    } catch {
-      toast.error(t('public.results_link_copy_error'))
-    }
-  }
+  // El informe bloqueado no se comparte: no hace falta comprobar el enlace.
+  const shareUrl = useReportShareUrl(showDetail && !result?.locked ? result?.id : undefined)
 
   if (error || (!result && !auditId)) {
     return (
@@ -141,7 +135,7 @@ export default function ResultsPage() {
   }
 
   const locked = result.locked === true
-  const waShare = `https://wa.me/?text=${encodeURIComponent(buildWhatsAppMessage(result, window.location.origin, t, i18n.language, companyName))}`
+  const waShare = `https://wa.me/?text=${encodeURIComponent(buildWhatsAppMessage(result, shareUrl, t, i18n.language, companyName))}`
 
   return (
     <Layout showFooter={false}>
@@ -162,7 +156,7 @@ export default function ResultsPage() {
                     <Share2 className="h-4 w-4" strokeWidth={1.5} />
                   </a>
                 </Button>
-                <Button variant="ghost" size="icon" onClick={copyLink} aria-label={t('public.results_copy_link')} title={t('public.results_copy_link')}>
+                <Button variant="ghost" size="icon" onClick={() => copyText(shareUrl, t('public.results_link_copied'))} aria-label={t('public.results_copy_link')} title={t('public.results_copy_link')}>
                   <LinkIcon className="h-4 w-4" strokeWidth={1.5} />
                 </Button>
               </>

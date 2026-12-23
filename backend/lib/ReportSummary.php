@@ -20,7 +20,7 @@ final class ReportSummary {
             'id' => $row['id'],
             'url' => $row['url'],
             'domain' => $row['domain'],
-            'lang' => $row['lang'] ?: Translator::DEFAULT_LANG,
+            'lang' => self::langOf($result, $row['lang']),
             'isWordPress' => (int) $row['is_wordpress'] === 1,
             'createdAt' => $row['created_at'],
             'score' => (int) $result['globalScore'],
@@ -36,6 +36,22 @@ final class ReportSummary {
             ],
             'result' => $result,
         ];
+    }
+
+    /**
+     * Idioma en que está escrito un informe. Hasta la 2.7.1 no se guardaba y la
+     * columna dice siempre 'en', así que se comprueba con los nombres de las áreas.
+     */
+    public static function langOf(array $result, ?string $stored): string {
+        $names = array_column($result['modules'] ?? [], 'name', 'id');
+        $stored = in_array($stored, Translator::supported(), true) ? $stored : Translator::DEFAULT_LANG;
+        $best = $stored;
+        $most = -1;
+        foreach (array_unique([$stored, ...Translator::supported()]) as $lang) {
+            $hits = self::inLang($lang, fn() => count(array_filter($names, fn($name, $id) => $name === Translator::t("modules.$id.name"), ARRAY_FILTER_USE_BOTH)));
+            if ($hits > $most) [$best, $most] = [$lang, $hits];
+        }
+        return $best;
     }
 
     /**

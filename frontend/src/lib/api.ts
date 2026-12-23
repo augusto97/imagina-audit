@@ -1,4 +1,5 @@
 import axios from 'axios'
+import i18n from '@/i18n'
 import { API_BASE_URL, DEFAULT_CONFIG } from './constants'
 import { useAuthStore } from '@/store/authStore'
 import { useUserAuthStore } from '@/store/userAuthStore'
@@ -19,6 +20,9 @@ const api = axios.create({
  * El token se obtiene de authStore (lo guarda useAuth tras login/session check).
  */
 api.interceptors.request.use((config) => {
+  // Los textos del servidor (errores incluidos) llegan en el idioma de la
+  // pantalla, no en el del navegador.
+  config.headers['Accept-Language'] = i18n.language || 'en'
   const url = config.url ?? ''
   const method = (config.method ?? 'get').toLowerCase()
   const isMutation = ['post', 'put', 'delete', 'patch'].includes(method)
@@ -130,7 +134,6 @@ export interface StartAuditResponse {
 
 /** Arranca una auditoría. No bloquea HTTP durante el scan. */
 export async function startAudit(request: AuditRequest): Promise<StartAuditResponse> {
-  const { default: i18n } = await import('@/i18n')
   const lang = (i18n.language || 'en').split('-')[0]
   const response = await api.post<{ success: boolean; data: StartAuditResponse }>(
     '/audit.php',
@@ -173,7 +176,6 @@ export async function captureLead(payload: CaptureLeadPayload): Promise<void> {
 /** Obtiene la configuración pública. Se pasa el idioma activo para que los
  *  fallbacks no editados desde admin vengan en el idioma correcto. */
 export async function getConfig(): Promise<Partial<typeof DEFAULT_CONFIG>> {
-  const { default: i18n } = await import('@/i18n')
   const lang = (i18n.language || 'en').split('-')[0]
   const response = await api.get<{ success: boolean; data: typeof DEFAULT_CONFIG }>('/config.php', { params: { lang } })
   return response.data.data

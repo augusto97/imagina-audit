@@ -2,21 +2,20 @@ import { useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { Loader2, Save, Send, Code, X, Plus } from 'lucide-react'
+import { Loader2, Save, Bell, Code, X, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
-import api from '@/lib/api'
+import { apiError } from '@/lib/share'
 
 export default function SettingsGeneral() {
   const { t } = useTranslation()
   const { fetchSettings, updateSettings } = useAdmin()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [testingEmail, setTestingEmail] = useState(false)
   const [origins, setOrigins] = useState<string[]>([])
   const [originInput, setOriginInput] = useState('')
   const { register, handleSubmit, reset, watch, setValue } = useForm()
@@ -57,14 +56,14 @@ export default function SettingsGeneral() {
       delete payload.confirmPassword
       payload.allowedOrigins = origins.length > 0 ? origins.join(',') : '*'
 
-      if (newPass && newPass.length >= 8) {
+      if (newPass && newPass.length >= 10) {
         if (newPass !== confirmPass) {
           toast.error(t('settings.general_password_mismatch'))
           setSaving(false)
           return
         }
         payload.adminPassword = newPass
-      } else if (newPass && newPass.length < 8) {
+      } else if (newPass && newPass.length < 10) {
         toast.error(t('settings.general_password_too_short'))
         setSaving(false)
         return
@@ -72,26 +71,10 @@ export default function SettingsGeneral() {
 
       await updateSettings(payload)
       toast.success(t('settings.general_saved'))
-    } catch {
-      toast.error(t('settings.save_error'))
+    } catch (err) {
+      toast.error(apiError(err, t('settings.save_error')))
     }
     setSaving(false)
-  }
-
-  const sendTestEmail = async () => {
-    const email = watch('leadNotificationEmail') as string
-    if (!email) {
-      toast.error(t('settings.general_smtp_test_need_email'))
-      return
-    }
-    setTestingEmail(true)
-    try {
-      await api.post('/admin/test-email.php', { to: email })
-      toast.success(t('settings.general_smtp_test_sent', { email }))
-    } catch {
-      toast.error(t('settings.general_smtp_test_error'))
-    }
-    setTestingEmail(false)
   }
 
   if (loading) return <div className="space-y-4">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
@@ -246,74 +229,6 @@ export default function SettingsGeneral() {
           </CardContent>
         </Card>
 
-        {/* Notificaciones email */}
-        <Card>
-          <CardHeader><CardTitle>{t('settings.general_notifications_card')}</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <label htmlFor="f-general-notifications-email-label" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_notifications_email_label')}</label>
-              <Input id="f-general-notifications-email-label" {...register('leadNotificationEmail')} type="email" placeholder={t('settings.general_notifications_email_placeholder')} />
-              <p className="mt-1 text-xs text-[var(--text-tertiary)]">{t('settings.general_notifications_email_hint')}</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Configuración SMTP */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('settings.general_smtp_card')}</CardTitle>
-            <p className="text-sm text-[var(--text-secondary)]">{t('settings.general_smtp_subtitle')}</p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="f-general-smtp-host" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_host')}</label>
-                <Input id="f-general-smtp-host" {...register('smtpHost')} placeholder="smtp.gmail.com" />
-              </div>
-              <div>
-                <label htmlFor="f-general-smtp-port" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_port')}</label>
-                <Input id="f-general-smtp-port" {...register('smtpPort')} type="number" placeholder="587" />
-              </div>
-              <div>
-                <label htmlFor="f-general-smtp-username" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_username')}</label>
-                <Input id="f-general-smtp-username" {...register('smtpUsername')} placeholder="tu@gmail.com" />
-              </div>
-              <div>
-                <label htmlFor="f-general-smtp-password" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_password')}</label>
-                <Input id="f-general-smtp-password" {...register('smtpPassword')} type="password" placeholder={t('settings.general_smtp_password_placeholder')} />
-              </div>
-              <div>
-                <label htmlFor="f-general-smtp-encryption" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_encryption')}</label>
-                <select id="f-general-smtp-encryption" {...register('smtpEncryption')} className="h-10 w-full rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm">
-                  <option value="tls">{t('settings.general_smtp_encryption_tls')}</option>
-                  <option value="ssl">{t('settings.general_smtp_encryption_ssl')}</option>
-                  <option value="">{t('settings.general_smtp_encryption_none')}</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="f-general-smtp-from-email" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_from_email')}</label>
-                <Input id="f-general-smtp-from-email" {...register('smtpFromEmail')} type="email" placeholder="noreply@tudominio.com" />
-              </div>
-              <div className="sm:col-span-2">
-                <label htmlFor="f-general-smtp-from-name" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_smtp_from_name')}</label>
-                <Input id="f-general-smtp-from-name" {...register('smtpFromName')} placeholder="Imagina Audit" />
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-[var(--bg-tertiary)] p-3 text-xs text-[var(--text-secondary)] space-y-1">
-              <p className="font-medium">{t('settings.general_smtp_examples')}</p>
-              <p dangerouslySetInnerHTML={{ __html: t('settings.general_smtp_example_gmail') }} />
-              <p dangerouslySetInnerHTML={{ __html: t('settings.general_smtp_example_cpanel') }} />
-              <p dangerouslySetInnerHTML={{ __html: t('settings.general_smtp_example_brevo') }} />
-            </div>
-
-            <Button type="button" variant="outline" size="sm" onClick={sendTestEmail} disabled={testingEmail}>
-              {testingEmail ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" strokeWidth={1.5} />}
-              {t('settings.general_smtp_send_test')}
-            </Button>
-          </CardContent>
-        </Card>
-
         {/* API Keys */}
         <Card>
           <CardHeader><CardTitle>{t('settings.general_apikeys_card')}</CardTitle></CardHeader>
@@ -389,6 +304,16 @@ export default function SettingsGeneral() {
           {t('settings.general_save')}
         </Button>
       </form>
+
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-[var(--text-primary)]">{t('settings.notices_title')}</h2>
+            <p className="text-sm text-[var(--text-secondary)]">{t('settings.notices_subtitle')}</p>
+          </div>
+          <Button asChild variant="outline"><Link to="/admin/notifications"><Bell className="h-4 w-4" strokeWidth={1.5} /> {t('settings.notices_open')}</Link></Button>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">

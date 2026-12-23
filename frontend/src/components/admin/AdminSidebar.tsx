@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   LayoutDashboard, Users, Settings, MessageSquare,
-  CreditCard, SlidersHorizontal, ShieldAlert, Shield, ShieldCheck, Server, Archive, Activity, Palette, Home, Package, Languages, UserCog, Gauge, Folder, Globe2, Database, Stethoscope, Code2, FlaskConical, ChartGantt, Download, HardDriveDownload, ChevronDown,
+  CreditCard, SlidersHorizontal, ShieldAlert, Shield, ShieldCheck, Server, Archive, Activity, Palette, Home, Package, Languages, UserCog, Gauge, Folder, Globe2, Database, Stethoscope, Code2, FlaskConical, ChartGantt, Download, HardDriveDownload, ChevronDown, Eye, Files, Bell,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -19,6 +19,8 @@ const NAV_SECTIONS = [
     items: [
       { to: '/admin/dashboard',   icon: LayoutDashboard, labelKey: 'nav.dashboard' },
       { to: '/admin/leads',       icon: Users,           labelKey: 'nav.leads' },
+      { to: '/admin/monitoring',  icon: Eye,             labelKey: 'nav.monitoring' },
+      { to: '/admin/site-audit',  icon: Files,           labelKey: 'nav.site_audit' },
       { to: '/admin/performance-lab', icon: FlaskConical,  labelKey: 'nav.perf_lab' },
       { to: '/admin/waterfall',       icon: ChartGantt,    labelKey: 'nav.waterfall' },
     ],
@@ -55,6 +57,7 @@ const NAV_SECTIONS = [
     titleKey: 'nav.system_section',
     items: [
       { to: '/admin/settings',  icon: Settings,           labelKey: 'nav.general_settings' },
+      { to: '/admin/notifications', icon: Bell,           labelKey: 'nav.notices' },
       { to: '/admin/security',  icon: ShieldCheck,        labelKey: 'nav.twofa' },
       { to: '/admin/updates',      icon: Download,           labelKey: 'nav.updates' },
       { to: '/admin/backups',      icon: HardDriveDownload,  labelKey: 'nav.backups' },

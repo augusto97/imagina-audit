@@ -32,7 +32,8 @@ try {
         $scope = ' AND user_id = ?';
         $params[] = (int) $user['id'];
     } elseif (!$isAdmin) {
-        $scope = ' AND user_id IS NULL AND source_audit_id IS NULL';
+        // Las revisiones de vigilancia son del trabajo de la agencia con su cliente.
+        $scope = ' AND user_id IS NULL AND source_audit_id IS NULL AND monitor_id IS NULL';
     } else {
         $scope = ' AND source_audit_id IS NULL';
     }

@@ -25,6 +25,12 @@ export function formatCurrency(amount: number, currency = 'USD'): string {
   }).format(amount)
 }
 
+/** Precio en el idioma del documento: sin decimales si no los tiene. */
+export function formatPrice(amount: number, currency: string, lang: string): string {
+  const digits = Number.isInteger(amount) ? 0 : 2
+  return new Intl.NumberFormat(lang, { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount)
+}
+
 /**
  * Formatea milisegundos a segundos legibles
  */

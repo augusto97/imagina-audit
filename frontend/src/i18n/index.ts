@@ -6,9 +6,10 @@ import loaders from 'virtual:locales'
 /**
  * i18next initialization.
  *
- * Los textos base (en, es) vienen con la app, partidos en tres (ver
- * locales-plugin.ts): `core` para la web pública, `report` para los informes y
- * `app` para el panel y las cuentas. Cada página pide las partes que necesita
+ * Los textos base (en, es) vienen con la app, partidos (ver
+ * locales-plugin.ts): `core` para la web pública, `report` para los informes,
+ * `client` para lo que se comparte con un cliente y `app` para el panel y las
+ * cuentas. Cada página pide las partes que necesita
  * con `ensureLocale()` y solo se descarga el idioma activo.
  *
  * Los demás idiomas (los que registre el admin) llegan completos desde
@@ -45,7 +46,7 @@ export const COMMON_LANGUAGE_NAMES: Record<string, string> = {
   tr: 'Türkçe',
 }
 
-export type LocalePart = 'core' | 'report' | 'app'
+export type LocalePart = 'core' | 'report' | 'client' | 'app'
 
 const FALLBACK = 'en'
 /** Partes que la sesión ya necesitó: al cambiar de idioma se recargan todas. */
@@ -105,6 +106,27 @@ export async function changeLanguageSafe(lang: string): Promise<void> {
   if (loaders[lang]) void loadLanguageBundle(lang)
 }
 
+/**
+ * Muestra la página en el idioma del documento compartido (una propuesta en
+ * inglés se lee en inglés) sin cambiar el que eligió quien la abre.
+ */
+export async function showInLanguage(lang: string): Promise<void> {
+  if (shortCode(i18n.language) === lang) return
+  const chosen = localStorage.getItem(LANG_KEY)
+  await changeLanguageSafe(lang)
+  if (chosen) localStorage.setItem(LANG_KEY, chosen)
+  else localStorage.removeItem(LANG_KEY)
+}
+
+/** Traductor de un idioma concreto, para generar un documento en ese idioma. */
+export async function translatorFor(lang: string, ...parts: LocalePart[]) {
+  await Promise.all([...parts, 'core' as const].map(p => loadPart(baseLang(lang), p)))
+  if (!loaders[lang] && !i18n.hasResourceBundle(lang, 'translation')) await loadLanguageBundle(lang)
+  return i18n.getFixedT(lang)
+}
+
+const LANG_KEY = 'imagina_lang'
+
 export const i18nReady = i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -118,7 +140,7 @@ export const i18nReady = i18n
     detection: {
       order: ['localStorage', 'navigator', 'htmlTag'],
       caches: ['localStorage'],
-      lookupLocalStorage: 'imagina_lang',
+      lookupLocalStorage: LANG_KEY,
     },
     // En dev, log de missing keys para detectar strings sin traducir
     saveMissing: import.meta.env.DEV,

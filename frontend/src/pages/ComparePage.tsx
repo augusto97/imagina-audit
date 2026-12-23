@@ -13,8 +13,9 @@ import api from '@/lib/api'
 import type { AuditResult } from '@/types/audit'
 
 interface CompareData {
-  audit1: AuditResult
-  audit2: AuditResult
+  // Sin sesión de admin llegan sin id: el informe completo es de quien lo pidió.
+  audit1: Omit<AuditResult, 'id'> & { id?: string }
+  audit2: Omit<AuditResult, 'id'> & { id?: string }
   comparison: {
     winner: 'url1' | 'url2' | 'tie'
     scoreDifference: number
@@ -25,7 +26,7 @@ interface CompareData {
 }
 
 export default function ComparePage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [data, setData] = useState<CompareData | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -38,7 +39,7 @@ export default function ComparePage() {
     try {
       const url1 = form.url1.startsWith('http') ? form.url1 : `https://${form.url1}`
       const url2 = form.url2.startsWith('http') ? form.url2 : `https://${form.url2}`
-      const res = await api.post('/compare.php', { url1, url2 })
+      const res = await api.post('/compare.php', { url1, url2, lang: i18n.language })
       setData(res.data.data)
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error || t('public.compare_error')
@@ -156,10 +157,10 @@ function CompareResults({ data, onReset }: { data: CompareData; onReset: () => v
       </Card>
 
       {/* Links a informes individuales */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      {audit1.id && audit2.id && <div className="grid gap-4 sm:grid-cols-2">
         <Button asChild variant="outline" className="w-full"><a href={`/results/${audit1.id}`} target="_blank" rel="noreferrer">{t('public.compare_view_report', { domain: audit1.domain })}</a></Button>
         <Button asChild variant="outline" className="w-full"><a href={`/results/${audit2.id}`} target="_blank" rel="noreferrer">{t('public.compare_view_report', { domain: audit2.domain })}</a></Button>
-      </div>
+      </div>}
     </div>
   )
 }

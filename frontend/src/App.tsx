@@ -19,7 +19,7 @@ function page<T extends ComponentType<any>>(parts: LocalePart[], load: () => Pro
 const ResultsPage = page(['report'], () => import('./pages/ResultsPage'))
 const ComparePage = page([], () => import('./pages/ComparePage'))
 const NotFoundPage = page([], () => import('./pages/NotFoundPage'))
-const AdminPage = page(['report', 'app'], () => import('./pages/AdminPage'))
+const AdminPage = page(['report', 'client', 'app'], () => import('./pages/AdminPage'))
 const SetupPage = page(['app'], () => import('./pages/SetupPage'))
 const UserLoginPage = page(['app'], () => import('./pages/UserLoginPage'))
 const UserAccountPage = page(['app'], () => import('./pages/UserAccountPage'))
@@ -27,6 +27,9 @@ const UserProjectsPage = page(['app'], () => import('./pages/UserProjectsPage'))
 const UserProjectDetailPage = page(['report', 'app'], () => import('./pages/UserProjectDetailPage'))
 const SharedProjectPage = page(['report', 'app'], () => import('./pages/SharedProjectPage'))
 const SharedWaterfallPage = page(['app'], () => import('./pages/SharedWaterfallPage'))
+const ProgressPage = page(['client'], () => import('./pages/ProgressPage'))
+const SharedSitePage = page(['client'], () => import('./pages/SharedSitePage'))
+const ProposalPage = page(['client'], () => import('./pages/ProposalPage'))
 const UserAuditViewPage = page(['report', 'app'], () => import('./pages/UserAuditViewPage'))
 
 function PageLoader() {
@@ -57,6 +60,9 @@ function App() {
             <Route path="/account/audits/:id/waterfall" element={<UserAuditViewPage view="waterfall" />} />
             <Route path="/shared/:token" element={<SharedProjectPage />} />
             <Route path="/waterfall/:token" element={<SharedWaterfallPage />} />
+            <Route path="/progress/:token" element={<ProgressPage />} />
+            <Route path="/site/:token" element={<SharedSitePage />} />
+            <Route path="/proposal/:token" element={<ProposalPage />} />
             <Route path="/setup" element={<SetupPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

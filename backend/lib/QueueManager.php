@@ -649,6 +649,23 @@ class QueueManager {
         LeadNotifier::captured($auditId, $leadData, (string) ($leadData['origin'] ?? 'public'));
     }
 
+    /** Saca del resultado los datos de la cascada, que se guardan aparte. */
+    public static function takePerformance(array &$result): array {
+        $extra = $result['extendedPerf'] ?? [];
+        $data = [
+            'waterfall' => $result['waterfall'] ?? [],
+            'crux' => $extra['crux'] ?? null,
+            'resourceBreakdown' => $extra['resourceBreakdown'] ?? [],
+            'lighthouseAudits' => $extra['lighthouseAudits'] ?? [],
+            'lcpElement' => $extra['lcpElement'] ?? null,
+            'clsElements' => $extra['clsElements'] ?? [],
+            'mainThreadWork' => $extra['mainThreadWork'] ?? [],
+            'observed' => $extra['observed'] ?? null,
+        ];
+        unset($result['waterfall'], $result['extendedPerf']);
+        return $data;
+    }
+
     /**
      * Guarda un análisis recién hecho y, si es de un proyecto, pone al día su
      * lista de tareas. Devuelve el informe tal como quedó guardado.
@@ -659,17 +676,7 @@ class QueueManager {
      */
     public static function saveResult(array $result, array $leadData, string $ip): array {
         $db = Database::getInstance();
-        $extendedPerf = $result['extendedPerf'] ?? [];
-        $perfData = [
-            'waterfall' => $result['waterfall'] ?? [],
-            'crux' => $extendedPerf['crux'] ?? null,
-            'resourceBreakdown' => $extendedPerf['resourceBreakdown'] ?? [],
-            'lighthouseAudits' => $extendedPerf['lighthouseAudits'] ?? [],
-            'lcpElement' => $extendedPerf['lcpElement'] ?? null,
-            'clsElements' => $extendedPerf['clsElements'] ?? [],
-            'mainThreadWork' => $extendedPerf['mainThreadWork'] ?? [],
-        ];
-        unset($result['waterfall'], $result['extendedPerf']);
+        $perfData = self::takePerformance($result);
 
         $lang = $leadData['lang'] ?? null;
         if (!is_string($lang) || !in_array($lang, Translator::supported(), true)) $lang = Translator::getLang();

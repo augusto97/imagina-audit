@@ -14,6 +14,7 @@ interface BackupEntry {
   filename: string
   sizeBytes: number
   createdAt: string
+  kind: 'manual' | 'pre-update' | 'pre-restore'
 }
 
 /**
@@ -150,7 +151,7 @@ export default function AdminBackups() {
                 <tr key={b.filename} className="hover:bg-[var(--bg-secondary)]">
                   <td className="px-3 py-2 font-mono text-xs">
                     {b.filename}
-                    {b.filename.endsWith('.gz') && <Badge variant="outline" className="ml-2 text-[9px]">gzip</Badge>}
+                    {b.kind !== 'manual' && <Badge variant="secondary" className="ml-2 font-sans">{t(`admin_backups.kind_${b.kind}`)}</Badge>}
                   </td>
                   <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">
                     {new Date(b.createdAt).toLocaleString(i18n.language || 'en')}

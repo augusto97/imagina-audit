@@ -8,14 +8,17 @@ import type { Plugin } from 'vite'
  * `src/i18n/locales/{en,es}.json` siguen siendo un archivo por idioma (el
  * backend sirve una copia idéntica), pero la web pública no tiene por qué
  * descargar los textos del panel en dos idiomas: `virtual:locales` expone un
- * cargador por idioma y parte (core / report / app).
+ * cargador por idioma y parte (core / report / client / app).
  */
 const LANGS = ['en', 'es']
 const CORE = ['common', 'nav', 'languages', 'public', 'login']
+/** Lo que se comparte por enlace con un cliente, además del informe. */
+const CLIENT = ['monitor', 'siteaudit', 'proposal', 'share']
 const PARTS: Record<string, (section: string) => boolean> = {
   core: s => CORE.includes(s),
   report: s => s === 'report',
-  app: s => !CORE.includes(s) && s !== 'report',
+  client: s => CLIENT.includes(s),
+  app: s => !CORE.includes(s) && !CLIENT.includes(s) && s !== 'report',
 }
 
 export function localesPlugin(): Plugin {

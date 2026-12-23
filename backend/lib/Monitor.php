@@ -44,7 +44,7 @@ final class Monitor {
         $m = $this->db->queryOne("SELECT * FROM monitors WHERE share_token = ?", [$token]);
         if (!$m) return null;
         $row = $this->publicRow($m);
-        return ['name' => $row['name'], 'url' => $row['url'], 'domain' => $row['domain'], 'frequency' => $row['frequency'], 'nextRunAt' => $row['isActive'] ? $row['nextRunAt'] : null]
+        return ['name' => $row['name'], 'lang' => $row['lang'], 'url' => $row['url'], 'domain' => $row['domain'], 'frequency' => $row['frequency'], 'nextRunAt' => $row['isActive'] ? $row['nextRunAt'] : null]
             + $this->detail($m, false);
     }
 

@@ -55,7 +55,7 @@ if ($check['wait'] > 0) {
     Response::error(Translator::t('admin_auth.login2fa.blocked', ['minutes' => (int) ceil($check['wait'] / 60)]), 429);
 }
 if (!$check['ok']) {
-    Response::error(Translator::t('admin_auth.login2fa.invalid_code'), 401);
+    Response::error(Translator::t('admin_auth.login2fa.invalid_code'), 422);
 }
 
 // ─── Éxito — completar login ────────────────────────────────────────

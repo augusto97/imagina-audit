@@ -143,9 +143,11 @@ function TwoFaStep({
         toast.warning(t('login.twofa_used_recovery'), { duration: 8000 })
       }
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: string } } }
-      toast.error(axiosErr.response?.data?.error || t('login.twofa_invalid'))
+      const res = (err as { response?: { status?: number; data?: { error?: string } } }).response
+      toast.error(res?.data?.error || t('login.twofa_invalid'))
       setValue('code', '')
+      // Bloqueado o con el tiempo agotado: hay que volver a poner la contraseña.
+      if (res?.status === 429 || res?.status === 401) onCancel()
     } finally {
       setLoading(false)
     }
