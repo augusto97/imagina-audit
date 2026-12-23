@@ -244,7 +244,8 @@ trait FeatureCases
         $this->assertTrue(Monitor::isAlert($only(75, true), 5));
         $this->assertFalse(Monitor::isAlert($only(76, true), 5));
         $this->assertFalse(Monitor::isAlert($only(40, false), 5));
-        $this->assertTrue(Monitor::isAlert($c, 50));
+        $this->assertTrue(Monitor::isAlert($c, 50), 'un problema crítico nuevo avisa siempre');
+        $this->assertFalse(Monitor::isAlert(['appeared' => [['level' => 'warning']]] + $only(78, true), 5), 'una advertencia suelta no');
     }
 
     // ─── Vigilancia ─────────────────────────────────────────────────────
@@ -301,9 +302,10 @@ trait FeatureCases
     #[Test]
     public function monitoring_can_report_every_time_and_reports_failures(): void
     {
-        $m = $this->monitor(['notify' => 'always']);
+        $m = $this->monitor(['notify' => 'always', 'emails' => []]);
         $this->runMonitor($m['id'], ['security' => ['spf' => 100]]);
         $this->assertCount(1, $this->sent);
+        $this->assertCount(1, $this->sentTo('equipo@ejemplo.test'), 'sin correos propios va al del equipo');
 
         $this->db->execute('UPDATE monitors SET next_run_at = ?', [date('Y-m-d H:i:s', time() - 60)]);
         $mon = new Monitor($this->db);

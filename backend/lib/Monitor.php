@@ -204,9 +204,12 @@ final class Monitor {
         if ($m['notify'] === 'always' || $alert) $this->notify($m, $after, $changes, $alert);
     }
 
-    /** ¿Hay algo que avisar? */
+    /**
+     * ¿Hay algo que avisar? Un problema crítico nuevo, siempre. Las advertencias
+     * van y vienen (la velocidad cambia cada día): solo si bajan la nota.
+     */
     public static function isAlert(array $c, int $dropPoints): bool {
-        if ($c['appeared'] || $c['worsened']) return true;
+        if (in_array('critical', array_column([...$c['appeared'], ...$c['worsened']], 'level'), true)) return true;
         return $c['comparable'] && $c['scoreBefore'] - $c['scoreAfter'] >= $dropPoints;
     }
 
@@ -256,7 +259,8 @@ final class Monitor {
     }
 
     private function mail(array $m, string $subject, string $body): void {
-        foreach (json_decode((string) $m['emails'], true) ?: [] as $to) Outbox::email((string) $to, $subject, LeadNotifier::tidy($body));
+        $emails = json_decode((string) $m['emails'], true) ?: array_filter([(string) ReportSummary::setting('lead_notification_email', '')]);
+        foreach ($emails as $to) Outbox::email((string) $to, $subject, LeadNotifier::tidy($body));
     }
 
     /** Conserva la primera (el "antes") y las últimas revisiones. */

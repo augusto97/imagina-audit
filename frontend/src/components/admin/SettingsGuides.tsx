@@ -149,19 +149,19 @@ export default function SettingsGuides() {
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('settings.guides_title')}</h1>
         <p className="mt-1 max-w-3xl text-sm text-[var(--text-secondary)]">{t('settings.guides_subtitle')}</p>
       </div>
+      <Tabs value={lang} onValueChange={setLang} className="gap-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full sm:w-80">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" strokeWidth={1.5} />
           <Input type="search" className="pl-9" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder={t('settings.guides_search')} aria-label={t('settings.guides_search')} />
         </div>
-        <Tabs value={lang} onValueChange={setLang}>
-          <TabsList aria-label={t('settings.guides_language')}>
-            {languages.map((l) => <TabsTrigger key={l.code} value={l.code}>{l.nativeName}</TabsTrigger>)}
-          </TabsList>
-        </Tabs>
+        <TabsList aria-label={t('settings.guides_language')}>
+          {languages.map((l) => <TabsTrigger key={l.code} value={l.code}>{l.nativeName}</TabsTrigger>)}
+        </TabsList>
       </div>
 
+      <TabsContent value={lang} className="space-y-5">
       {!guides ? [...Array(3)].map((_, i) => <Skeleton key={i} className="h-40 rounded-2xl" />)
         : areas.length === 0 ? <p className="py-10 text-center text-sm text-[var(--text-secondary)]">{t('settings.guides_none')}</p>
         : areas.map(([module, area]) => (
@@ -189,6 +189,8 @@ export default function SettingsGuides() {
             </CardContent>
           </Card>
         ))}
+      </TabsContent>
+      </Tabs>
     </div>
   )
 }

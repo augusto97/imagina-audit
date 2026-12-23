@@ -1,11 +1,28 @@
-import { defineConfig } from 'vite'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 import { localesPlugin } from './locales-plugin'
 
+/**
+ * El widget se carga en webs ajenas. Si una no declara UTF-8, el navegador lee
+ * mal los acentos del archivo: en ASCII puro se ve bien en cualquiera.
+ */
+function asciiWidget(): Plugin {
+  const file = path.resolve(__dirname, 'dist/widget/imagina-audit-widget.js')
+  return {
+    name: 'imagina-ascii-widget',
+    apply: 'build',
+    closeBundle() {
+      const escape = (c: string) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`
+      writeFileSync(file, readFileSync(file, 'utf8').replace(/[^\x00-\x7f]/g, escape))
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), localesPlugin()],
+  plugins: [react(), tailwindcss(), localesPlugin(), asciiWidget()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

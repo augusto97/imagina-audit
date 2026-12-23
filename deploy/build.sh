@@ -82,11 +82,6 @@ cp "$PROJECT_DIR/backend/analyzers/.htaccess" "$DEPLOY_DIR/analyzers/.htaccess"
 cp "$PROJECT_DIR/backend/config/.htaccess" "$DEPLOY_DIR/config/.htaccess"
 cp "$PROJECT_DIR/backend/data/.htaccess" "$DEPLOY_DIR/data/.htaccess"
 
-# Widget
-if [ -d "$PROJECT_DIR/frontend/public/widget" ]; then
-  cp -r "$PROJECT_DIR/frontend/public/widget" "$DEPLOY_DIR/widget"
-fi
-
 # .env ejemplo
 cp "$PROJECT_DIR/backend/.env.example" "$DEPLOY_DIR/.env.example"
 
@@ -128,6 +123,13 @@ cat > "$DEPLOY_DIR/.htaccess" << 'EOF'
   ExpiresByType application/javascript "access plus 1 year"
   ExpiresByType image/webp "access plus 1 year"
   ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+# index.html apunta a los archivos de la versión instalada: siempre al día
+<IfModule mod_headers.c>
+  <FilesMatch "^index\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>
 
 # Bloquear acceso directo a archivos sensibles

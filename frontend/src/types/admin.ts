@@ -34,33 +34,6 @@ export interface LeadSummary {
   isPinned: boolean
 }
 
-export interface AppSettings {
-  companyName: string
-  companyUrl: string
-  companyWhatsapp: string
-  companyEmail: string
-  companyPlansUrl: string
-  logoUrl: string
-  googlePagespeedApiKey: string
-  moduleWeights: Record<string, number>
-  thresholds: {
-    excellent: number
-    good: number
-    warning: number
-    critical: number
-  }
-  salesMessages: Record<string, string>
-  ctaTitle: string
-  ctaDescription: string
-  ctaButtonWhatsappText: string
-  ctaButtonPlansText: string
-  plans: {
-    name: string
-    price: string
-    currency: string
-  }[]
-}
-
 export interface VulnerabilityEntry {
   id: number
   pluginSlug: string

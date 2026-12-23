@@ -19,6 +19,7 @@ export function formatCurrency(amount: number, currency = 'USD'): string {
   const locale = i18n.language || 'en-US'
   return new Intl.NumberFormat(locale, {
     style: 'currency',
+    currencyDisplay: 'code',
     currency,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
@@ -28,7 +29,7 @@ export function formatCurrency(amount: number, currency = 'USD'): string {
 /** Precio en el idioma del documento: sin decimales si no los tiene. */
 export function formatPrice(amount: number, currency: string, lang: string): string {
   const digits = Number.isInteger(amount) ? 0 : 2
-  return new Intl.NumberFormat(lang, { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount)
+  return new Intl.NumberFormat(lang, { style: 'currency', currencyDisplay: 'code', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount)
 }
 
 /** Tiempo legible en el idioma activo: "450 ms", "2,5 s". */
