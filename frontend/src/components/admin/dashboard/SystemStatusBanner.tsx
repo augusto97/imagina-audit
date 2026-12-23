@@ -113,9 +113,9 @@ function StatusTile({
   tone: Tone
 }) {
   const tones = {
-    ok:       { text: 'text-emerald-700', icon: 'text-emerald-600', dot: <CheckCircle2 className="h-3 w-3 text-emerald-600" /> },
-    warning:  { text: 'text-amber-700',   icon: 'text-amber-600',   dot: <AlertCircle className="h-3 w-3 text-amber-600" /> },
-    critical: { text: 'text-red-700',     icon: 'text-red-600',     dot: <AlertCircle className="h-3 w-3 text-red-600" /> },
+    ok:       { text: 'text-emerald-700', icon: 'text-emerald-700', dot: <CheckCircle2 className="h-3 w-3 text-emerald-700" /> },
+    warning:  { text: 'text-amber-800',   icon: 'text-amber-800',   dot: <AlertCircle className="h-3 w-3 text-amber-800" /> },
+    critical: { text: 'text-red-700',     icon: 'text-red-700',     dot: <AlertCircle className="h-3 w-3 text-red-700" /> },
     neutral:  { text: 'text-[var(--text-primary)]', icon: 'text-[var(--text-tertiary)]', dot: null },
   }[tone]
   return (

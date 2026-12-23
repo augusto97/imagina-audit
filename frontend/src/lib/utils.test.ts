@@ -1,11 +1,12 @@
-import { describe, it, expect } from 'vitest'
+import { beforeAll, describe, it, expect } from 'vitest'
+import { bootLocale, changeLanguageSafe } from '@/i18n'
 import { cn, formatCurrency, formatMs, getLevelColor, getLevelClassName, getLevelLabel } from './utils'
 
 describe('cn', () => {
   it('merges tailwind classes deduplicating conflicts', () => {
     // twMerge deja solo la última clase conflictiva
     expect(cn('p-2', 'p-4')).toBe('p-4')
-    expect(cn('text-red-500', 'text-blue-500')).toBe('text-blue-500')
+    expect(cn('text-red-700', 'text-blue-700')).toBe('text-blue-700')
   })
 
   it('handles conditional classes', () => {
@@ -67,24 +68,37 @@ describe('getLevelColor', () => {
 
 describe('getLevelClassName', () => {
   it('returns Tailwind classes for known levels', () => {
-    expect(getLevelClassName('critical')).toBe('text-red-500')
-    expect(getLevelClassName('excellent')).toBe('text-emerald-600')
+    expect(getLevelClassName('critical')).toBe('text-red-700')
+    expect(getLevelClassName('excellent')).toBe('text-emerald-800')
   })
 
   it('falls back to info class for unknown levels', () => {
-    expect(getLevelClassName('bogus')).toBe('text-gray-500')
+    expect(getLevelClassName('bogus')).toBe('text-gray-600')
   })
 })
 
 describe('getLevelLabel', () => {
+  beforeAll(async () => {
+    await bootLocale()
+    await changeLanguageSafe('es')
+  })
+
   it('returns Spanish labels', () => {
     expect(getLevelLabel('critical')).toBe('Crítico')
-    expect(getLevelLabel('warning')).toBe('Importante')
+    expect(getLevelLabel('warning')).toBe('Por mejorar')
     expect(getLevelLabel('good')).toBe('Bien')
     expect(getLevelLabel('excellent')).toBe('Excelente')
   })
 
   it('falls back to "No disponible" for unknown levels', () => {
     expect(getLevelLabel('bogus')).toBe('No disponible')
+  })
+})
+
+describe('changeLanguageSafe', () => {
+  it('loads the other language before switching', async () => {
+    await changeLanguageSafe('en')
+    expect(getLevelLabel('critical')).toBe('Critical')
+    expect(document.documentElement.lang).toBe('en')
   })
 })

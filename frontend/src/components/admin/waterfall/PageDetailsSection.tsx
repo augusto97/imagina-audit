@@ -45,7 +45,7 @@ export function PageDetailsSection({ data }: { data: ResourceBreakdownItem[] }) 
             {items.sort((a, b) => b.transferSize - a.transferSize).map(d => (
               <div key={d.resourceType} className="flex items-center gap-2 text-xs">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: BREAKDOWN_COLORS[d.resourceType] || '#9E9E9E' }} />
-                <span className="w-16 text-gray-500 capitalize">{d.label}</span>
+                <span className="w-16 text-gray-600 capitalize">{d.label}</span>
                 <div className="flex-1 bg-gray-100 rounded-full h-2">
                   <div className="h-full rounded-full" style={{ width: `${(d.transferSize / maxSize) * 100}%`, backgroundColor: BREAKDOWN_COLORS[d.resourceType] || '#9E9E9E' }} />
                 </div>
@@ -71,8 +71,8 @@ export function PageDetailsSection({ data }: { data: ResourceBreakdownItem[] }) 
             {items.sort((a, b) => b.requestCount - a.requestCount).map(d => (
               <div key={d.resourceType} className="flex items-center gap-2 text-xs">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: BREAKDOWN_COLORS[d.resourceType] || '#9E9E9E' }} />
-                <span className="w-16 text-gray-500 capitalize">{d.label}</span>
-                <span className="text-gray-700 font-medium">{d.requestCount} <span className="text-gray-400">({((d.requestCount / totalReqs) * 100).toFixed(0)}%)</span></span>
+                <span className="w-16 text-gray-600 capitalize">{d.label}</span>
+                <span className="text-gray-700 font-medium">{d.requestCount} <span className="text-gray-600">({((d.requestCount / totalReqs) * 100).toFixed(0)}%)</span></span>
               </div>
             ))}
           </div>

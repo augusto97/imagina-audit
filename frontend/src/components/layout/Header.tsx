@@ -27,7 +27,7 @@ export default function Header() {
               </div>
               <span className="text-base font-bold tracking-tight">
                 {companyName.split(' ')[0] || 'Imagina'}{' '}
-                <span className="text-[var(--accent-primary)]">{companyName.split(' ').slice(1).join(' ') || 'Audit'}</span>
+                <span className="text-[var(--accent-strong)]">{companyName.split(' ').slice(1).join(' ') || 'Audit'}</span>
               </span>
             </>
           )}
@@ -35,36 +35,28 @@ export default function Header() {
 
         <nav className="flex items-center gap-1">
           <LanguageSwitcher variant="compact" align="right" />
-          <Link to="/compare">
-            <Button variant="ghost" size="sm" className="text-[var(--text-secondary)]">
+          <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><Link to="/compare">
               <GitCompareArrows className="h-4 w-4" strokeWidth={1.5} />
               <span className="hidden sm:inline">{header?.compareText || t('public.header_compare')}</span>
-            </Button>
-          </Link>
+            </Link></Button>
           {header?.externalUrl && (
-            <a href={header.externalUrl} target="_blank" rel="noopener noreferrer">
-              <Button variant="ghost" size="sm" className="text-[var(--text-secondary)]">
+            <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><a href={header.externalUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span className="hidden sm:inline">{header.externalText || header.externalUrl}</span>
-              </Button>
-            </a>
+              </a></Button>
           )}
           {isAuthenticated && user ? (
-            <Link to="/account">
-              <Button variant="ghost" size="sm" className="text-[var(--text-secondary)]">
+            <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><Link to="/account">
                 <UserCircle className="h-4 w-4" strokeWidth={1.5} />
                 <span className="hidden sm:inline max-w-[160px] truncate">
                   {user.name || user.email}
                 </span>
-              </Button>
-            </Link>
+              </Link></Button>
           ) : (
-            <Link to="/login">
-              <Button variant="ghost" size="sm" className="text-[var(--text-secondary)]">
+            <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]"><Link to="/login">
                 <LogIn className="h-4 w-4" strokeWidth={1.5} />
                 <span className="hidden sm:inline">{t('nav.sign_in')}</span>
-              </Button>
-            </Link>
+              </Link></Button>
           )}
         </nav>
       </div>

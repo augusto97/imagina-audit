@@ -35,7 +35,7 @@ export function ActiveFiltersBar({
           key={chip.key}
           type="button"
           onClick={chip.onRemove}
-          className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-primary)]/30 bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--accent-primary)] transition-colors hover:bg-[var(--accent-primary)] hover:text-white"
+          className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-primary)]/30 bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--accent-strong)] transition-colors hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on)]"
         >
           {chip.label}
           <X className="h-2.5 w-2.5" strokeWidth={2} />

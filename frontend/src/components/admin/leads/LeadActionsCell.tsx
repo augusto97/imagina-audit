@@ -57,7 +57,7 @@ export function LeadActionsCell({
     <div className="flex justify-end gap-0.5">
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-[var(--accent-primary)]" onClick={stop(() => onOpen(lead))}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-[var(--accent-strong)]" onClick={stop(() => onOpen(lead))}>
             <FileText className="h-4 w-4" strokeWidth={1.5} />
           </Button>
         </TooltipTrigger>
@@ -67,16 +67,13 @@ export function LeadActionsCell({
       {lead.leadWhatsapp && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <a
+            <Button asChild variant="ghost" size="icon" className="h-8 w-8 text-emerald-700"><a
               href={`https://wa.me/${lead.leadWhatsapp.replace(/[^0-9]/g, '')}`}
               target="_blank"
               rel="noreferrer"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-500">
+              onClick={(e) => e.stopPropagation()}>
                 <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
-              </Button>
-            </a>
+              </a></Button>
           </TooltipTrigger>
           <TooltipContent>{t('leads.action_whatsapp')}</TooltipContent>
         </Tooltip>
@@ -87,7 +84,7 @@ export function LeadActionsCell({
           <Button
             variant="ghost"
             size="icon"
-            className={`h-8 w-8 ${lead.isPinned ? 'text-amber-500 hover:text-amber-600' : 'text-[var(--text-tertiary)] hover:text-amber-500'}`}
+            className={`h-8 w-8 ${lead.isPinned ? 'text-amber-800 hover:text-amber-800' : 'text-[var(--text-tertiary)] hover:text-amber-800'}`}
             disabled={pinBusy}
             onClick={togglePin}
           >
@@ -108,7 +105,7 @@ export function LeadActionsCell({
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-red-400 hover:text-red-600 disabled:opacity-30"
+            className="h-8 w-8 text-red-700 hover:text-red-700 disabled:opacity-30"
             disabled={lead.isPinned}
             onClick={stop(() => setConfirmingDelete(true))}
           >

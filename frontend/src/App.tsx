@@ -1,23 +1,41 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import HomePage from './pages/HomePage'
-import ResultsPage from './pages/ResultsPage'
-import ComparePage from './pages/ComparePage'
-import NotFoundPage from './pages/NotFoundPage'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useConfigStore } from './store/configStore'
+import { ensureLocale, type LocalePart } from './i18n'
 import api from './lib/api'
 
-const AdminPage = lazy(() => import('./pages/AdminPage'))
-const SetupPage = lazy(() => import('./pages/SetupPage'))
-const UserLoginPage = lazy(() => import('./pages/UserLoginPage'))
-const UserAccountPage = lazy(() => import('./pages/UserAccountPage'))
-const UserProjectsPage = lazy(() => import('./pages/UserProjectsPage'))
-const UserProjectDetailPage = lazy(() => import('./pages/UserProjectDetailPage'))
-const SharedProjectPage = lazy(() => import('./pages/SharedProjectPage'))
-const UserAuditViewPage = lazy(() => import('./pages/UserAuditViewPage'))
+/**
+ * Página que se descarga al visitarla, junto con los textos que necesita.
+ * La portada es lo único que va en la primera carga.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- cada página declara sus propias props
+function page<T extends ComponentType<any>>(parts: LocalePart[], load: () => Promise<{ default: T }>) {
+  return lazy(() => Promise.all([load(), ensureLocale(...parts)]).then(([m]) => m))
+}
+
+const ResultsPage = page(['report'], () => import('./pages/ResultsPage'))
+const ComparePage = page([], () => import('./pages/ComparePage'))
+const NotFoundPage = page([], () => import('./pages/NotFoundPage'))
+const AdminPage = page(['report', 'app'], () => import('./pages/AdminPage'))
+const SetupPage = page(['app'], () => import('./pages/SetupPage'))
+const UserLoginPage = page(['app'], () => import('./pages/UserLoginPage'))
+const UserAccountPage = page(['app'], () => import('./pages/UserAccountPage'))
+const UserProjectsPage = page(['app'], () => import('./pages/UserProjectsPage'))
+const UserProjectDetailPage = page(['report', 'app'], () => import('./pages/UserProjectDetailPage'))
+const SharedProjectPage = page(['report', 'app'], () => import('./pages/SharedProjectPage'))
+const UserAuditViewPage = page(['report', 'app'], () => import('./pages/UserAuditViewPage'))
+
+function PageLoader() {
+  return (
+    <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]" role="status" aria-busy="true">
+      <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-strong)]" />
+    </div>
+  )
+}
 
 function App() {
   const reloadConfig = useConfigStore((s) => s.reload)
@@ -29,111 +47,25 @@ function App() {
   return (
     <SetupGate>
       <ErrorBoundary>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/results/:auditId" element={<ResultsPage />} />
-        <Route path="/compare" element={<ComparePage />} />
-        <Route path="/admin/*" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <AdminPage />
-          </Suspense>
-        } />
-        <Route path="/login" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <UserLoginPage />
-          </Suspense>
-        } />
-        <Route path="/account" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <UserAccountPage />
-          </Suspense>
-        } />
-        <Route path="/account/projects" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <UserProjectsPage />
-          </Suspense>
-        } />
-        <Route path="/account/projects/:id" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <UserProjectDetailPage />
-          </Suspense>
-        } />
-        <Route path="/account/audits/:id" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <UserAuditViewPage view="detail" />
-          </Suspense>
-        } />
-        <Route path="/account/audits/:id/report" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <UserAuditViewPage view="report" />
-          </Suspense>
-        } />
-        <Route path="/account/audits/:id/internal" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <UserAuditViewPage view="internal" />
-          </Suspense>
-        } />
-        <Route path="/account/audits/:id/waterfall" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <UserAuditViewPage view="waterfall" />
-          </Suspense>
-        } />
-        <Route path="/shared/:token" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <SharedProjectPage />
-          </Suspense>
-        } />
-        <Route path="/setup" element={
-          <Suspense fallback={
-            <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-              <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-            </div>
-          }>
-            <SetupPage />
-          </Suspense>
-        } />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/results/:auditId" element={<ResultsPage />} />
+            <Route path="/compare" element={<ComparePage />} />
+            <Route path="/admin/*" element={<AdminPage />} />
+            <Route path="/login" element={<UserLoginPage />} />
+            <Route path="/account" element={<UserAccountPage />} />
+            <Route path="/account/projects" element={<UserProjectsPage />} />
+            <Route path="/account/projects/:id" element={<UserProjectDetailPage />} />
+            <Route path="/account/audits/:id" element={<UserAuditViewPage view="detail" />} />
+            <Route path="/account/audits/:id/report" element={<UserAuditViewPage view="report" />} />
+            <Route path="/account/audits/:id/internal" element={<UserAuditViewPage view="internal" />} />
+            <Route path="/account/audits/:id/waterfall" element={<UserAuditViewPage view="waterfall" />} />
+            <Route path="/shared/:token" element={<SharedProjectPage />} />
+            <Route path="/setup" element={<SetupPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </ErrorBoundary>
       <Toaster
         position="top-right"
@@ -195,11 +127,7 @@ function SetupGate({ children }: { children: React.ReactNode }) {
   }, [checking, installed, location.pathname, navigate])
 
   if (checking) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)]">
-        <Loader2 className="h-8 w-8 animate-spin text-[var(--accent-primary)]" />
-      </div>
-    )
+    return <PageLoader />
   }
   return <>{children}</>
 }

@@ -25,7 +25,7 @@ export function TrendChart({ data }: { data: DashboardData['trend30d'] }) {
     <Card className="border-0 shadow-sm">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
+          <TrendingUp className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.5} />
           <CardTitle className="text-base">{t('dashboard.section_trend')}</CardTitle>
         </div>
       </CardHeader>

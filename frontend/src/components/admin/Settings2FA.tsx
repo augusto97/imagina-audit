@@ -152,7 +152,7 @@ export default function Settings2FA() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             {enabled
-              ? <><ShieldCheck className="h-5 w-5 text-emerald-600" strokeWidth={1.5} /> {t('settings.twofa_on')} <Badge variant="success" className="ml-1 text-[10px]">ON</Badge></>
+              ? <><ShieldCheck className="h-5 w-5 text-emerald-700" strokeWidth={1.5} /> {t('settings.twofa_on')} <Badge variant="success" className="ml-1 text-[10px]">ON</Badge></>
               : <><ShieldOff className="h-5 w-5 text-[var(--text-tertiary)]" strokeWidth={1.5} /> {t('settings.twofa_off')} <Badge variant="secondary" className="ml-1 text-[10px]">OFF</Badge></>}
           </CardTitle>
         </CardHeader>
@@ -206,7 +206,7 @@ export default function Settings2FA() {
             <div className="space-y-3">
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5" />
+                  <AlertTriangle className="h-4 w-4 text-amber-800 mt-0.5" />
                   <div>
                     <p className="font-medium text-amber-900">{t('settings.twofa_recommended')}</p>
                     <p className="mt-0.5 text-xs text-amber-800">
@@ -266,7 +266,7 @@ function SetupView({
                     {data.secret}
                   </code>
                   <Button size="sm" variant="outline" onClick={onCopy}>
-                    {copiedSecret ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedSecret ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
                   </Button>
                 </div>
                 <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">{t('settings.twofa_setup_manual_hint')}</p>
@@ -316,7 +316,7 @@ function RecoveryCodesView({
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('settings.twofa_recovery_title')}</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           {t('settings.twofa_recovery_body_1')}
-          <b className="text-red-600"> {t('settings.twofa_recovery_body_2')}</b> {t('settings.twofa_recovery_body_3')}
+          <b className="text-red-700"> {t('settings.twofa_recovery_body_2')}</b> {t('settings.twofa_recovery_body_3')}
         </p>
       </div>
 

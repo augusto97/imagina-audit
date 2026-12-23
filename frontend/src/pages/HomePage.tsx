@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import Layout from '@/components/layout/Layout'
 import AuditForm from '@/components/audit/AuditForm'
@@ -9,19 +8,6 @@ import { MODULE_EMOJIS, MODULE_NAMES } from '@/lib/constants'
 import { renderStyledText } from '@/lib/styled-text'
 
 const moduleIds = ['security', 'performance', 'seo', 'wordpress', 'mobile', 'infrastructure', 'conversion', 'page_health']
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-}
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-}
 
 export default function HomePage() {
   const { t } = useTranslation()
@@ -36,65 +22,40 @@ export default function HomePage() {
     <Layout>
       {/* Hero Section */}
       <section className="hero-gradient relative overflow-hidden">
-        <div className="mx-auto max-w-4xl px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-            className="text-center"
-          >
+        <div className="mx-auto max-w-4xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-20 lg:px-8">
+          <div className="text-center">
             <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
               {renderStyledText(home.heroHeadline)}
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-base text-[var(--text-secondary)] sm:text-lg">
               {renderStyledText(home.heroSubheadline)}
             </p>
-          </motion.div>
+          </div>
 
           {/* Formulario */}
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2 }}
-            className="mt-10"
-          >
+          <div className="mt-10">
             <AuditForm />
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* Features Grid — 8 módulos */}
       <section className="py-16 bg-white">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <motion.h2
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="mb-8 text-center text-xl font-bold text-[var(--text-primary)] sm:text-2xl"
-          >
+          <h2 className="mb-8 text-center text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
             {renderStyledText(home.featuresTitle)}
-          </motion.h2>
+          </h2>
 
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
-          >
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
             {moduleIds.map((id) => (
-              <motion.div
-                key={id}
-                variants={itemVariants}
-                className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--border-default)] bg-white p-5 text-center shadow-sm transition-all hover:border-[var(--accent-primary)] hover:shadow-md"
-              >
-                <span className="text-2xl">{MODULE_EMOJIS[id]}</span>
+              <div key={id} className="flex flex-col items-center gap-2 rounded-xl border border-[var(--border-default)] bg-white p-5 text-center">
+                <span className="text-2xl" aria-hidden="true">{MODULE_EMOJIS[id]}</span>
                 <span className="text-sm font-semibold text-[var(--text-primary)]">
                   {t(`public.module_name_${id}`, { defaultValue: MODULE_NAMES[id] })}
                 </span>
-              </motion.div>
+              </div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 

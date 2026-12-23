@@ -194,7 +194,7 @@ function TechnicalReport({ fetcher, basePath, backTo, readOnlyChecklist = false,
                     {t('report.plan_cta_subtitle')}
                   </p>
                 </div>
-                <ArrowRight className="h-5 w-5 text-[var(--accent-primary)]" />
+                <ArrowRight className="h-5 w-5 text-[var(--accent-strong)]" />
               </CardContent>
             </Card>
           )}
@@ -230,7 +230,7 @@ function SnapshotAvailabilityBanner({ auditId, hasSnapshot }: { auditId: string;
   return (
     <Card className={hasSnapshot ? 'border-emerald-200 bg-emerald-50/50' : 'border-blue-200 bg-blue-50/50'}>
       <CardContent className="flex flex-wrap items-center gap-3 py-3">
-        <Database className={`h-5 w-5 shrink-0 ${hasSnapshot ? 'text-emerald-600' : 'text-blue-600'}`} strokeWidth={1.5} />
+        <Database className={`h-5 w-5 shrink-0 ${hasSnapshot ? 'text-emerald-700' : 'text-blue-700'}`} strokeWidth={1.5} />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-[var(--text-primary)]">
             {hasSnapshot ? t('report.snapshot_connected_title') : t('report.snapshot_missing_title')}

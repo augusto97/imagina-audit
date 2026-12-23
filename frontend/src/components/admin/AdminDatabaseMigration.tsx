@@ -121,7 +121,7 @@ export default function AdminDatabaseMigration() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Database className="h-6 w-6 text-[var(--accent-primary)]" />
+          <Database className="h-6 w-6 text-[var(--accent-strong)]" />
           {t('admin_db_migration.title')}
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">{t('admin_db_migration.subtitle')}</p>
@@ -152,7 +152,7 @@ export default function AdminDatabaseMigration() {
       {!status?.canMigrate ? (
         <Card>
           <CardContent className="py-8 text-center text-sm text-[var(--text-secondary)]">
-            <ShieldCheck className="h-8 w-8 text-emerald-600 mx-auto mb-2" />
+            <ShieldCheck className="h-8 w-8 text-emerald-700 mx-auto mb-2" />
             {t('admin_db_migration.nothing_to_do')}
           </CardContent>
         </Card>
@@ -181,7 +181,7 @@ export default function AdminDatabaseMigration() {
             <CardContent className="pt-5 space-y-4">
               <div>
                 <h3 className="font-semibold text-sm flex items-center gap-2">
-                  <ArrowRight className="h-4 w-4 text-[var(--accent-primary)]" />
+                  <ArrowRight className="h-4 w-4 text-[var(--accent-strong)]" />
                   {t('admin_db_migration.target_title')}
                 </h3>
                 <p className="text-xs text-[var(--text-tertiary)] mt-1">{t('admin_db_migration.target_subtitle')}</p>
@@ -200,7 +200,7 @@ export default function AdminDatabaseMigration() {
                   {t('admin_db_migration.test')}
                 </Button>
                 {testResult && (
-                  <span className={`text-xs flex items-center gap-1.5 ${testResult.ok ? 'text-emerald-700' : 'text-red-600'}`}>
+                  <span className={`text-xs flex items-center gap-1.5 ${testResult.ok ? 'text-emerald-700' : 'text-red-700'}`}>
                     {testResult.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
                     {testResult.message}
                   </span>

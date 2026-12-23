@@ -115,23 +115,23 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="flex items-start gap-3 min-w-0">
               <div className="h-10 w-10 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0">
-                <Database className="h-5 w-5 text-emerald-600" strokeWidth={1.5} />
+                <Database className="h-5 w-5 text-emerald-700" strokeWidth={1.5} />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-sm text-gray-900">{t('settings.uploader_connected')}</span>
-                  <CheckCircle className="h-4 w-4 text-emerald-500" />
+                  <CheckCircle className="h-4 w-4 text-emerald-700" />
                 </div>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-gray-600 mt-0.5">
                   {existing.siteName ? `${existing.siteName} · ` : ''}
                   {t('settings.uploader_metadata', { generated: existing.generatedAt || '—', loaded: new Date(existing.createdAt).toLocaleString(i18n.language) })}
                 </p>
                 {a && (
                   <div className="mt-2 flex items-center gap-2 text-xs">
-                    <span className={`font-bold ${a.level === 'critical' ? 'text-red-600' : a.level === 'warning' ? 'text-amber-600' : 'text-emerald-600'}`}>
+                    <span className={`font-bold ${a.level === 'critical' ? 'text-red-700' : a.level === 'warning' ? 'text-amber-800' : 'text-emerald-700'}`}>
                       {a.score}/100
                     </span>
-                    <span className="text-gray-500">{t('settings.uploader_metrics_count', { count: a.metrics.length })}</span>
+                    <span className="text-gray-600">{t('settings.uploader_metrics_count', { count: a.metrics.length })}</span>
                   </div>
                 )}
               </div>
@@ -141,7 +141,7 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
                 <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
                 {t('settings.uploader_replace')}
               </Button>
-              <Button variant="ghost" size="sm" onClick={deleteSnapshot} className="text-red-500 hover:text-red-700">
+              <Button variant="ghost" size="sm" onClick={deleteSnapshot} className="text-red-700 hover:text-red-700">
                 <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                 {t('settings.uploader_remove')}
               </Button>
@@ -157,14 +157,14 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
       <CardContent className="pt-5">
         <div className="flex items-start gap-3 mb-4">
           <div className="h-10 w-10 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
-            <Database className="h-5 w-5 text-blue-600" strokeWidth={1.5} />
+            <Database className="h-5 w-5 text-blue-700" strokeWidth={1.5} />
           </div>
           <div className="flex-1">
             <h3 className="font-semibold text-sm text-gray-900">
               {replaceMode ? t('settings.uploader_replace_title') : t('settings.uploader_connect_title')}
             </h3>
-            <p className="text-xs text-gray-500 mt-1">
-              {t('settings.uploader_connect_body_prefix')} <a href="https://github.com/mrabro/wp-snapshot" target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">wp-snapshot</a> {t('settings.uploader_connect_body_suffix')}
+            <p className="text-xs text-gray-600 mt-1">
+              {t('settings.uploader_connect_body_prefix')} <a href="https://github.com/mrabro/wp-snapshot" target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">wp-snapshot</a> {t('settings.uploader_connect_body_suffix')}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <a
@@ -174,7 +174,7 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
                 <Download className="h-3 w-3" strokeWidth={2} />
                 {t('settings.uploader_plugin_download')}
               </a>
-              <span className="text-[10px] text-gray-400">{t('settings.uploader_plugin_download_hint')}</span>
+              <span className="text-[10px] text-gray-600">{t('settings.uploader_plugin_download_hint')}</span>
             </div>
           </div>
           {replaceMode && (
@@ -204,7 +204,7 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
             />
           </label>
           {selectedFile && !submitting && (
-            <p className="mt-2 flex items-center gap-1 text-[11px] text-emerald-600">
+            <p className="mt-2 flex items-center gap-1 text-[11px] text-emerald-700">
               <FileCheck2 className="h-3 w-3" /> {selectedFile.name} ({formatSize(selectedFile.size)})
             </p>
           )}
@@ -233,13 +233,13 @@ function ProgressLine({ label, active, done }: { label: string; active: boolean;
   return (
     <div className="flex items-center gap-2">
       {done ? (
-        <CheckCircle className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+        <CheckCircle className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
       ) : active ? (
-        <Loader2 className="h-3.5 w-3.5 text-blue-600 animate-spin shrink-0" />
+        <Loader2 className="h-3.5 w-3.5 text-blue-700 animate-spin shrink-0" />
       ) : (
         <div className="h-3.5 w-3.5 rounded-full border border-gray-300 shrink-0" />
       )}
-      <span className={done ? 'text-emerald-700' : active ? 'text-blue-900 font-medium' : 'text-gray-500'}>{label}</span>
+      <span className={done ? 'text-emerald-700' : active ? 'text-blue-900 font-medium' : 'text-gray-600'}>{label}</span>
     </div>
   )
 }

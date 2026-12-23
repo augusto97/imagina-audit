@@ -40,10 +40,10 @@ export function KpiTile({
 }) {
   const tones: Record<string, string> = {
     neutral:  'text-[var(--text-primary)]',
-    good:     'text-emerald-600',
-    warning:  'text-amber-600',
-    critical: 'text-red-600',
-    info:     'text-blue-600',
+    good:     'text-emerald-700',
+    warning:  'text-amber-800',
+    critical: 'text-red-700',
+    info:     'text-blue-700',
   }
   return (
     <div className="rounded-lg border border-[var(--border-default)] bg-white p-3">
@@ -92,10 +92,10 @@ export function IssueList({ issues }: { issues: SnapshotIssue[] }) {
 
 export function SeverityIcon({ severity }: { severity: string }) {
   const cls = 'h-3.5 w-3.5 shrink-0 mt-0.5'
-  if (severity === 'critical') return <AlertCircle className={`${cls} text-red-600`} strokeWidth={2} />
-  if (severity === 'warning')  return <AlertTriangle className={`${cls} text-amber-600`} strokeWidth={2} />
-  if (severity === 'good')     return <CheckCircle className={`${cls} text-emerald-600`} strokeWidth={2} />
-  return <Info className={`${cls} text-blue-600`} strokeWidth={2} />
+  if (severity === 'critical') return <AlertCircle className={`${cls} text-red-700`} strokeWidth={2} />
+  if (severity === 'warning')  return <AlertTriangle className={`${cls} text-amber-800`} strokeWidth={2} />
+  if (severity === 'good')     return <CheckCircle className={`${cls} text-emerald-700`} strokeWidth={2} />
+  return <Info className={`${cls} text-blue-700`} strokeWidth={2} />
 }
 
 export function StatusBadge({ status }: { status: string }) {
@@ -118,10 +118,10 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function VulnIcon({ status }: { status: string }) {
   if (status === 'vulnerable' || status === 'outdated_vulnerable')
-    return <ShieldAlert className="h-4 w-4 text-red-600" strokeWidth={2} />
+    return <ShieldAlert className="h-4 w-4 text-red-700" strokeWidth={2} />
   if (status === 'outdated')
-    return <AlertTriangle className="h-4 w-4 text-amber-600" strokeWidth={2} />
-  return <Shield className="h-4 w-4 text-emerald-600" strokeWidth={1.5} />
+    return <AlertTriangle className="h-4 w-4 text-amber-800" strokeWidth={2} />
+  return <Shield className="h-4 w-4 text-emerald-700" strokeWidth={1.5} />
 }
 
 /** Lista simple en forma de tabla key:value. */
@@ -144,7 +144,7 @@ export function YesNo({ value, positive = true }: { value: boolean; positive?: b
   // Si positive=true, true es "bueno" (verde); si positive=false, false es "bueno"
   const isGood = positive ? value : !value
   return (
-    <span className={`inline-flex items-center gap-1 ${isGood ? 'text-emerald-600' : 'text-red-600'}`}>
+    <span className={`inline-flex items-center gap-1 ${isGood ? 'text-emerald-700' : 'text-red-700'}`}>
       {isGood ? <CheckCircle className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
       {value ? t('report.snap_yes') : t('report.snap_no')}
     </span>

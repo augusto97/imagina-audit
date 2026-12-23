@@ -32,7 +32,10 @@ if (!$lang || !$lang['isActive']) {
     Response::error(Translator::t('admin_api.translations.lang_unsupported'), 404);
 }
 
-$bundle = Languages::frontendBundle($code);
+// scope=overrides: solo lo editado por el admin (el frontend ya trae en/es).
+$bundle = ($_GET['scope'] ?? '') === 'overrides'
+    ? Languages::frontendOverrides($code)
+    : Languages::frontendBundle($code);
 
 // Cache-control: las traducciones pueden cambiar; dejamos un TTL bajo con
 // revalidation para que los navegadores pidan actualización sin bombardear
@@ -41,5 +44,5 @@ header('Cache-Control: public, max-age=60, must-revalidate');
 
 Response::success([
     'lang' => $code,
-    'bundle' => $bundle,
+    'bundle' => (object) $bundle, // {} y no [] cuando está vacío
 ]);

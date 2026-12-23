@@ -1,26 +1,21 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
-import en from './locales/en.json'
-import es from './locales/es.json'
+import loaders from 'virtual:locales'
 
 /**
  * i18next initialization.
  *
- * Bundles base (en, es) vienen empaquetados en el JS — garantizan que la UI
- * funcione sin depender de la red en el arranque. El resto (pt, fr, de, it,
- * o cualquier idioma que el admin registre) se carga dinámicamente desde
- * `/api/frontend-locales.php?lang=X` vía `loadLanguageBundle()` y se inyecta
- * con `i18n.addResourceBundle(...)` antes del changeLanguage.
+ * Los textos base (en, es) vienen con la app, partidos en tres (ver
+ * locales-plugin.ts): `core` para la web pública, `report` para los informes y
+ * `app` para el panel y las cuentas. Cada página pide las partes que necesita
+ * con `ensureLocale()` y solo se descarga el idioma activo.
  *
- * Orden de detección:
- *     1. localStorage   (selección explícita del usuario)
- *     2. navigator       (idioma del browser)
- *     3. htmlTag        (lang="" del <html>)
- * Fallback: 'en' (audiencia principal de CodeCanyon).
+ * Los demás idiomas (los que registre el admin) llegan completos desde
+ * `/api/frontend-locales.php?lang=X`, con el inglés como respaldo. Para en/es
+ * ese endpoint devuelve solo los textos que el admin editó.
  *
- * La lista de idiomas disponibles la gestiona el admin desde el panel de
- * Idiomas; `LanguageSwitcher` la consume del store `useLanguagesStore`.
+ * Orden de detección: localStorage → navegador → <html lang>. Respaldo: 'en'.
  */
 
 export type SupportedLanguage = string
@@ -50,52 +45,76 @@ export const COMMON_LANGUAGE_NAMES: Record<string, string> = {
   tr: 'Türkçe',
 }
 
+export type LocalePart = 'core' | 'report' | 'app'
+
+const FALLBACK = 'en'
+/** Partes que la sesión ya necesitó: al cambiar de idioma se recargan todas. */
+const neededParts = new Set<LocalePart>()
+const loaded = new Map<string, Promise<void>>()
+
+/** Idioma del que salen los textos base de `lang`. */
+const baseLang = (lang: string) => (loaders[lang] ? lang : FALLBACK)
+const shortCode = (lang: string | undefined) => (lang || FALLBACK).split('-')[0]
+
+function loadPart(lang: string, part: LocalePart): Promise<void> {
+  const key = `${lang}/${part}`
+  let p = loaded.get(key)
+  if (!p) {
+    p = loaders[lang][part]().then(
+      // overwrite=false: si ya llegaron textos editados por el admin, ganan.
+      m => { i18n.addResourceBundle(lang, 'translation', m.default, true, false) },
+      err => { loaded.delete(key); throw err },
+    )
+    loaded.set(key, p)
+  }
+  return p
+}
+
+/** Carga las partes indicadas para el idioma activo. */
+export async function ensureLocale(...parts: LocalePart[]): Promise<void> {
+  parts.forEach(p => neededParts.add(p))
+  const lang = baseLang(shortCode(i18n.language))
+  await Promise.all(parts.map(p => loadPart(lang, p)))
+}
+
 /**
- * Baja dinámicamente el bundle de un idioma y lo inyecta en i18next. Los
- * idiomas base (en, es) ya vienen empaquetados, pero aun así los refrescamos
- * desde la API para que las traducciones editadas por el admin reemplacen
- * al bundle estático sin esperar a un rebuild del frontend.
+ * Trae del servidor los textos editados por el admin (en/es) o el idioma
+ * completo (los demás) y los aplica encima de los de la app.
  */
 export async function loadLanguageBundle(lang: string): Promise<boolean> {
   try {
     const { default: api } = await import('@/lib/api')
     const res = await api.get<{ success: boolean; data: { lang: string; bundle: Record<string, unknown> } }>(
       '/frontend-locales.php',
-      { params: { lang } },
+      { params: loaders[lang] ? { lang, scope: 'overrides' } : { lang } },
     )
     const bundle = res.data?.data?.bundle
     if (bundle && typeof bundle === 'object') {
-      i18n.addResourceBundle(lang, 'translation', bundle, true, true)
+      if (Object.keys(bundle).length > 0) i18n.addResourceBundle(lang, 'translation', bundle, true, true)
       return true
     }
-  } catch { /* silent — caemos al bundle estático o al fallback */ }
+  } catch { /* sin red seguimos con los textos de la app */ }
   return false
 }
 
-/**
- * Cambia el idioma activo. Si el idioma no está bundleado aún, lo baja
- * primero desde la API — así no hay un flash de strings en inglés.
- */
+/** Cambia el idioma activo cargando antes lo que haga falta. */
 export async function changeLanguageSafe(lang: string): Promise<void> {
-  const hasResources = i18n.hasResourceBundle(lang, 'translation')
-  if (!hasResources) {
-    await loadLanguageBundle(lang)
-  }
+  await Promise.all([...neededParts].map(p => loadPart(baseLang(lang), p)))
+  if (!loaders[lang] && !i18n.hasResourceBundle(lang, 'translation')) await loadLanguageBundle(lang)
   await i18n.changeLanguage(lang)
+  if (loaders[lang]) void loadLanguageBundle(lang)
 }
 
-i18n
+const ready = i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: {
-      en: { translation: en },
-      es: { translation: es },
-    },
-    fallbackLng: 'en',
+    resources: {},
+    fallbackLng: FALLBACK,
     // Sin supportedLngs hardcodeado — i18next acepta cualquier lang code,
     // la validación real vive en el backend (Languages::find).
     interpolation: { escapeValue: false }, // React ya escapa
+    react: { useSuspense: false },
     detection: {
       order: ['localStorage', 'navigator', 'htmlTag'],
       caches: ['localStorage'],
@@ -108,13 +127,20 @@ i18n
       : undefined,
   })
 
-// Al arrancar, refresca el bundle del idioma detectado desde la API. Esto
-// asegura que las overrides editadas desde el panel se apliquen aunque el
-// usuario no cambie el idioma. Lo ignoramos en server-side o fetch-fail.
-if (typeof window !== 'undefined') {
-  const current = (i18n.resolvedLanguage || i18n.language || 'en').slice(0, 2)
-  // defer un tick para no bloquear el render inicial
-  setTimeout(() => { void loadLanguageBundle(current) }, 0)
+function syncHtmlLang(lang: string) {
+  if (typeof document !== 'undefined') document.documentElement.lang = shortCode(lang)
+}
+i18n.on('languageChanged', syncHtmlLang)
+
+/** Arranque: textos públicos del idioma detectado, antes del primer render. */
+export async function bootLocale(): Promise<void> {
+  await ready
+  const lang = shortCode(i18n.language)
+  syncHtmlLang(lang)
+  await ensureLocale('core')
+  // Un idioma sin textos base en la app se espera para no parpadear en inglés.
+  const bundle = loadLanguageBundle(lang)
+  if (!loaders[lang]) await bundle
 }
 
 export default i18n

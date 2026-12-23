@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { motion } from 'framer-motion'
 import { Loader2, LogIn, Mail, Lock } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -46,24 +45,19 @@ export default function UserLoginPage() {
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F4F6F8]">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-strong)]" />
       </div>
     )
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[#F4F6F8] px-4">
+    <main className="relative flex min-h-screen items-center justify-center bg-[#F4F6F8] px-4">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 h-80 w-80 rounded-full bg-[var(--accent-primary)]/5 blur-3xl" />
         <div className="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-[var(--accent-yellow)]/10 blur-3xl" />
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 30, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.35 }}
-        className="relative z-10 w-full max-w-md rounded-2xl border border-[var(--border-default)] bg-white p-8 shadow-xl"
-      >
+      <div className="animate-reveal relative z-10 w-full max-w-md rounded-2xl border border-[var(--border-default)] bg-white p-8 shadow-xl">
         <div className="mb-6 flex flex-col items-center text-center">
           {logoUrl && (
             <img src={logoUrl} alt={companyName} className="mb-4 h-12 w-auto" />
@@ -74,7 +68,7 @@ export default function UserLoginPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Honeypot (invisible para humanos) */}
-          <input type="text" {...register('website')} className="absolute left-[-9999px]" tabIndex={-1} autoComplete="off" />
+          <input type="text" aria-hidden="true" {...register('website')} className="absolute left-[-9999px]" tabIndex={-1} autoComplete="off" />
 
           <div className="space-y-1.5">
             <label htmlFor="email" className="text-xs font-medium text-[var(--text-secondary)]">{t('login.user_email_label')}</label>
@@ -121,11 +115,11 @@ export default function UserLoginPage() {
         </p>
 
         <div className="mt-4 text-center">
-          <Link to="/" className="text-xs text-[var(--accent-primary)] hover:underline">
+          <Link to="/" className="text-xs text-[var(--accent-strong)] hover:underline">
             ← {t('common.back')}
           </Link>
         </div>
-      </motion.div>
-    </div>
+      </div>
+    </main>
   )
 }

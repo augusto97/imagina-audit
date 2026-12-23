@@ -101,7 +101,7 @@ export default function SettingsPluginVault() {
         <Card key={p.slug}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Package className="h-5 w-5 text-[var(--accent-primary)]" strokeWidth={1.5} />
+              <Package className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} />
               {p.displayName}
               {p.version && <Badge variant="secondary" className="ml-1 font-mono text-[10px]">v{p.version}</Badge>}
               {p.fileExists
@@ -131,7 +131,7 @@ export default function SettingsPluginVault() {
                 </code>
                 <Button size="sm" variant="outline" onClick={() => copyLink(p.publicUrl)}>
                   {copied === p.publicUrl
-                    ? <><Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} /> {t('settings.vault_copied_label')}</>
+                    ? <><Check className="h-3.5 w-3.5 text-emerald-700" strokeWidth={2} /> {t('settings.vault_copied_label')}</>
                     : <><Copy className="h-3.5 w-3.5" strokeWidth={1.5} /> {t('settings.vault_copy_label')}</>}
                 </Button>
               </div>

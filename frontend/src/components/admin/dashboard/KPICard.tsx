@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 
@@ -13,7 +12,6 @@ export function KPICard({
   icon,
   gradient,
   bgGlow,
-  delay = 0,
   subtext,
   onClick,
 }: {
@@ -23,16 +21,11 @@ export function KPICard({
   icon: ReactNode
   gradient: string
   bgGlow: string
-  delay?: number
   subtext?: ReactNode
   onClick?: () => void
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay }}
-    >
+    <div className="animate-reveal">
       <Card
         className={`relative overflow-hidden border-0 shadow-sm transition-shadow hover:shadow-md ${onClick ? 'cursor-pointer' : ''}`}
         onClick={onClick}
@@ -53,7 +46,7 @@ export function KPICard({
           <div className={`pointer-events-none absolute -bottom-4 -right-4 h-24 w-24 rounded-full ${bgGlow} blur-2xl`} />
         </CardContent>
       </Card>
-    </motion.div>
+    </div>
   )
 }
 

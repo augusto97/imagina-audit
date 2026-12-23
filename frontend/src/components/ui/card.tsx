@@ -6,7 +6,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "bg-white text-[var(--text-primary)] flex flex-col gap-6 rounded-lg border border-gray-200 py-6",
+        "bg-white text-[var(--text-primary)] flex flex-col gap-4 rounded-xl border border-[var(--border-default)] py-5 has-[>[data-own-padding]:only-child]:py-0",
         className
       )}
       {...props}
@@ -27,9 +27,9 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
   return (
-    <div
+    <h2
       data-slot="card-title"
       className={cn("leading-none font-semibold", className)}
       {...props}
@@ -48,10 +48,15 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
+  // Si el contenido trae su propio relleno vertical, la tarjeta no suma el suyo.
+  const own = /(^|\s)(p|py|pt|pb)-/.test(className ?? "")
+  const onlyTop = own && !/(^|\s)(p|py|pb)-/.test(className ?? "")
+  const onlyBottom = own && !/(^|\s)(p|py|pt)-/.test(className ?? "")
   return (
     <div
       data-slot="card-content"
-      className={cn("px-6", className)}
+      data-own-padding={own || undefined}
+      className={cn("px-6", onlyTop && "only:pb-6", onlyBottom && "only:pt-6", className)}
       {...props}
     />
   )

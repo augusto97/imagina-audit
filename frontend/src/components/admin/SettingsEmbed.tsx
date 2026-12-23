@@ -188,7 +188,7 @@ export default function SettingsEmbed() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Code2 className="h-6 w-6 text-[var(--accent-primary)]" /> {t('settings.embed_title')}
+          <Code2 className="h-6 w-6 text-[var(--accent-strong)]" /> {t('settings.embed_title')}
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('settings.embed_subtitle')}</p>
       </div>
@@ -284,7 +284,7 @@ export default function SettingsEmbed() {
                   <f.icon className="h-3 w-3" />
                   {f.label}
                   {f.required
-                    ? <span className="font-semibold text-red-500">{t('settings.embed_field_req')}</span>
+                    ? <span className="font-semibold text-red-700">{t('settings.embed_field_req')}</span>
                     : <span className="text-[var(--text-tertiary)]">{t('settings.embed_field_opt')}</span>}
                 </span>
               ))}
@@ -298,7 +298,7 @@ export default function SettingsEmbed() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Eye className="h-5 w-5 text-[var(--accent-primary)]" />
+            <Eye className="h-5 w-5 text-[var(--accent-strong)]" />
             {t('settings.embed_preview_card')}
           </CardTitle>
         </CardHeader>
@@ -345,7 +345,7 @@ export default function SettingsEmbed() {
       <Card className="border-amber-200 bg-amber-50/30">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <BadgeInfo className="h-5 w-5 text-amber-600" />
+            <BadgeInfo className="h-5 w-5 text-amber-800" />
             {t('settings.embed_ads_card')}
           </CardTitle>
         </CardHeader>
@@ -383,9 +383,9 @@ export default function SettingsEmbed() {
           <CardTitle className="text-base">{t('settings.embed_snippet_card')}</CardTitle>
           <button
             onClick={copy}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-white px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-white px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-primary)] hover:text-[var(--accent-strong)] transition-colors"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? t('common.copied') : t('settings.embed_copy')}
           </button>
         </CardHeader>
@@ -404,7 +404,7 @@ function PreviewSeg({ active, onClick, label }: { active: boolean; onClick: () =
       type="button"
       onClick={onClick}
       className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
-        active ? 'bg-[var(--accent-primary)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+        active ? 'bg-[var(--accent-solid)] text-[var(--accent-on)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
       }`}
     >
       {label}
@@ -419,7 +419,7 @@ function SegBtn({ active, onClick, label }: { active: boolean; onClick: () => vo
       onClick={onClick}
       className={`rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
         active
-          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/5 text-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
+          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/5 text-[var(--accent-strong)] ring-1 ring-[var(--accent-primary)]'
           : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
       }`}
     >

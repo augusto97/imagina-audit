@@ -84,7 +84,7 @@ export default function WaterfallPage({ fetcher, basePath, backTo }: WaterfallPa
     return (
       <div className="space-y-4">
         {id && <LeadReportNav auditId={id} domain={result?.domain} basePath={basePath} backTo={backTo} />}
-        <div className="text-center py-16 text-gray-500">
+        <div className="text-center py-16 text-gray-600">
           <p className="text-lg font-medium">{t('settings.waterfall_empty_title')}</p>
           <p className="text-sm mt-1">{t('settings.waterfall_empty_hint')}</p>
         </div>

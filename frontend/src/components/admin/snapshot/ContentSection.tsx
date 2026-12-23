@@ -23,7 +23,7 @@ export default function ContentSection({ report }: { report: SnapshotReport }) {
         tax: s.totalTaxonomies, ctax: s.customTaxonomies,
         rest: s.totalRestRoutes,
       })}
-      icon={<FileCode2 className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<FileCode2 className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <KpiTile label={t('report.snap_content_kpi_post_types')} value={s.totalPostTypes} hint={customSuffix(s.customPostTypes)} />
@@ -62,7 +62,7 @@ export default function ContentSection({ report }: { report: SnapshotReport }) {
                     <td className="px-2 py-1 font-mono text-[10px]">{String(p.slug)}</td>
                     <td className="px-2 py-1">{String(p.label || '')}</td>
                     <td className="px-2 py-1 text-[10px]">
-                      {p.showInRest ? <span className="text-emerald-600">{t('report.snap_content_yes_short')}</span> : <span className="text-[var(--text-tertiary)]">{t('report.snap_content_no_short')}</span>}
+                      {p.showInRest ? <span className="text-emerald-700">{t('report.snap_content_yes_short')}</span> : <span className="text-[var(--text-tertiary)]">{t('report.snap_content_no_short')}</span>}
                     </td>
                   </tr>
                 ))}

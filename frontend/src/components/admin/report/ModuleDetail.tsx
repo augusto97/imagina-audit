@@ -29,7 +29,7 @@ export const ModuleDetail = memo(function ModuleDetail({ module }: { module: Mod
 
       {issues.length > 0 && (
         <div className="mb-4">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-red-500 mb-2">Problemas a corregir</h3>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-red-700 mb-2">Problemas a corregir</h3>
           <div className="space-y-3">
             {issues.map(m => <MetricDetail key={m.id} metric={m} />)}
           </div>
@@ -38,7 +38,7 @@ export const ModuleDetail = memo(function ModuleDetail({ module }: { module: Mod
 
       {passed.length > 0 && (
         <div className="mb-4">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-500 mb-2">Aprobados</h3>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2">Aprobados</h3>
           <div className="space-y-1">
             {passed.map(m => (
               <div key={m.id} className="flex items-center gap-2 text-sm py-1">

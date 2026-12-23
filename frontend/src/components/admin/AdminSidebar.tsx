@@ -1,58 +1,83 @@
-import { NavLink } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   LayoutDashboard, Users, Settings, MessageSquare,
-  CreditCard, SlidersHorizontal, ShieldAlert, Shield, ShieldCheck, Server, Archive, Activity, Palette, Home, Package, Languages, UserCog, Gauge, Folder, Globe2, Database, Stethoscope, Code2, FlaskConical, Download,
+  CreditCard, SlidersHorizontal, ShieldAlert, Shield, ShieldCheck, Server, Archive, Activity, Palette, Home, Package, Languages, UserCog, Gauge, Folder, Globe2, Database, Stethoscope, Code2, FlaskConical, Download, HardDriveDownload, ChevronDown,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { useConfigStore } from '@/store/configStore'
 
-// Estructura declarativa: cada item tiene un labelKey que se resuelve vía
-// useTranslation en el render. Así puedes añadir un módulo nuevo con solo
-// 2 líneas (catalog entry + clave en locales/*).
+// El menú se agrupa por lo que el admin quiere hacer. El primer grupo es el del
+// día a día y siempre está abierto; los demás se pliegan y se abren solos
+// cuando la página actual está dentro.
 const NAV_SECTIONS = [
   {
-    titleKey: 'nav.general_section',
+    titleKey: 'nav.sales_section',
+    pinned: true,
     items: [
       { to: '/admin/dashboard',   icon: LayoutDashboard, labelKey: 'nav.dashboard' },
       { to: '/admin/leads',       icon: Users,           labelKey: 'nav.leads' },
       { to: '/admin/performance-lab', icon: FlaskConical,  labelKey: 'nav.perf_lab' },
+    ],
+  },
+  {
+    titleKey: 'nav.report_section',
+    items: [
+      { to: '/admin/scoring',   icon: SlidersHorizontal,  labelKey: 'nav.scoring' },
+      { to: '/admin/plans',     icon: CreditCard,         labelKey: 'nav.plans' },
+      { to: '/admin/messages',  icon: MessageSquare,      labelKey: 'nav.messages' },
+      { to: '/admin/vulnerabilities', icon: ShieldAlert, labelKey: 'nav.vulnerabilities' },
+      { to: '/admin/plugin-vault',    icon: Package,     labelKey: 'nav.plugin_vault' },
+    ],
+  },
+  {
+    titleKey: 'nav.site_section',
+    items: [
+      { to: '/admin/home',      icon: Home,               labelKey: 'nav.home_cms' },
+      { to: '/admin/branding',  icon: Palette,            labelKey: 'nav.branding' },
+      { to: '/admin/embed',     icon: Code2,              labelKey: 'nav.embed' },
+      { to: '/admin/languages',    icon: Globe2,             labelKey: 'nav.languages' },
+      { to: '/admin/translations', icon: Languages,          labelKey: 'nav.translations' },
+    ],
+  },
+  {
+    titleKey: 'nav.accounts_section',
+    items: [
       { to: '/admin/users',       icon: UserCog,         labelKey: 'nav.users' },
       { to: '/admin/user-plans',  icon: Gauge,           labelKey: 'nav.user_plans' },
       { to: '/admin/projects',    icon: Folder,          labelKey: 'nav.admin_projects' },
     ],
   },
   {
-    titleKey: 'nav.config_section',
+    titleKey: 'nav.system_section',
     items: [
       { to: '/admin/settings',  icon: Settings,           labelKey: 'nav.general_settings' },
-      { to: '/admin/branding',  icon: Palette,            labelKey: 'nav.branding' },
-      { to: '/admin/home',      icon: Home,               labelKey: 'nav.home_cms' },
-      { to: '/admin/messages',  icon: MessageSquare,      labelKey: 'nav.messages' },
-      { to: '/admin/plans',     icon: CreditCard,         labelKey: 'nav.plans' },
-      { to: '/admin/scoring',   icon: SlidersHorizontal,  labelKey: 'nav.scoring' },
-      { to: '/admin/queue',     icon: Server,             labelKey: 'nav.queue' },
-      { to: '/admin/retention',    icon: Archive,            labelKey: 'nav.retention' },
-      { to: '/admin/languages',    icon: Globe2,             labelKey: 'nav.languages' },
-      { to: '/admin/translations', icon: Languages,          labelKey: 'nav.translations' },
+      { to: '/admin/security',  icon: ShieldCheck,        labelKey: 'nav.twofa' },
+      { to: '/admin/updates',      icon: Download,           labelKey: 'nav.updates' },
+      { to: '/admin/backups',      icon: HardDriveDownload,  labelKey: 'nav.backups' },
       { to: '/admin/database',     icon: Database,           labelKey: 'nav.database' },
-      { to: '/admin/backups',      icon: Archive,            labelKey: 'nav.backups' },
+      { to: '/admin/retention',    icon: Archive,            labelKey: 'nav.retention' },
+      { to: '/admin/queue',     icon: Server,             labelKey: 'nav.queue' },
       { to: '/admin/health',       icon: Activity,           labelKey: 'nav.health' },
       { to: '/admin/diagnostics',  icon: Stethoscope,        labelKey: 'nav.diagnostics' },
-      { to: '/admin/updates',      icon: Download,           labelKey: 'nav.updates' },
-      { to: '/admin/embed',        icon: Code2,              labelKey: 'nav.embed' },
     ],
   },
-  {
-    titleKey: 'nav.security_section',
-    items: [
-      { to: '/admin/security',        icon: ShieldCheck, labelKey: 'nav.twofa' },
-      { to: '/admin/vulnerabilities', icon: ShieldAlert, labelKey: 'nav.vulnerabilities' },
-      { to: '/admin/plugin-vault',    icon: Package,     labelKey: 'nav.plugin_vault' },
-    ],
-  },
-] as const
+] as const satisfies ReadonlyArray<{
+  titleKey: string
+  pinned?: boolean
+  items: ReadonlyArray<{ to: string; icon: React.ElementType; labelKey: string }>
+}>
+
+const OPEN_KEY = 'imagina_admin_nav_open'
+
+function readOpen(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(OPEN_KEY) || '[]')
+    return Array.isArray(v) ? v : []
+  } catch { return [] }
+}
 
 interface AdminSidebarProps {
   onNavigate?: () => void
@@ -62,6 +87,21 @@ interface AdminSidebarProps {
 export default function AdminSidebar({ onNavigate, collapsed = false }: AdminSidebarProps) {
   const { t } = useTranslation()
   const { logoUrl, logoCollapsedUrl, companyName } = useConfigStore((s) => s.config)
+  const { pathname } = useLocation()
+  const [open, setOpen] = useState<string[]>(readOpen)
+  const activeSection = NAV_SECTIONS.find(sec => sec.items.some(i => pathname.startsWith(i.to)))?.titleKey
+
+  // Llegar a una página (por enlace o buscador) abre su grupo.
+  useEffect(() => {
+    if (activeSection) setOpen(prev => (prev.includes(activeSection) ? prev : [...prev, activeSection]))
+  }, [activeSection])
+
+  const toggle = (key: string) => setOpen(prev => {
+    const next = prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
+    try { localStorage.setItem(OPEN_KEY, JSON.stringify(next)) } catch { /* sin almacenamiento */ }
+    return next
+  })
+
   const displayLogo = collapsed ? (logoCollapsedUrl || logoUrl) : logoUrl
 
   return (
@@ -87,15 +127,30 @@ export default function AdminSidebar({ onNavigate, collapsed = false }: AdminSid
       </div>
 
       {/* Nav */}
-      <nav className={cn("flex-1 overflow-y-auto", collapsed ? "px-1.5 py-3" : "px-2 py-2")}>
-        {NAV_SECTIONS.map((section, sectionIdx) => (
-          <div key={section.titleKey} className={collapsed ? (sectionIdx > 0 ? "mt-3" : "") : "mb-2"}>
-            {!collapsed && (
-              <p className="mb-0.5 px-2 pt-2 text-[11px] font-medium text-[#999] uppercase tracking-wide">
+      <nav aria-label={t('nav.menu')} className={cn("flex-1 overflow-y-auto", collapsed ? "px-1.5 py-3" : "px-2 py-2")}>
+        {NAV_SECTIONS.map((section, sectionIdx) => {
+          const pinned = 'pinned' in section && section.pinned
+          const expanded = pinned || collapsed || open.includes(section.titleKey)
+          const listId = `nav-${section.titleKey.replace('nav.', '')}`
+          return (
+          <div key={section.titleKey} className={collapsed ? (sectionIdx > 0 ? "mt-3" : "") : "mb-1"}>
+            {!collapsed && (pinned ? (
+              <p className="mb-0.5 px-2 pt-2 text-[11px] font-medium text-[#595959] uppercase tracking-wide">
                 {t(section.titleKey)}
               </p>
-            )}
-            <div className={collapsed ? "space-y-0.5" : "space-y-px"}>
+            ) : (
+              <button
+                type="button"
+                onClick={() => toggle(section.titleKey)}
+                aria-expanded={expanded}
+                aria-controls={listId}
+                className="flex w-full cursor-pointer items-center justify-between rounded px-2 py-1.5 text-[11px] font-medium uppercase tracking-wide text-[#595959] hover:bg-[#ebebeb] hover:text-[#111]"
+              >
+                {t(section.titleKey)}
+                <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', !expanded && '-rotate-90')} strokeWidth={1.75} />
+              </button>
+            ))}
+            <div id={listId} hidden={!expanded} className={collapsed ? "space-y-0.5" : "space-y-px"}>
               {section.items.map(({ to, icon: Icon, labelKey }) => {
                 const label = t(labelKey)
                 const link = (
@@ -103,6 +158,7 @@ export default function AdminSidebar({ onNavigate, collapsed = false }: AdminSid
                     key={to}
                     to={to}
                     onClick={onNavigate}
+                    aria-label={collapsed ? label : undefined}
                     className={({ isActive }) =>
                       cn(
                         'group flex items-center rounded text-[13px] transition-colors',
@@ -130,7 +186,8 @@ export default function AdminSidebar({ onNavigate, collapsed = false }: AdminSid
               })}
             </div>
           </div>
-        ))}
+          )
+        })}
       </nav>
     </div>
   )

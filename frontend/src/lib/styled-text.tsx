@@ -28,7 +28,7 @@ export function renderStyledText(text: string): ReactNode[] {
     if (match[2] !== undefined) {
       // **accent**
       parts.push(
-        <span key={key++} className="text-[var(--accent-primary)]">{match[2]}</span>
+        <span key={key++} className="text-[var(--accent-strong)]">{match[2]}</span>
       )
     } else if (match[3] !== undefined) {
       // ==highlight==

@@ -27,7 +27,7 @@ export function IntegrationsCard({
       <CardContent className="space-y-3">
         <MetricRow
           to="/admin/leads"
-          icon={<Database className="h-4 w-4 text-emerald-600" strokeWidth={1.5} />}
+          icon={<Database className="h-4 w-4 text-emerald-700" strokeWidth={1.5} />}
           label={t('dashboard.integrations_snapshots_label')}
           value={String(snapshots.connected)}
           hint={snapshots.connected > 0
@@ -36,7 +36,7 @@ export function IntegrationsCard({
         />
         <MetricRow
           to="/admin/vulnerabilities"
-          icon={<ShieldAlert className="h-4 w-4 text-red-600" strokeWidth={1.5} />}
+          icon={<ShieldAlert className="h-4 w-4 text-red-700" strokeWidth={1.5} />}
           label={t('dashboard.integrations_cves_label')}
           value={String(vulnerabilities.total)}
           hint={vulnerabilities.lastUpdate
@@ -45,7 +45,7 @@ export function IntegrationsCard({
         />
         <MetricRow
           to="/admin/retention"
-          icon={<Pin className="h-4 w-4 fill-amber-500 text-amber-500" strokeWidth={1.5} />}
+          icon={<Pin className="h-4 w-4 fill-amber-500 text-amber-800" strokeWidth={1.5} />}
           label={t('dashboard.integrations_pinned_label')}
           value={String(pinned)}
           hint={pinned > 0

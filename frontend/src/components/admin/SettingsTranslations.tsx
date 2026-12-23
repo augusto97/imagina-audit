@@ -201,7 +201,7 @@ export default function SettingsTranslations() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Languages className="h-6 w-6 text-[var(--accent-primary)]" /> {t('settings.trans_title')}
+          <Languages className="h-6 w-6 text-[var(--accent-strong)]" /> {t('settings.trans_title')}
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">{t('settings.trans_subtitle')}</p>
       </div>
@@ -276,7 +276,7 @@ export default function SettingsTranslations() {
                   onClick={() => setFilter(v)}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     filter === v
-                      ? 'bg-[var(--accent-primary)] text-white'
+                      ? 'bg-[var(--accent-solid)] text-[var(--accent-on)]'
                       : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--border-default)]'
                   }`}
                 >
@@ -384,7 +384,7 @@ function TranslationRow({
         )}
 
         {item.source === 'ai' && !item.reviewed && (
-          <p className="text-[11px] text-amber-700 flex items-center gap-1">
+          <p className="text-[11px] text-amber-800 flex items-center gap-1">
             <AlertTriangle className="h-3 w-3" />
             {t('settings.trans_ai_warning')}
           </p>

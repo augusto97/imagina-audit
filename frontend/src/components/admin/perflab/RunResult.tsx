@@ -80,7 +80,7 @@ export default function RunResult({ run, onSaveNote }: Props) {
         <CardContent className="p-4 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <a href={run.url} target="_blank" rel="noreferrer"
-              className="text-sm font-semibold text-[var(--accent-primary)] hover:underline flex items-center gap-1 break-all">
+              className="text-sm font-semibold text-[var(--accent-strong)] hover:underline flex items-center gap-1 break-all">
               {run.url} <ExternalLink className="h-3 w-3 shrink-0" />
             </a>
             <Badge variant="secondary">{formatDateTime(run.completedAt ?? run.createdAt, i18n.language)}</Badge>
@@ -117,7 +117,7 @@ export default function RunResult({ run, onSaveNote }: Props) {
         <div className="inline-flex rounded-lg border border-[var(--border-default)] bg-white p-0.5">
           {strategies.map((s) => (
             <button key={s} type="button" onClick={() => setActive(s)}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer ${active === s ? 'bg-[var(--accent-primary)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}`}>
+              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer ${active === s ? 'bg-[var(--accent-solid)] text-[var(--accent-on)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}`}>
               {s === 'mobile' ? <Smartphone className="h-3.5 w-3.5" /> : <Monitor className="h-3.5 w-3.5" />}
               {t(`perflab.device_${s}`)}
               <span className="tabular-nums opacity-80">· {run.result?.strategies[s]?.summary?.score ?? '—'}</span>

@@ -22,7 +22,7 @@ export default function SecuritySection({ report }: { report: SnapshotReport }) 
     <SectionCard
       title={t('report.snap_sec_title')}
       subtitle={t('report.snap_sec_subtitle', { critical: s.critical, warning: s.warning, good: s.good })}
-      icon={<ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<ShieldCheck className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       {/* Tabla de checks */}
       <div className="mb-4 overflow-hidden rounded-lg border border-[var(--border-default)]">

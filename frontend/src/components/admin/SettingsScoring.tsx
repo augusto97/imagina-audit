@@ -288,7 +288,7 @@ export default function SettingsScoring() {
                   <span className="text-xs text-[var(--text-tertiary)] ml-auto">
                     {mod.metrics.length} {t('settings.scoring_metrics_label')}
                     {moduleDisabled > 0 && (
-                      <span className="ml-2 text-amber-700">· {moduleDisabled} {t('settings.scoring_metrics_disabled')}</span>
+                      <span className="ml-2 text-amber-800">· {moduleDisabled} {t('settings.scoring_metrics_disabled')}</span>
                     )}
                   </span>
                 </button>
@@ -352,9 +352,9 @@ export default function SettingsScoring() {
                 <div className="flex items-center gap-3 text-sm">
                   <Badge variant="secondary">{t('settings.scoring_preview_now')}: {preview.previousGlobal} ({getLevelLabel(preview.previousLevel)})</Badge>
                   {preview.newGlobal > preview.previousGlobal
-                    ? <TrendingUp className="h-4 w-4 text-emerald-600" />
+                    ? <TrendingUp className="h-4 w-4 text-emerald-700" />
                     : preview.newGlobal < preview.previousGlobal
-                    ? <TrendingDown className="h-4 w-4 text-red-600" />
+                    ? <TrendingDown className="h-4 w-4 text-red-700" />
                     : <span className="text-xs">=</span>}
                   <Badge variant={preview.newLevel === 'critical' ? 'destructive' : preview.newLevel === 'warning' ? 'warning' : 'success'}>
                     {t('settings.scoring_preview_after')}: {preview.newGlobal} ({getLevelLabel(preview.newLevel)})
@@ -364,7 +364,7 @@ export default function SettingsScoring() {
                   {preview.moduleScores.map(m => (
                     <div key={m.id} className="flex items-center justify-between rounded border border-[var(--border-default)] px-2 py-1 bg-white">
                       <span className="text-[var(--text-secondary)]">{m.name}</span>
-                      <span className={`font-mono ${m.level === 'critical' ? 'text-red-600' : m.level === 'warning' ? 'text-amber-600' : 'text-emerald-700'}`}>
+                      <span className={`font-mono ${m.level === 'critical' ? 'text-red-700' : m.level === 'warning' ? 'text-amber-800' : 'text-emerald-700'}`}>
                         {m.score ?? '—'}
                       </span>
                     </div>

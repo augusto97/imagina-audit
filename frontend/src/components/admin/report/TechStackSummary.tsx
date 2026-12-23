@@ -60,7 +60,7 @@ export const TechStackSummary = memo(function TechStackSummary({
                 {domain.expiryDate && (
                   <div>
                     <span className="text-[var(--text-tertiary)]">{t('report.techstack_expires')}:</span>{' '}
-                    <span className={`font-medium ${domain.daysUntilExpiry !== null && domain.daysUntilExpiry !== undefined && domain.daysUntilExpiry < 60 ? 'text-red-600' : ''}`}>
+                    <span className={`font-medium ${domain.daysUntilExpiry !== null && domain.daysUntilExpiry !== undefined && domain.daysUntilExpiry < 60 ? 'text-red-700' : ''}`}>
                       {domain.expiryDate}
                       {domain.daysUntilExpiry !== null && domain.daysUntilExpiry !== undefined && (
                         <span className="text-xs ml-1">{t('report.techstack_days_left', { days: domain.daysUntilExpiry })}</span>

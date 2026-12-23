@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
-import './i18n'      // inicializa i18next antes del render
+import { bootLocale } from './i18n'
 import './index.css'
 
 // Tras una actualización los chunks con hash de la versión anterior ya no
@@ -18,10 +18,14 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload()
 })
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>
-)
+// Los textos del idioma activo se cargan antes del primer render. Si fallan
+// (red caída) se pinta igual: i18next muestra las claves, no una página vacía.
+bootLocale().catch(() => {}).then(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </React.StrictMode>
+  )
+})

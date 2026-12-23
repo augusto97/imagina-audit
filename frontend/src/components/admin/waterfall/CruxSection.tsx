@@ -19,7 +19,7 @@ export function CruxSection({ data }: { data: CruxData }) {
           {catLabel}
         </span>
       </div>
-      <p className="text-xs text-gray-500">{t('settings.wf_crux_hint')}</p>
+      <p className="text-xs text-gray-600">{t('settings.wf_crux_hint')}</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {data.metrics.map(m => {
           const val = m.percentile
@@ -29,7 +29,7 @@ export function CruxSection({ data }: { data: CruxData }) {
 
           return (
             <div key={m.id} className="border border-gray-200 rounded-lg p-4">
-              <div className="text-xs text-gray-500 mb-1">{m.label}</div>
+              <div className="text-xs text-gray-600 mb-1">{m.label}</div>
               <div className="text-2xl font-bold tabular-nums" style={{ color }}>{fmtVal}</div>
               <div className="text-xs font-medium mt-1 px-2 py-0.5 rounded inline-block" style={{ color, backgroundColor: color + '15' }}>{catText}</div>
               {m.distributions.length === 3 && (

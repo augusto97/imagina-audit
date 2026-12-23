@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { getConfig } from '@/lib/api'
 import { DEFAULT_CONFIG } from '@/lib/constants'
+import { applyBrandColor } from '@/lib/brandColor'
 
 export interface HomeCms {
   seoTitle: string
@@ -66,12 +67,12 @@ export interface LeadCaptureCfg {
 
 const DEFAULT_HOME: HomeCms = {
   seoTitle: 'Auditoría WordPress gratuita · Imagina Audit',
-  seoDescription: 'Analiza tu sitio WordPress en 30 segundos. Seguridad, rendimiento, SEO y más.',
+  seoDescription: 'Analiza tu sitio WordPress. Seguridad, rendimiento, SEO y más.',
   seoOgImage: '',
   heroHeadline: 'Auditoría Gratuita de tu WordPress',
-  heroSubheadline: 'Descubre en 30 segundos qué tan seguro, rápido y optimizado está tu sitio web',
+  heroSubheadline: 'Descubre qué tan seguro, rápido y optimizado está tu sitio web',
   formButtonText: 'Auditar Mi Sitio Gratis',
-  formMicrocopy: 'Sin instalar nada · 100% externo · Resultados en 30 seg',
+  formMicrocopy: 'Sin instalar nada · 100% externo · Resultados en 1 o 2 minutos',
   featuresTitle: 'Analizamos 8 áreas clave de tu sitio',
   trustText: 'Con la experiencia de 15 años de maestría exclusiva en WordPress',
 }
@@ -158,8 +159,7 @@ function applyBrandingToDocument(cfg: PublicConfig) {
   if (typeof document === 'undefined') return
 
   if (cfg.brandPrimaryColor) {
-    document.documentElement.style.setProperty('--accent-primary', cfg.brandPrimaryColor)
-    document.documentElement.style.setProperty('--accent-hover', cfg.brandPrimaryColor)
+    applyBrandColor(cfg.brandPrimaryColor)
   }
 
   if (cfg.faviconUrl) {
@@ -206,7 +206,7 @@ export const useConfigStore = create<ConfigStore>((set) => ({
   loaded: false,
   reload: async () => {
     try {
-      const data = await getConfig() as unknown as Partial<PublicConfig>
+      const data = await getConfig() as Partial<PublicConfig>
       const merged: PublicConfig = {
         ...INITIAL,
         ...data,

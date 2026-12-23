@@ -172,17 +172,11 @@ export async function captureLead(payload: CaptureLeadPayload): Promise<void> {
 
 /** Obtiene la configuración pública. Se pasa el idioma activo para que los
  *  fallbacks no editados desde admin vengan en el idioma correcto. */
-export async function getConfig(): Promise<typeof DEFAULT_CONFIG> {
-  try {
-    const { default: i18n } = await import('@/i18n')
-    const lang = (i18n.language || 'en').split('-')[0]
-    const response = await api.get<{ success: boolean; data: typeof DEFAULT_CONFIG }>('/config.php', {
-      params: { lang },
-    })
-    return response.data.data
-  } catch {
-    return DEFAULT_CONFIG
-  }
+export async function getConfig(): Promise<Partial<typeof DEFAULT_CONFIG>> {
+  const { default: i18n } = await import('@/i18n')
+  const lang = (i18n.language || 'en').split('-')[0]
+  const response = await api.get<{ success: boolean; data: typeof DEFAULT_CONFIG }>('/config.php', { params: { lang } })
+  return response.data.data
 }
 
 /** Healthcheck del backend */

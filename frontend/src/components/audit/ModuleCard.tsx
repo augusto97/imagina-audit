@@ -1,118 +1,116 @@
-import { motion } from 'framer-motion'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Shield, Gauge, Search, Smartphone, Server,
-  BarChart3, HardDrive, Blocks, HeartPulse,
+  Shield, Gauge, Search, Blocks, Smartphone, Server, BarChart3, Database, Activity, HardDrive, ChevronDown,
 } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Accordion, AccordionRadixItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion'
-import { Separator } from '@/components/ui/separator'
-import ScoreGauge from './ScoreGauge'
+import { Accordion, AccordionContent, AccordionRadixItem, AccordionTrigger } from '@/components/ui/accordion'
 import SemaphoreIcon from './SemaphoreIcon'
-import { getLevelLabel, getLevelColor } from '@/lib/utils'
-import type { ModuleResult } from '@/types/audit'
+import ScoreGauge from './ScoreGauge'
+import { useConfigStore } from '@/store/configStore'
+import type { MetricResult, ModuleResult } from '@/types/audit'
 
 const iconMap: Record<string, React.ElementType> = {
-  shield: Shield, gauge: Gauge, search: Search, smartphone: Smartphone,
-  server: Server, 'bar-chart-3': BarChart3, 'hard-drive': HardDrive, blocks: Blocks,
-  'heart-pulse': HeartPulse,
+  shield: Shield, gauge: Gauge, search: Search, blocks: Blocks, smartphone: Smartphone,
+  server: Server, 'bar-chart-3': BarChart3, database: Database, activity: Activity, 'hard-drive': HardDrive,
 }
 
-const levelBadgeVariant: Record<string, 'destructive' | 'warning' | 'success' | 'secondary'> = {
-  critical: 'destructive', warning: 'warning', good: 'success', excellent: 'success',
-  info: 'secondary', unknown: 'secondary',
+const isProblem = (m: MetricResult) => m.score !== null && (m.level === 'critical' || m.level === 'warning')
+const isGood = (m: MetricResult) => m.score !== null && !isProblem(m)
+
+function MetricList({ metrics }: { metrics: MetricResult[] }) {
+  const { t } = useTranslation()
+  const company = useConfigStore((s) => s.config.companyName)
+  return (
+    <Accordion type="multiple" className="w-full">
+      {metrics.map((m) => (
+        <AccordionRadixItem key={m.id} value={m.id}>
+          <AccordionTrigger className="gap-2 py-3">
+            <span className="flex min-w-0 flex-1 flex-col gap-x-3 gap-y-0.5 pr-2 sm:flex-row sm:items-center">
+              <span className="flex min-w-0 flex-1 items-start gap-2.5 font-medium">
+                <span className="mt-0.5"><SemaphoreIcon level={m.level} /></span>
+                <span className="min-w-0 break-words">{m.name}</span>
+              </span>
+              <span className="line-clamp-2 min-w-0 break-words pl-[1.625rem] text-left font-normal text-[var(--text-secondary)] sm:max-w-[45%] sm:pl-0 sm:text-right">
+                {m.displayValue}
+              </span>
+            </span>
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-3 pl-[1.625rem] text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="break-words">{m.description}</p>
+              {m.recommendation && (
+                <div>
+                  <h4 className="font-semibold text-[var(--text-primary)]">{t('public.module_recommendation')}</h4>
+                  <p className="break-words">{m.recommendation}</p>
+                </div>
+              )}
+              {m.imaginaSolution && !isGood(m) && (
+                <div>
+                  <h4 className="font-semibold text-[var(--accent-strong)]">{t('public.module_solution', { company })}</h4>
+                  <p className="break-words">{m.imaginaSolution}</p>
+                </div>
+              )}
+            </div>
+          </AccordionContent>
+        </AccordionRadixItem>
+      ))}
+    </Accordion>
+  )
 }
 
-interface ModuleCardProps {
-  module: ModuleResult
-  index: number
+/** Grupo plegado: lo que está bien o es opcional no compite con los problemas. */
+function Folded({ label, metrics }: { label: string; metrics: MetricResult[] }) {
+  const [open, setOpen] = useState(false)
+  if (metrics.length === 0) return null
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="border-t border-[var(--border-default)]">
+      <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
+        {label}
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.75} aria-hidden="true" />
+      </summary>
+      {open && <div className="pb-2 pl-1"><MetricList metrics={metrics} /></div>}
+    </details>
+  )
 }
 
-export default function ModuleCard({ module, index }: ModuleCardProps) {
+export default function ModuleCard({ module }: { module: ModuleResult }) {
   const { t } = useTranslation()
   const Icon = iconMap[module.icon] || Shield
+  const problems = module.metrics.filter(isProblem).sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
+  const good = module.metrics.filter(isGood)
+  // Sin nota: datos informativos y mejoras opcionales que no restan puntos.
+  const optional = module.metrics.filter((m) => m.score === null)
 
   return (
-    <motion.div
+    <section
       id={`module-${module.id}`}
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: index * 0.05 }}
+      tabIndex={-1}
+      aria-labelledby={`module-${module.id}-t`}
+      className="scroll-mt-32 rounded-xl border border-[var(--border-default)] bg-white p-5 outline-none sm:p-6"
     >
-      <Card>
-        <CardContent className="pt-6">
-          {/* Module header */}
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)]/10">
-                <Icon className="h-4.5 w-4.5 text-[var(--accent-primary)]" strokeWidth={1.5} />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] truncate">{module.name}</h3>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <Badge variant={levelBadgeVariant[module.level] || 'secondary'}>
-                    {getLevelLabel(module.level)}
-                  </Badge>
-                  <span className="text-sm font-bold sm:hidden" style={{ color: getLevelColor(module.level) }}>{module.score ?? '—'}</span>
-                </div>
-              </div>
-            </div>
-            <div className="hidden sm:block shrink-0">
-              <ScoreGauge score={module.score ?? 0} level={module.level} size="sm" showLabel={false} />
-            </div>
-          </div>
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 id={`module-${module.id}-t`} className="flex items-center gap-2.5 text-lg font-bold text-[var(--text-primary)]">
+            <Icon className="h-5 w-5 shrink-0 text-[var(--accent-strong)]" strokeWidth={1.5} aria-hidden="true" />
+            {module.name}
+          </h2>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">{module.summary}</p>
+        </div>
+        <ScoreGauge score={module.score} level={module.level} size="sm" showLabel={false} />
+      </div>
 
-          <p className="text-sm text-[var(--text-secondary)] mb-4">{module.summary}</p>
+      <div className="mt-3 border-t border-[var(--border-default)]">
+        {module.metrics.length === 0 && <p className="py-4 text-sm text-[var(--text-secondary)]">{t('public.module_no_metrics')}</p>}
+        {problems.length > 0
+          ? <MetricList metrics={problems} />
+          : good.length > 0 && <p className="py-3 text-sm font-medium text-emerald-800">{t('public.module_all_good')}</p>}
+        <Folded label={t('public.module_good', { count: good.length })} metrics={good} />
+        <Folded label={t('public.module_optional', { count: optional.length })} metrics={optional} />
+      </div>
 
-          <Separator className="mb-2" />
-
-          {/* Metrics */}
-          {module.metrics.length > 0 ? (
-            <Accordion type="multiple" className="w-full">
-              {module.metrics.map((metric) => (
-                <AccordionRadixItem key={metric.id} value={metric.id} className="border-b border-[var(--border-default)] last:border-0">
-                  <AccordionTrigger className="py-3 text-sm">
-                    <div className="flex items-center gap-3 pr-2 min-w-0 flex-1">
-                      <SemaphoreIcon level={metric.level} />
-                      <span className="flex-1 text-left truncate font-normal">{metric.name}</span>
-                      <span className="text-xs text-[var(--text-tertiary)] max-w-[40%] text-right break-words line-clamp-2 font-normal">
-                        {metric.displayValue}
-                      </span>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    <div className="space-y-3 pl-7 text-sm">
-                      <p className="text-[var(--text-secondary)]">{metric.description}</p>
-                      {metric.recommendation && (
-                        <div className="rounded-lg bg-[var(--bg-tertiary)] p-3">
-                          <p className="text-xs font-semibold text-[var(--text-tertiary)] mb-1">{t('public.module_recommendation')}</p>
-                          <p className="text-[var(--text-secondary)]">{metric.recommendation}</p>
-                        </div>
-                      )}
-                      {metric.imaginaSolution && (
-                        <div className="rounded-lg border border-[var(--accent-primary)]/20 bg-[var(--accent-primary)]/5 p-3">
-                          <p className="text-xs font-semibold text-[var(--accent-primary)] mb-1">{t('public.module_imagina_solution')}</p>
-                          <p className="text-[var(--text-secondary)]">{metric.imaginaSolution}</p>
-                        </div>
-                      )}
-                    </div>
-                  </AccordionContent>
-                </AccordionRadixItem>
-              ))}
-            </Accordion>
-          ) : (
-            <p className="text-sm text-[var(--text-tertiary)] py-4">{t('public.module_no_metrics')}</p>
-          )}
-
-          {module.salesMessage && (
-            <div className="mt-4 rounded-lg border border-[var(--accent-primary)]/20 bg-[var(--accent-primary)]/5 p-4">
-              <p className="text-sm text-[var(--text-secondary)]">{module.salesMessage}</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </motion.div>
+      {module.salesMessage && problems.length > 0 && (
+        <p className="mt-3 rounded-lg bg-[var(--accent-primary)]/5 p-4 text-sm text-[var(--text-secondary)]">{module.salesMessage}</p>
+      )}
+    </section>
   )
 }

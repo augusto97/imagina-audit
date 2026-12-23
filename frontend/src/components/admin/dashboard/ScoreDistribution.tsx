@@ -24,7 +24,7 @@ export function ScoreDistribution({ data, thresholds }: { data: DashboardData['s
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
+            <BarChart3 className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.5} />
             <CardTitle className="text-base">{t('dashboard.section_score_distribution')}</CardTitle>
           </div>
           <span className="text-xs text-[var(--text-tertiary)]">{total} {t('dashboard.section_audits_total_suffix')}</span>

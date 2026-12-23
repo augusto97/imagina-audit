@@ -71,9 +71,9 @@ export default function SystemHealth() {
   if (!diag) return null
 
   const statusColor = {
-    ok: 'text-emerald-600 bg-emerald-50 border-emerald-200',
-    warn: 'text-amber-600 bg-amber-50 border-amber-200',
-    fail: 'text-red-600 bg-red-50 border-red-200',
+    ok: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+    warn: 'text-amber-800 bg-amber-50 border-amber-200',
+    fail: 'text-red-700 bg-red-50 border-red-200',
   }
   const statusIcon = {
     ok: <CheckCircle2 className="h-5 w-5" strokeWidth={2} />,
@@ -91,7 +91,7 @@ export default function SystemHealth() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Activity className="h-6 w-6 text-[var(--accent-primary)]" /> {t('settings.health_title')}
+            <Activity className="h-6 w-6 text-[var(--accent-strong)]" /> {t('settings.health_title')}
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
             {t('settings.health_subtitle')}
@@ -124,7 +124,7 @@ export default function SystemHealth() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-[var(--accent-primary)]" strokeWidth={1.5} />
+              <Clock className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} />
               {t('settings.health_cron_title')}
               <span className="ml-2 text-xs font-normal text-[var(--text-tertiary)]">
                 {t('settings.health_cron_ok', { count: diag.cronHealth.counts.ok })}
@@ -146,10 +146,10 @@ export default function SystemHealth() {
                   cron.status === 'critical' ? 'border-red-200     bg-red-50     text-red-900'   :
                                                'border-gray-200    bg-gray-50    text-gray-700'
                 const icon =
-                  cron.status === 'ok'       ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> :
-                  cron.status === 'warning'  ? <AlertTriangle className="h-4 w-4 text-amber-600" /> :
-                  cron.status === 'critical' ? <XCircle className="h-4 w-4 text-red-600" />        :
-                                               <Info className="h-4 w-4 text-gray-500" />
+                  cron.status === 'ok'       ? <CheckCircle2 className="h-4 w-4 text-emerald-700" /> :
+                  cron.status === 'warning'  ? <AlertTriangle className="h-4 w-4 text-amber-800" /> :
+                  cron.status === 'critical' ? <XCircle className="h-4 w-4 text-red-700" />        :
+                                               <Info className="h-4 w-4 text-gray-600" />
                 return (
                   <div key={cron.name} className={`rounded-lg border p-3 ${bg}`}>
                     <div className="flex items-start gap-3">

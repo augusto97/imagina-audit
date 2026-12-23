@@ -17,7 +17,7 @@ export default function Footer() {
               href={companyUrl || 'https://imaginawp.com'}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors font-medium"
+              className="text-[var(--text-secondary)] hover:text-[var(--accent-strong)] transition-colors font-medium"
             >
               {companyName || 'Imagina WP'}
             </a>

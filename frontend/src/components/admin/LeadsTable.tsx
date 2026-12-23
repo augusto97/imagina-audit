@@ -352,7 +352,7 @@ export default function LeadsTable() {
                     <TableCell className="whitespace-nowrap text-xs text-[var(--text-tertiary)]">
                       <div>
                         <span>{new Date(lead.createdAt).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
-                        <span className="block text-[10px] text-gray-400">
+                        <span className="block text-[10px] text-gray-600">
                           {new Date(lead.createdAt).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
@@ -364,7 +364,7 @@ export default function LeadsTable() {
                       {lead.leadEmail ? (
                         <button
                           onClick={(e) => copyEmail(lead.leadEmail!, e)}
-                          className="group inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                          className="group inline-flex items-center gap-1 text-xs text-blue-700 hover:underline"
                           title="Copiar email"
                         >
                           <span className="max-w-[180px] truncate">{lead.leadEmail}</span>
@@ -379,7 +379,7 @@ export default function LeadsTable() {
                           target="_blank"
                           rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="text-xs text-emerald-500 hover:underline"
+                          className="text-xs text-emerald-700 hover:underline"
                         >
                           {lead.leadWhatsapp}
                         </a>

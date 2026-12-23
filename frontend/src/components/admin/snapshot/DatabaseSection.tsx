@@ -21,7 +21,7 @@ export default function DatabaseSection({ report }: { report: SnapshotReport }) 
         tables: s.tables,
         rows: s.rows?.toLocaleString?.(localeTag) ?? s.rows,
       })}
-      icon={<DbIcon className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<DbIcon className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       {/* KPIs */}
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -73,7 +73,7 @@ export default function DatabaseSection({ report }: { report: SnapshotReport }) 
                 <td className="px-3 py-1.5 text-right tabular-nums">{formatRows(Number(tbl.rows ?? 0))}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums font-medium">{Number(tbl.sizeMb ?? 0)} MB</td>
                 <td className="px-3 py-1.5">
-                  <span className={`font-mono text-[10px] ${String(tbl.engine).toLowerCase() === 'myisam' ? 'text-amber-600' : 'text-[var(--text-secondary)]'}`}>
+                  <span className={`font-mono text-[10px] ${String(tbl.engine).toLowerCase() === 'myisam' ? 'text-amber-800' : 'text-[var(--text-secondary)]'}`}>
                     {String(tbl.engine || '—')}
                   </span>
                 </td>

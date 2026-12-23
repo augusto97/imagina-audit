@@ -73,7 +73,7 @@ export default function SnapshotReport({ fetcher, basePath, backTo, hideUploader
           <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t('settings.snapshot_title')}</h2>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
             {t('settings.snapshot_intro_prefix')}{' '}
-            <a href="https://github.com/mrabro/wp-snapshot" target="_blank" rel="noreferrer" className="text-[var(--accent-primary)] hover:underline">
+            <a href="https://github.com/mrabro/wp-snapshot" target="_blank" rel="noreferrer" className="text-[var(--accent-strong)] hover:underline">
               wp-snapshot
             </a>{t('settings.snapshot_intro_suffix')}
           </p>
@@ -106,7 +106,7 @@ export default function SnapshotReport({ fetcher, basePath, backTo, hideUploader
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
-            <Database className="h-5 w-5 text-[var(--accent-primary)]" strokeWidth={1.5} />
+            <Database className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} />
             {t('settings.snapshot_title')}
           </h2>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

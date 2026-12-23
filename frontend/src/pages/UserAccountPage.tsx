@@ -56,7 +56,7 @@ export default function UserAccountPage() {
   if (isLoading || !isAuthenticated || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-secondary)]">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-strong)]" />
       </div>
     )
   }
@@ -102,18 +102,14 @@ export default function UserAccountPage() {
             <p className="mt-1 text-sm text-[var(--text-secondary)]">{user.email}</p>
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/account/projects">
-              <Button variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm"><Link to="/account/projects">
                 <Folder className="h-4 w-4" />
                 {t('projects.title')}
-              </Button>
-            </Link>
-            <Link to="/">
-              <Button size="sm">
+              </Link></Button>
+            <Button asChild size="sm"><Link to="/">
                 <Plus className="h-4 w-4" />
                 {t('account.new_audit')}
-              </Button>
-            </Link>
+              </Link></Button>
           </div>
         </div>
 
@@ -135,7 +131,7 @@ export default function UserAccountPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[var(--text-tertiary)]">
-                <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" />
+                <ShieldCheck className="h-4 w-4 text-[var(--accent-strong)]" />
                 {t('account.plan_card_title')}
               </CardTitle>
             </CardHeader>
@@ -159,7 +155,7 @@ export default function UserAccountPage() {
                 </>
               ) : (
                 <>
-                  <p className="text-sm font-semibold text-amber-700">{t('account.plan_no_plan')}</p>
+                  <p className="text-sm font-semibold text-amber-800">{t('account.plan_no_plan')}</p>
                   <p className="mt-1 text-xs text-[var(--text-tertiary)]">{t('account.plan_no_plan_hint')}</p>
                 </>
               )}
@@ -170,7 +166,7 @@ export default function UserAccountPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[var(--text-tertiary)]">
-                <Gauge className="h-4 w-4 text-[var(--accent-primary)]" />
+                <Gauge className="h-4 w-4 text-[var(--accent-strong)]" />
                 {t('account.quota_card_title')}
               </CardTitle>
             </CardHeader>
@@ -223,9 +219,7 @@ export default function UserAccountPage() {
             {audits.length === 0 && !loadingHistory ? (
               <div className="py-8 text-center">
                 <p className="mb-4 text-sm text-[var(--text-tertiary)]">{t('account.history_empty')}</p>
-                <Link to="/">
-                  <Button size="sm">{t('account.history_run_first')}</Button>
-                </Link>
+                <Button asChild size="sm"><Link to="/">{t('account.history_run_first')}</Link></Button>
               </div>
             ) : (
               <>
@@ -258,13 +252,13 @@ export default function UserAccountPage() {
                           </td>
                           <td className="px-3 py-2 text-right">
                             <div className="inline-flex items-center gap-2">
-                              <Link to={`/account/audits/${a.id}`} className="text-xs text-[var(--accent-primary)] hover:underline inline-flex items-center gap-0.5">
+                              <Link to={`/account/audits/${a.id}`} className="text-xs text-[var(--accent-strong)] hover:underline inline-flex items-center gap-0.5">
                                 {t('account.history_view')} <ArrowRight className="h-3 w-3" />
                               </Link>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDelete(a)}
-                                className="text-xs text-[var(--text-tertiary)] hover:text-red-600 p-1"
+                                className="text-xs text-[var(--text-tertiary)] hover:text-red-700 p-1"
                                 title={t('account.history_delete')}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -326,7 +320,7 @@ export default function UserAccountPage() {
 
 function ScoreChip({ score, level }: { score: number; level: string }) {
   const tone = level === 'critical' ? 'bg-red-100 text-red-700'
-    : level === 'warning' ? 'bg-amber-100 text-amber-700'
+    : level === 'warning' ? 'bg-amber-100 text-amber-800'
     : level === 'excellent' ? 'bg-emerald-100 text-emerald-800'
     : level === 'good' ? 'bg-emerald-50 text-emerald-700'
     : 'bg-gray-100 text-gray-700'

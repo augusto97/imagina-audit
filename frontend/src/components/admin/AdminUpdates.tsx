@@ -313,7 +313,7 @@ export default function AdminUpdates() {
     <div className="space-y-4">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--text-primary)]">
-          <Download className="h-5 w-5 text-[var(--accent-primary)]" strokeWidth={1.5} /> {t('updates.title')}
+          <Download className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} /> {t('updates.title')}
         </h2>
         <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{t('updates.subtitle')}</p>
       </div>
@@ -338,20 +338,20 @@ export default function AdminUpdates() {
                 <Badge variant="success">{t('updates.available', { v: rel.version })}</Badge>
                 <span className="text-xs text-[var(--text-tertiary)]">{t('updates.published', { date: fmtDate(rel.publishedAt, i18n.language) })}</span>
                 {!rel.body && rel.htmlUrl && (
-                  <a href={rel.htmlUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-[var(--accent-primary)] hover:underline">
+                  <a href={rel.htmlUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-[var(--accent-strong)] hover:underline">
                     {t('updates.see_notes')} <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
               </p>
             ) : !rel && data.latest?.error ? (
-              <p className="flex items-center gap-1.5 text-sm text-amber-700"><AlertTriangle className="h-4 w-4" /> {t('updates.check_failed')}</p>
+              <p className="flex items-center gap-1.5 text-sm text-amber-800"><AlertTriangle className="h-4 w-4" /> {t('updates.check_failed')}</p>
             ) : (
               <p className="flex items-center gap-1.5 text-sm text-emerald-700"><CheckCircle2 className="h-4 w-4" /> {t('updates.up_to_date')}</p>
             )}
             <p className="text-xs text-[var(--text-tertiary)]">
               {t('updates.last_check', { date: fmtDate(data.latest?.checkedAt, i18n.language) })} · {data.settings.repo}
             </p>
-            {data.latest?.error && <p className="text-xs text-red-600">{data.latest.error}</p>}
+            {data.latest?.error && <p className="text-xs text-red-700">{data.latest.error}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={check} disabled={checking || running}>
@@ -381,7 +381,7 @@ export default function AdminUpdates() {
           <CardContent className="space-y-3 p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-primary)]" />
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-strong)]" />
                 {state.kind === 'rollback'
                   ? t('updates.rolling_back', { from: state.fromVersion, to: state.toVersion })
                   : t('updates.installing', { from: state.fromVersion, to: state.toVersion })}
@@ -395,7 +395,7 @@ export default function AdminUpdates() {
                 const now = !done && idx === currentIdx
                 return (
                   <li key={s} className="flex items-center gap-2 text-sm">
-                    {done ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : now ? <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-primary)]" /> : <Circle className="h-4 w-4 text-[var(--text-tertiary)]" />}
+                    {done ? <CheckCircle2 className="h-4 w-4 text-emerald-700" /> : now ? <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-strong)]" /> : <Circle className="h-4 w-4 text-[var(--text-tertiary)]" />}
                     <span className={done ? 'text-[var(--text-secondary)]' : now ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-tertiary)]'}>{t(`updates.step_${s}`)}</span>
                   </li>
                 )
@@ -411,7 +411,7 @@ export default function AdminUpdates() {
         <Card className={`border-0 shadow-sm ${state.status === 'completed' ? 'bg-emerald-50' : state.status === 'cancelled' ? 'bg-[var(--bg-secondary)]' : 'bg-red-50'}`}>
           <CardContent className="space-y-2 p-4 text-sm">
             <p className="flex items-center gap-2 font-semibold">
-              {state.status === 'completed' ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <XCircle className="h-4 w-4 text-red-600" />}
+              {state.status === 'completed' ? <CheckCircle2 className="h-4 w-4 text-emerald-700" /> : <XCircle className="h-4 w-4 text-red-700" />}
               {t(`updates.result_${state.status}`, { from: state.fromVersion, to: state.toVersion })}
             </p>
             {state.error && <p className="text-red-700">{state.error}</p>}
@@ -426,7 +426,7 @@ export default function AdminUpdates() {
               <details className="text-xs text-[var(--text-secondary)]">
                 <summary className="cursor-pointer">{t('updates.show_log')}</summary>
                 <ul className="mt-1 space-y-0.5 font-mono">
-                  {state.log.map((l, i) => <li key={i} className={l.level === 'error' ? 'text-red-700' : l.level === 'warn' ? 'text-amber-700' : ''}>[{l.step}] {l.msg}</li>)}
+                  {state.log.map((l, i) => <li key={i} className={l.level === 'error' ? 'text-red-700' : l.level === 'warn' ? 'text-amber-800' : ''}>[{l.step}] {l.msg}</li>)}
                 </ul>
               </details>
             )}
@@ -441,7 +441,7 @@ export default function AdminUpdates() {
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-[var(--text-primary)]">{t('updates.release_notes', { v: rel.version })}</p>
               {rel.htmlUrl && (
-                <a href={rel.htmlUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-[var(--accent-primary)] hover:underline">
+                <a href={rel.htmlUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-[var(--accent-strong)] hover:underline">
                   GitHub <ExternalLink className="h-3 w-3" />
                 </a>
               )}
@@ -457,7 +457,7 @@ export default function AdminUpdates() {
           <CardContent className="space-y-2 p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
-                {expBad ? <ShieldAlert className="h-4 w-4 text-red-600" /> : <ShieldCheck className="h-4 w-4 text-emerald-600" />}
+                {expBad ? <ShieldAlert className="h-4 w-4 text-red-700" /> : <ShieldCheck className="h-4 w-4 text-emerald-700" />}
                 {t('updates.exposure_title')}
               </p>
               <Button variant="outline" size="sm" onClick={recheckExposure} disabled={checkingExposure}>
@@ -504,7 +504,7 @@ export default function AdminUpdates() {
               <p className="text-sm font-medium text-[var(--text-primary)]">{t('updates.auto_install')}</p>
               <p className="text-xs text-[var(--text-secondary)]">{t('updates.auto_install_hint')}</p>
               {data.settings.autoInstall && !data.settings.appUrlConfigured && (
-                <p className="mt-1 text-xs text-amber-700">{t('updates.auto_install_app_url')}</p>
+                <p className="mt-1 text-xs text-amber-800">{t('updates.auto_install_app_url')}</p>
               )}
             </div>
             <Switch checked={data.settings.autoInstall} onCheckedChange={(v) => saveSettings({ autoInstall: v })} />
@@ -518,7 +518,7 @@ export default function AdminUpdates() {
             <p className="mt-1 text-xs text-[var(--text-tertiary)]">{t('updates.repo_hint')}</p>
           </div>
           <div className="flex gap-2 rounded-md bg-[var(--bg-secondary)] p-3 text-xs text-[var(--text-secondary)]">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
             <span>{t('updates.safety')}</span>
           </div>
         </CardContent>

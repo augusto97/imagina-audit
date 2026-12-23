@@ -19,7 +19,7 @@ export default function ThemesSection({ report }: { report: SnapshotReport }) {
         name: s.activeName || '—',
         suffix: s.isChild ? t('report.snap_themes_subtitle_child') : '',
       })}
-      icon={<Palette className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<Palette className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       <div className="mb-4 overflow-hidden rounded-lg border border-[var(--border-default)]">
         <table className="w-full text-xs">
@@ -42,13 +42,13 @@ export default function ThemesSection({ report }: { report: SnapshotReport }) {
               return (
                 <tr key={String(th.slug) || String(th.name)} className={isActive ? 'bg-emerald-50/30' : 'hover:bg-[var(--bg-secondary)]'}>
                   <td className="w-8 px-3 py-2">
-                    {isActive ? <CheckCircle className="h-4 w-4 text-emerald-600" strokeWidth={2} /> : null}
+                    {isActive ? <CheckCircle className="h-4 w-4 text-emerald-700" strokeWidth={2} /> : null}
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-[var(--text-primary)]">{String(th.name)}</span>
                       {th.uri ? (
-                        <a href={String(th.uri)} target="_blank" rel="noreferrer" className="text-[var(--text-tertiary)] hover:text-[var(--accent-primary)]">
+                        <a href={String(th.uri)} target="_blank" rel="noreferrer" className="text-[var(--text-tertiary)] hover:text-[var(--accent-strong)]">
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       ) : null}
@@ -69,8 +69,8 @@ export default function ThemesSection({ report }: { report: SnapshotReport }) {
                   </td>
                   <td className="px-3 py-2">
                     {hasUpdate
-                      ? <span className="font-mono text-[10px] text-amber-700">{t('report.snap_themes_update_available')}</span>
-                      : <span className="font-mono text-[10px] text-emerald-600">{t('report.snap_themes_update_ok')}</span>}
+                      ? <span className="font-mono text-[10px] text-amber-800">{t('report.snap_themes_update_available')}</span>
+                      : <span className="font-mono text-[10px] text-emerald-700">{t('report.snap_themes_update_ok')}</span>}
                   </td>
                   <td className="px-3 py-2 truncate max-w-[180px] text-[var(--text-secondary)]" title={String(th.author || '')}>
                     {String(th.author || '—')}

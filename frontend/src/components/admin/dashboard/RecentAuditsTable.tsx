@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n'
@@ -42,7 +41,7 @@ export function RecentAuditsTable({ audits }: { audits: DashboardData['recentAud
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <CardTitle className="text-base">{t('dashboard.section_recent')}</CardTitle>
-          <Link to="/admin/leads" className="text-xs text-[var(--accent-primary)] hover:underline">
+          <Link to="/admin/leads" className="text-xs text-[var(--accent-strong)] hover:underline">
             {t('dashboard.section_recent_view_all')}
           </Link>
         </div>
@@ -57,27 +56,21 @@ export function RecentAuditsTable({ audits }: { audits: DashboardData['recentAud
                 <th className="px-3 pb-3">{t('leads.col_date')}</th>
                 <th className="px-3 pb-3">{t('leads.tile_with_contact')}</th>
                 <th className="px-3 pb-3">{t('leads.col_score')}</th>
-                <th className="px-3 pb-3" />
+                <th className="px-3 pb-3"><span className="sr-only">{t('leads.col_actions')}</span></th>
               </tr>
             </thead>
             <tbody>
-              {audits.map((a, i) => (
-                <motion.tr
-                  key={a.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.05 + i * 0.03 }}
-                  className="border-t border-[var(--border-default)]/60 transition-colors hover:bg-[var(--bg-tertiary)]/40"
-                >
+              {audits.map((a) => (
+                <tr key={a.id} className="border-t border-[var(--border-default)]/60 transition-colors hover:bg-[var(--bg-tertiary)]/40">
                   <td className="px-6 py-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)]/8 text-xs font-bold text-[var(--accent-primary)]">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)]/8 text-xs font-bold text-[var(--accent-strong)]">
                         {a.domain.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="truncate font-medium text-[var(--text-primary)]">{a.domain}</span>
-                          {a.isPinned && <Pin className="h-3 w-3 shrink-0 fill-amber-500 text-amber-500" strokeWidth={2} />}
+                          {a.isPinned && <Pin className="h-3 w-3 shrink-0 fill-amber-500 text-amber-800" strokeWidth={2} />}
                         </div>
                         {a.leadName && (
                           <div className="truncate text-[10px] text-[var(--text-tertiary)]">{a.leadName}</div>
@@ -103,21 +96,17 @@ export function RecentAuditsTable({ audits }: { audits: DashboardData['recentAud
                   </td>
                   <td className="px-3 py-3">
                     <div className="flex gap-1">
-                      <Link to={`/admin/leads/${a.id}`}>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg" title={t('leads.action_open')}>
+                      <Button asChild variant="ghost" size="icon" className="h-7 w-7 rounded-lg"><Link to={`/admin/leads/${a.id}`} aria-label={`${t('leads.action_open')} ${a.domain}`} title={t('leads.action_open')}>
                           <Eye className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        </Button>
-                      </Link>
+                        </Link></Button>
                       {a.leadWhatsapp && (
-                        <a href={`https://wa.me/${a.leadWhatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer">
-                          <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-emerald-500" title="WhatsApp">
+                        <Button asChild variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-emerald-700"><a href={`https://wa.me/${a.leadWhatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${a.leadName || a.domain}`} title="WhatsApp">
                             <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          </Button>
-                        </a>
+                          </a></Button>
                       )}
                     </div>
                   </td>
-                </motion.tr>
+                </tr>
               ))}
             </tbody>
           </table>

@@ -28,13 +28,13 @@ export const ReportHeader = memo(function ReportHeader({
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t('report.header_technical_report')}</h2>
           {isPinned && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wider">
               <Pin className="h-3 w-3 fill-current" strokeWidth={2} /> {t('report.header_protected')}
             </span>
           )}
         </div>
         <div className="flex items-center gap-2 mt-0.5">
-          <a href={result.url} target="_blank" rel="noreferrer" className="text-sm text-[var(--accent-primary)] hover:underline flex items-center gap-1">
+          <a href={result.url} target="_blank" rel="noreferrer" className="text-sm text-[var(--accent-strong)] hover:underline flex items-center gap-1">
             {result.domain} <ExternalLink className="h-3 w-3" />
           </a>
           <span className="text-xs text-[var(--text-tertiary)]">
@@ -48,7 +48,7 @@ export const ReportHeader = memo(function ReportHeader({
             variant={isPinned ? 'default' : 'outline'}
             size="sm"
             onClick={onTogglePin}
-            className={isPinned ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''}
+            className={isPinned ? 'bg-amber-700 hover:bg-amber-800 text-white' : ''}
           >
             {isPinned
               ? <><PinOff className="h-4 w-4 mr-1" strokeWidth={1.5} /> {t('report.header_unprotect')}</>

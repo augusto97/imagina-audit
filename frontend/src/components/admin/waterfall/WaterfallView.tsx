@@ -151,7 +151,7 @@ export default function WaterfallView({
       <div>
         <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t('settings.waterfall_title')}</h2>
         <div className="flex items-center gap-2 text-sm text-[var(--text-tertiary)] mt-0.5">
-          <a href={url} target="_blank" rel="noreferrer" className="text-[var(--accent-primary)] hover:underline flex items-center gap-1">
+          <a href={url} target="_blank" rel="noreferrer" className="text-[var(--accent-strong)] hover:underline flex items-center gap-1">
             {domain} <ExternalLink className="h-3 w-3" />
           </a>
           <span>&middot;</span>
@@ -166,7 +166,7 @@ export default function WaterfallView({
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 max-w-xs">
-          <Filter className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+          <Filter className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-600" />
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('settings.waterfall_search_placeholder')} className="pl-8 h-8 text-xs" />
         </div>
         <div className="flex gap-1">
@@ -194,7 +194,7 @@ export default function WaterfallView({
           <div style={{ minWidth: '240px' }} className="shrink-0" />
           <div className="flex-1 relative h-8">
             {gridTicks.map(t => (
-              <span key={t} className="absolute bottom-0 -translate-x-1/2 text-[10px] text-gray-400 tabular-nums" style={{ left: `${(t / maxTime) * 100}%` }}>
+              <span key={t} className="absolute bottom-0 -translate-x-1/2 text-[10px] text-gray-600 tabular-nums" style={{ left: `${(t / maxTime) * 100}%` }}>
                 {fmtTick(t)}
               </span>
             ))}
@@ -209,7 +209,7 @@ export default function WaterfallView({
 
       {/* Tabla */}
       <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <div className="grid grid-cols-[minmax(140px,1fr)_45px_55px_3fr] gap-0 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider select-none">
+        <div className="grid grid-cols-[minmax(140px,1fr)_45px_55px_3fr] gap-0 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-600 uppercase tracking-wider select-none">
           <SortHeader label="URL" field="url" current={sortBy} dir={sortDir} onSort={handleSort} className="px-3 py-2" />
           <SortHeader label={t('settings.waterfall_col_status')} field="status" current={sortBy} dir={sortDir} onSort={handleSort} className="px-1 py-2" />
           <SortHeader label={t('settings.waterfall_col_size')} field="size" current={sortBy} dir={sortDir} onSort={handleSort} className="px-1 py-2 text-right justify-end" />
@@ -236,9 +236,9 @@ export default function WaterfallView({
                     <span className="truncate text-gray-700">{extractFilename(req.url)}</span>
                   </div>
                   <div className="px-1 py-1.5">
-                    <span className={req.statusCode >= 400 ? 'text-red-600 font-medium' : 'text-gray-500'}>{req.statusCode || '—'}</span>
+                    <span className={req.statusCode >= 400 ? 'text-red-700 font-medium' : 'text-gray-600'}>{req.statusCode || '—'}</span>
                   </div>
-                  <div className="px-1 py-1.5 text-right text-gray-500 tabular-nums">{formatSize(req.transferSize)}</div>
+                  <div className="px-1 py-1.5 text-right text-gray-600 tabular-nums">{formatSize(req.transferSize)}</div>
                   <div className="py-1 flex items-center">
                     <div className="relative w-full h-5">
                       {gridTicks.map(t => (
@@ -258,18 +258,18 @@ export default function WaterfallView({
                 {isExpanded && (
                   <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 text-xs">
                     <div className="mb-2">
-                      <a href={req.url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline break-all text-[11px]">{req.url}</a>
+                      <a href={req.url} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline break-all text-[11px]">{req.url}</a>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1.5 text-gray-600">
-                      <div><span className="text-gray-400">{t('settings.waterfall_detail_type')}:</span> <span className="font-medium">{req.resourceType}</span></div>
-                      <div><span className="text-gray-400">{t('settings.waterfall_detail_status')}:</span> <span className="font-medium">{req.statusCode}</span></div>
-                      <div><span className="text-gray-400">{t('settings.waterfall_detail_protocol')}:</span> <span className="font-medium">{req.protocol || '—'}</span></div>
-                      <div><span className="text-gray-400">{t('settings.waterfall_detail_mime')}:</span> <span className="font-medium">{req.mimeType || '—'}</span></div>
-                      <div><span className="text-gray-400">{t('settings.waterfall_detail_size')}:</span> <span className="font-medium">{formatSize(req.transferSize)}</span></div>
-                      <div><span className="text-gray-400">{t('settings.waterfall_detail_uncompressed')}:</span> <span className="font-medium">{formatSize(req.resourceSize)}</span></div>
-                      <div><span className="text-gray-400">{t('settings.waterfall_detail_start')}:</span> <span className="font-medium">{fmtTime(req.startTime)}</span></div>
-                      <div><span className="text-gray-400">{t('settings.waterfall_detail_end')}:</span> <span className="font-medium">{fmtTime(req.endTime)}</span></div>
-                      <div><span className="text-gray-400">{t('settings.waterfall_detail_duration')}:</span> <span className="font-medium text-gray-900">{fmtTime(duration)}</span></div>
+                      <div><span className="text-gray-600">{t('settings.waterfall_detail_type')}:</span> <span className="font-medium">{req.resourceType}</span></div>
+                      <div><span className="text-gray-600">{t('settings.waterfall_detail_status')}:</span> <span className="font-medium">{req.statusCode}</span></div>
+                      <div><span className="text-gray-600">{t('settings.waterfall_detail_protocol')}:</span> <span className="font-medium">{req.protocol || '—'}</span></div>
+                      <div><span className="text-gray-600">{t('settings.waterfall_detail_mime')}:</span> <span className="font-medium">{req.mimeType || '—'}</span></div>
+                      <div><span className="text-gray-600">{t('settings.waterfall_detail_size')}:</span> <span className="font-medium">{formatSize(req.transferSize)}</span></div>
+                      <div><span className="text-gray-600">{t('settings.waterfall_detail_uncompressed')}:</span> <span className="font-medium">{formatSize(req.resourceSize)}</span></div>
+                      <div><span className="text-gray-600">{t('settings.waterfall_detail_start')}:</span> <span className="font-medium">{fmtTime(req.startTime)}</span></div>
+                      <div><span className="text-gray-600">{t('settings.waterfall_detail_end')}:</span> <span className="font-medium">{fmtTime(req.endTime)}</span></div>
+                      <div><span className="text-gray-600">{t('settings.waterfall_detail_duration')}:</span> <span className="font-medium text-gray-900">{fmtTime(duration)}</span></div>
                     </div>
                   </div>
                 )}
@@ -288,7 +288,7 @@ export default function WaterfallView({
       </div>
 
       {/* Leyenda */}
-      <div className="flex flex-wrap gap-3 text-xs text-gray-500">
+      <div className="flex flex-wrap gap-3 text-xs text-gray-600">
         {Object.entries(TYPE_LABELS).filter(([, v], i, arr) => arr.findIndex(([, v2]) => v2 === v) === i).map(([key, label]) => (
           <div key={key} className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: TYPE_COLORS[key] }} />

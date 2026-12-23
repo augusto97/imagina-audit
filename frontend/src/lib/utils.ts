@@ -48,17 +48,24 @@ export function getLevelColor(level: string): string {
   return colors[level] || colors.info
 }
 
+/** Color de texto para un nivel (más oscuro que el del aro, para que se lea). */
+export function getLevelTextColor(level: string): string {
+  return ['critical', 'warning', 'good', 'excellent'].includes(level)
+    ? `var(--color-${level}-text)`
+    : 'var(--color-info-text)'
+}
+
 /**
  * Obtiene la clase Tailwind para un nivel de semáforo
  */
 export function getLevelClassName(level: string): string {
   const classes: Record<string, string> = {
-    critical: 'text-red-500',
-    warning: 'text-amber-500',
-    good: 'text-emerald-500',
-    excellent: 'text-emerald-600',
-    info: 'text-gray-500',
-    unknown: 'text-gray-500',
+    critical: 'text-red-700',
+    warning: 'text-amber-800',
+    good: 'text-emerald-700',
+    excellent: 'text-emerald-800',
+    info: 'text-gray-600',
+    unknown: 'text-gray-600',
   }
   return classes[level] || classes.info
 }

@@ -171,14 +171,14 @@ export default function SettingsGeneral() {
                 {origins.map((o, i) => (
                   <span key={i} className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-sm text-blue-700">
                     {o}
-                    <button type="button" onClick={() => removeOrigin(i)} className="text-blue-400 hover:text-blue-700 transition-colors">
+                    <button type="button" onClick={() => removeOrigin(i)} className="text-blue-700 hover:text-blue-700 transition-colors">
                       <X className="h-3.5 w-3.5" strokeWidth={2} />
                     </button>
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-amber-600 bg-amber-50 rounded-lg px-3 py-2">
+              <p className="text-xs text-amber-800 bg-amber-50 rounded-lg px-3 py-2">
                 {t('settings.general_origins_empty')}
               </p>
             )}
@@ -415,7 +415,7 @@ function WidgetSection() {
     <Card className="mt-6">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Code className="h-5 w-5 text-[var(--accent-primary)]" strokeWidth={1.5} />
+          <Code className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} />
           <CardTitle>{t('settings.widget_card')}</CardTitle>
         </div>
         <p className="text-sm text-[var(--text-secondary)]">

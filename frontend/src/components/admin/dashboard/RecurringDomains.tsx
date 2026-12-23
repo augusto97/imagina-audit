@@ -17,7 +17,7 @@ export function RecurringDomains({ domains }: { domains: DashboardData['recurrin
     <Card className="border-0 shadow-sm">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2">
-          <Repeat className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
+          <Repeat className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.5} />
           <CardTitle className="text-base">{t('dashboard.section_recurring')}</CardTitle>
         </div>
       </CardHeader>
@@ -36,7 +36,7 @@ export function RecurringDomains({ domains }: { domains: DashboardData['recurrin
                     <div className="flex items-center gap-1.5">
                       <Link
                         to={`/admin/leads/${d.lastAuditId}`}
-                        className="truncate font-medium text-[var(--text-primary)] hover:text-[var(--accent-primary)]"
+                        className="truncate font-medium text-[var(--text-primary)] hover:text-[var(--accent-strong)]"
                       >
                         {d.domain}
                       </Link>
@@ -58,7 +58,7 @@ export function RecurringDomains({ domains }: { domains: DashboardData['recurrin
 }
 
 function TrendIcon({ trend }: { trend: 'improving' | 'stable' | 'declining' }) {
-  if (trend === 'improving')  return <TrendingUp className="h-4 w-4 shrink-0 text-emerald-600" strokeWidth={2} />
-  if (trend === 'declining')  return <TrendingDown className="h-4 w-4 shrink-0 text-red-600" strokeWidth={2} />
+  if (trend === 'improving')  return <TrendingUp className="h-4 w-4 shrink-0 text-emerald-700" strokeWidth={2} />
+  if (trend === 'declining')  return <TrendingDown className="h-4 w-4 shrink-0 text-red-700" strokeWidth={2} />
   return <Minus className="h-4 w-4 shrink-0 text-[var(--text-tertiary)]" strokeWidth={2} />
 }

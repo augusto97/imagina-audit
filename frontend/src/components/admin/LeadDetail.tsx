@@ -57,17 +57,17 @@ export default function LeadDetail({ fetcher, basePath, backTo }: Props = {}) {
           <div className="flex flex-wrap items-center gap-4 text-sm">
             {result.leadName && <Badge variant="secondary">{result.leadName}</Badge>}
             {result.leadEmail && (
-              <a href={`mailto:${result.leadEmail}`} className="flex items-center gap-1 text-[var(--accent-primary)] hover:underline">
+              <a href={`mailto:${result.leadEmail}`} className="flex items-center gap-1 text-[var(--accent-strong)] hover:underline">
                 <Mail className="h-3.5 w-3.5" strokeWidth={1.5} /> {result.leadEmail}
               </a>
             )}
             {result.leadWhatsapp && (
-              <a href={`https://wa.me/${result.leadWhatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-emerald-500 hover:underline">
+              <a href={`https://wa.me/${result.leadWhatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-emerald-700 hover:underline">
                 <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> {result.leadWhatsapp}
               </a>
             )}
             {result.leadCompany && <span className="text-[var(--text-secondary)]">{result.leadCompany}</span>}
-            <a href={result.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[var(--text-tertiary)] hover:text-[var(--accent-primary)]">
+            <a href={result.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[var(--text-tertiary)] hover:text-[var(--accent-strong)]">
               <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} /> {t('settings.leaddetail_view_site')}
             </a>
           </div>
@@ -78,15 +78,11 @@ export default function LeadDetail({ fetcher, basePath, backTo }: Props = {}) {
       <ScoreOverview result={result} />
 
       <div className="space-y-6">
-        {result.modules.map((module, idx) => (
-          <ModuleCard key={module.id} module={module} index={idx} />
+        {result.modules.map((module) => (
+          <ModuleCard key={module.id} module={module} />
         ))}
 
-        <EconomicImpact
-          estimatedMonthlyLoss={result.economicImpact.estimatedMonthlyLoss}
-          currency={result.economicImpact.currency}
-          explanation={result.economicImpact.explanation}
-        />
+        <EconomicImpact impact={result.economicImpact} />
 
         <SolutionMapping solutions={result.solutionMap} />
       </div>

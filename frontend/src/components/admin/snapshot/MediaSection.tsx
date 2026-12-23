@@ -17,7 +17,7 @@ export default function MediaSection({ report }: { report: SnapshotReport }) {
     <SectionCard
       title={t('report.snap_media_title')}
       subtitle={t('report.snap_media_subtitle', { files: total, size: s.sizeHuman || '—' })}
-      icon={<ImageIcon className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<ImageIcon className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <KpiTile label={t('report.snap_media_kpi_files')} value={total} />

@@ -104,7 +104,7 @@ export default function AdminBackups() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Archive className="h-6 w-6 text-[var(--accent-primary)]" />
+            <Archive className="h-6 w-6 text-[var(--accent-strong)]" />
             {t('admin_backups.title')}
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">{t('admin_backups.subtitle')}</p>
@@ -118,7 +118,7 @@ export default function AdminBackups() {
       <Card className="border-blue-200 bg-blue-50/30">
         <CardContent className="pt-4 pb-4 text-xs space-y-1 text-[var(--text-secondary)]">
           <p className="flex items-center gap-2">
-            <Database className="h-3.5 w-3.5 text-blue-600" />
+            <Database className="h-3.5 w-3.5 text-blue-700" />
             <span>{t('admin_backups.driver')}: <strong>{driver === 'mysql' ? 'MySQL/MariaDB' : 'SQLite'}</strong></span>
           </p>
           <p>{t('admin_backups.retention_hint', { count: retention })}</p>
@@ -160,7 +160,7 @@ export default function AdminBackups() {
                     <div className="inline-flex items-center gap-1">
                       <a
                         href={`${API_BASE_URL}/admin/backup.php?download=${encodeURIComponent(b.filename)}`}
-                        className="inline-flex items-center gap-1 text-xs text-[var(--accent-primary)] hover:underline px-1.5"
+                        className="inline-flex items-center gap-1 text-xs text-[var(--accent-strong)] hover:underline px-1.5"
                         title={t('admin_backups.download')}
                       >
                         <Download className="h-3.5 w-3.5" />
@@ -169,7 +169,7 @@ export default function AdminBackups() {
                         type="button"
                         onClick={() => setConfirmRestore(b)}
                         disabled={restoring === b.filename}
-                        className="inline-flex items-center gap-1 text-xs text-amber-700 hover:bg-amber-50 px-1.5 py-1 rounded"
+                        className="inline-flex items-center gap-1 text-xs text-amber-800 hover:bg-amber-50 px-1.5 py-1 rounded"
                         title={t('admin_backups.restore')}
                       >
                         {restoring === b.filename ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
@@ -177,7 +177,7 @@ export default function AdminBackups() {
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(b)}
-                        className="inline-flex items-center gap-1 text-xs text-red-600 hover:bg-red-50 px-1.5 py-1 rounded"
+                        className="inline-flex items-center gap-1 text-xs text-red-700 hover:bg-red-50 px-1.5 py-1 rounded"
                         title={t('admin_backups.delete')}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -196,7 +196,7 @@ export default function AdminBackups() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
+              <AlertTriangle className="h-5 w-5 text-amber-800" />
               {t('admin_backups.restore_title')}
             </DialogTitle>
           </DialogHeader>

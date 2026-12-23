@@ -156,7 +156,7 @@ export default function SettingsHomeCMS() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label>{t('settings.home_seo_title')}</Label>
-                  <span className={`text-[11px] ${form.seoTitle.length > FIELD_LIMITS.seoTitle ? 'text-red-500' : 'text-[var(--text-tertiary)]'}`}>
+                  <span className={`text-[11px] ${form.seoTitle.length > FIELD_LIMITS.seoTitle ? 'text-red-700' : 'text-[var(--text-tertiary)]'}`}>
                     {form.seoTitle.length} / {FIELD_LIMITS.seoTitle}
                   </span>
                 </div>
@@ -170,7 +170,7 @@ export default function SettingsHomeCMS() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label>{t('settings.home_seo_description')}</Label>
-                  <span className={`text-[11px] ${form.seoDescription.length > FIELD_LIMITS.seoDescription ? 'text-red-500' : 'text-[var(--text-tertiary)]'}`}>
+                  <span className={`text-[11px] ${form.seoDescription.length > FIELD_LIMITS.seoDescription ? 'text-red-700' : 'text-[var(--text-tertiary)]'}`}>
                     {form.seoDescription.length} / {FIELD_LIMITS.seoDescription}
                   </span>
                 </div>
@@ -218,7 +218,7 @@ export default function SettingsHomeCMS() {
                   dangerouslySetInnerHTML={{
                     __html: t('settings.home_texts_highlight_body')
                       .replace(/<code>/g, '<code class="px-1 py-0.5 bg-white rounded font-mono">')
-                      .replace(/<accent>/g, '<span class="text-[var(--accent-primary)] font-semibold">')
+                      .replace(/<accent>/g, '<span class="text-[var(--accent-strong)] font-semibold">')
                       .replace(/<\/accent>/g, '</span>')
                       .replace(/<yellow>/g, '<span class="highlight-yellow">')
                       .replace(/<\/yellow>/g, '</span>')
@@ -397,7 +397,7 @@ function HomePreview({ form }: { form: HomeForm }) {
         <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-        <span className="ml-3 text-[11px] text-[#666] font-mono">{window.location.hostname}/</span>
+        <span className="ml-3 text-[11px] text-[#595959] font-mono">{window.location.hostname}/</span>
       </div>
 
       {/* Hero */}

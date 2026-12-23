@@ -18,7 +18,7 @@ export default function EnvironmentSection({ report }: { report: SnapshotReport 
     <SectionCard
       title={t('report.snap_env_title')}
       subtitle={t('report.snap_env_subtitle')}
-      icon={<Server className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />}
+      icon={<Server className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.75} />}
     >
       <div className="grid gap-3 lg:grid-cols-2">
         <Panel title={t('report.snap_env_panel_wp')}>
@@ -84,9 +84,9 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 
 function DebugIndicator({ on, display }: { on: boolean; display: boolean }) {
   const { t } = useTranslation()
-  if (!on) return <span className="font-mono text-emerald-600">{t('report.snap_off')}</span>
-  if (display) return <span className="font-mono text-red-600">{t('report.snap_env_debug_on_display')}</span>
-  return <span className="font-mono text-amber-600">{t('report.snap_env_debug_on_log')}</span>
+  if (!on) return <span className="font-mono text-emerald-700">{t('report.snap_off')}</span>
+  if (display) return <span className="font-mono text-red-700">{t('report.snap_env_debug_on_display')}</span>
+  return <span className="font-mono text-amber-800">{t('report.snap_env_debug_on_log')}</span>
 }
 
 function ExtensionsGrid({ extensions, missing }: { extensions: Record<string, boolean>; missing: string[] }) {
@@ -96,7 +96,7 @@ function ExtensionsGrid({ extensions, missing }: { extensions: Record<string, bo
   return (
     <div className="mt-3 border-t border-[var(--border-default)] pt-2">
       <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-        {t('report.snap_env_extensions_label')} {missing.length > 0 && <span className="text-red-600">{t('report.snap_env_extensions_missing', { count: missing.length })}</span>}
+        {t('report.snap_env_extensions_label')} {missing.length > 0 && <span className="text-red-700">{t('report.snap_env_extensions_missing', { count: missing.length })}</span>}
       </p>
       <div className="flex flex-wrap gap-1">
         {entries.map(([name, enabled]) => (

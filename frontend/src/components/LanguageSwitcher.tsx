@@ -92,7 +92,7 @@ export function LanguageSwitcher({
                 onClick={() => changeTo(lang.code)}
                 className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors ${
                   isActive
-                    ? 'bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] font-medium'
+                    ? 'bg-[var(--accent-primary)]/10 text-[var(--accent-strong)] font-medium'
                     : 'text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]'
                 }`}
               >

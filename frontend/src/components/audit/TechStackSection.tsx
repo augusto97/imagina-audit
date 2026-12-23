@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import {
   Server, Blocks, Layout, ShoppingCart, Zap, Search,
@@ -50,18 +49,18 @@ export default function TechStackSection({ techStack }: TechStackSectionProps) {
   }
 
   add(t('report.techstack_server'), Server, techStack.server, 'bg-slate-100 text-slate-600')
-  add(t('report.techstack_cms'), Blocks, techStack.cms, 'bg-[var(--accent-primary)]/10 text-[var(--accent-primary)]')
-  add(t('report.techstack_page_builder'), Layout, techStack.pageBuilder, 'bg-violet-50 text-violet-600')
-  add(t('report.techstack_ecommerce'), ShoppingCart, techStack.ecommerce, 'bg-emerald-50 text-emerald-600')
-  add(t('report.techstack_cache'), Zap, techStack.cachePlugin, 'bg-amber-50 text-amber-600')
-  add(t('report.techstack_seo_plugin'), Search, techStack.seoPlugin, 'bg-blue-50 text-blue-600')
-  add(t('report.techstack_security_plugin'), ShieldCheck, techStack.securityPlugin, 'bg-red-50 text-red-600')
-  add(t('report.techstack_js_libraries'), Code2, techStack.jsLibraries, 'bg-yellow-50 text-yellow-700')
-  add(t('report.techstack_css_framework'), Palette, techStack.cssFramework, 'bg-pink-50 text-pink-600')
-  add(t('report.techstack_fonts'), Type, techStack.fonts, 'bg-indigo-50 text-indigo-600')
-  add(t('report.techstack_cdn'), Globe, techStack.cdn, 'bg-cyan-50 text-cyan-600')
-  add(t('report.techstack_analytics'), BarChart3, techStack.analytics, 'bg-teal-50 text-teal-600')
-  add(t('report.techstack_php'), Cpu, techStack.phpVersion, 'bg-purple-50 text-purple-600')
+  add(t('report.techstack_cms'), Blocks, techStack.cms, 'bg-[var(--accent-primary)]/10 text-[var(--accent-strong)]')
+  add(t('report.techstack_page_builder'), Layout, techStack.pageBuilder, 'bg-violet-50 text-violet-700')
+  add(t('report.techstack_ecommerce'), ShoppingCart, techStack.ecommerce, 'bg-emerald-50 text-emerald-700')
+  add(t('report.techstack_cache'), Zap, techStack.cachePlugin, 'bg-amber-50 text-amber-800')
+  add(t('report.techstack_seo_plugin'), Search, techStack.seoPlugin, 'bg-blue-50 text-blue-700')
+  add(t('report.techstack_security_plugin'), ShieldCheck, techStack.securityPlugin, 'bg-red-50 text-red-700')
+  add(t('report.techstack_js_libraries'), Code2, techStack.jsLibraries, 'bg-yellow-50 text-yellow-800')
+  add(t('report.techstack_css_framework'), Palette, techStack.cssFramework, 'bg-pink-50 text-pink-700')
+  add(t('report.techstack_fonts'), Type, techStack.fonts, 'bg-indigo-50 text-indigo-700')
+  add(t('report.techstack_cdn'), Globe, techStack.cdn, 'bg-cyan-50 text-cyan-800')
+  add(t('report.techstack_analytics'), BarChart3, techStack.analytics, 'bg-teal-50 text-teal-800')
+  add(t('report.techstack_php'), Cpu, techStack.phpVersion, 'bg-purple-50 text-purple-700')
   add(t('report.techstack_protocol'), Wifi, techStack.httpProtocol, 'bg-gray-100 text-gray-600')
 
   // Hosting info
@@ -71,7 +70,7 @@ export default function TechStackSection({ techStack }: TechStackSectionProps) {
     if (hi.provider) hostingVals.push(String(hi.provider))
     if (hi.ip) hostingVals.push(String(hi.ip))
     if (hi.city || hi.country) hostingVals.push([hi.city, hi.country].filter(Boolean).join(', '))
-    add(t('report.techstack_hosting'), MapPin, hostingVals, 'bg-orange-50 text-orange-600')
+    add(t('report.techstack_hosting'), MapPin, hostingVals, 'bg-orange-50 text-orange-800')
   }
 
   // Domain info
@@ -85,22 +84,18 @@ export default function TechStackSection({ techStack }: TechStackSectionProps) {
       domainVals.push(`${t('report.techstack_expires')}: ${String(di.expiryDate)}${daysSuffix}`)
     }
     if (di.createdDate) domainVals.push(`${t('report.techstack_registered')}: ${String(di.createdDate)}`)
-    add(t('report.techstack_domain'), Calendar, domainVals, 'bg-lime-50 text-lime-700')
+    add(t('report.techstack_domain'), Calendar, domainVals, 'bg-lime-50 text-lime-800')
   }
 
   if (categories.length === 0) return null
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-    >
-      <Card className="border-0 shadow-sm overflow-hidden">
+    <div className="animate-reveal">
+      <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-primary)]/10">
-              <Code2 className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
+              <Code2 className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.5} />
             </div>
             <div>
               <CardTitle className="text-base">{t('report.techstack_title')}</CardTitle>
@@ -109,18 +104,11 @@ export default function TechStackSection({ techStack }: TechStackSectionProps) {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {categories.map((cat, i) => {
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {categories.map((cat) => {
               const Icon = cat.icon
               return (
-                <motion.div
-                  key={cat.label}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.03 }}
-                  className="rounded-xl border border-[var(--border-default)]/60 p-3"
-                >
+                <div key={cat.label} className="rounded-xl border border-[var(--border-default)]/60 p-3">
                   <div className="flex items-center gap-2 mb-2">
                     <div className={`flex h-6 w-6 items-center justify-center rounded-md ${cat.color}`}>
                       <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -139,12 +127,12 @@ export default function TechStackSection({ techStack }: TechStackSectionProps) {
                       </span>
                     ))}
                   </div>
-                </motion.div>
+                </div>
               )
             })}
           </div>
         </CardContent>
       </Card>
-    </motion.div>
+    </div>
   )
 }

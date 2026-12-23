@@ -27,7 +27,7 @@ export function LeadsBulkBar({
   return (
     <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-2 shadow-sm">
       <span className="inline-flex items-center gap-2 text-sm font-medium text-white">
-        <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-[var(--accent-primary)]">
+        <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-[var(--accent-strong)]">
           {count}
         </span>
         {t('leads.bulk_selected', { count })}

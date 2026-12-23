@@ -1,22 +1,24 @@
-import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { Globe, User, Mail, Phone, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Field } from '@/components/ui/field'
 import { Card, CardContent } from '@/components/ui/card'
 import { useAudit } from '@/hooks/useAudit'
 import { useConfigStore } from '@/store/configStore'
 import { useUserAuthStore } from '@/store/userAuthStore'
 
-type AuditFormData = {
-  url: string
-  leadName?: string
-  leadEmail?: string
-  leadWhatsapp?: string
+const EMPTY = { url: '', leadName: '', leadEmail: '', leadWhatsapp: '' }
+type FormData = typeof EMPTY
+
+/** "tusitio.com" → "https://tusitio.com"; null si no parece una dirección web. */
+function normalizeUrl(raw: string): string | null {
+  const value = raw.trim()
+  try {
+    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`)
+    return /^[^.\s]+(\.[^.\s]+)+$/.test(url.hostname) ? url.href : null
+  } catch { return null }
 }
 
 export default function AuditForm() {
@@ -39,108 +41,91 @@ export default function AuditForm() {
   // seguro: el modo 'upfront' los reañade en el primer render real).
   const gated = leadCapture?.mode === 'gated'
   const showLeadFields = configLoaded && !isAuthenticated && !gated
+  // Los mismos campos obligatorios que configuró el admin para el modo 'gated'.
+  const need = {
+    name: showLeadFields && !!leadCapture?.requireName,
+    email: showLeadFields && !!leadCapture?.requireEmail,
+    whatsapp: showLeadFields && !!leadCapture?.requireWhatsapp,
+  }
   const isScanning = status === 'scanning'
   const microItems = (home.formMicrocopy || t('public.audit_form_microcopy_default'))
     .split(/\s*[·•|]\s*/).filter(Boolean)
 
-  const auditSchema = z.object({
-    url: z.string().min(1, t('public.audit_form_url_required')).refine(
-      (val) => {
-        try {
-          const url = val.startsWith('http') ? val : `https://${val}`
-          new URL(url)
-          return true
-        } catch {
-          return false
-        }
-      },
-      { message: t('public.audit_form_url_invalid') }
-    ),
-    leadName: z.string().optional(),
-    leadEmail: z.string().email(t('public.audit_form_email_invalid')).optional().or(z.literal('')),
-    leadWhatsapp: z.string().optional(),
-  })
+  const [data, setData] = useState<FormData>({ ...EMPTY, url: searchParams.get('url') ?? '' })
+  const [errors, setErrors] = useState<Partial<FormData>>({})
+  const formRef = useRef<HTMLFormElement>(null)
 
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm<AuditFormData>({
-    resolver: zodResolver(auditSchema),
-    defaultValues: {
-      url: searchParams.get('url') ?? '',
-      leadName: '',
-      leadEmail: '',
-      leadWhatsapp: '',
+  // Permite entrar a /?url=... con la dirección ya escrita ("Analizar ahora"
+  // de un proyecto, o enlaces externos).
+  const preUrl = searchParams.get('url')
+  useEffect(() => { if (preUrl) setData(d => ({ ...d, url: preUrl })) }, [preUrl])
+
+  const bind = (name: keyof FormData) => ({
+    name,
+    value: data[name],
+    error: errors[name],
+    disabled: isScanning,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const { value } = e.target
+      setData(d => ({ ...d, [name]: value }))
+      if (errors[name]) setErrors(prev => ({ ...prev, [name]: undefined }))
     },
   })
 
-  // Permite entrar a /?url=... y tener el input pre-cargado (vienen de
-  // "Scan now" en la página del proyecto o de links externos).
-  useEffect(() => {
-    const preUrl = searchParams.get('url')
-    if (preUrl) setValue('url', preUrl)
-  }, [searchParams, setValue])
-
-  const onSubmit = (data: AuditFormData) => {
-    const url = data.url.startsWith('http') ? data.url : `https://${data.url}`
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const url = normalizeUrl(data.url)
+    const email = data.leadEmail.trim()
+    const found: Partial<FormData> = {}
+    if (!data.url.trim()) found.url = t('public.audit_form_url_required')
+    else if (!url) found.url = t('public.audit_form_url_invalid')
+    if (need.name && !data.leadName.trim()) found.leadName = t('public.gate_name_required')
+    if (need.email && !email) found.leadEmail = t('public.gate_email_required')
+    else if (showLeadFields && email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) found.leadEmail = t('public.audit_form_email_invalid')
+    if (need.whatsapp && !data.leadWhatsapp.trim()) found.leadWhatsapp = t('public.gate_whatsapp_required')
+    setErrors(found)
+    const first = Object.keys(found)[0]
+    if (first || !url) {
+      formRef.current?.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus()
+      return
+    }
     startAudit({
       url,
-      leadName: data.leadName || undefined,
-      leadEmail: data.leadEmail || undefined,
-      leadWhatsapp: data.leadWhatsapp || undefined,
+      leadName: data.leadName.trim() || undefined,
+      leadEmail: email || undefined,
+      leadWhatsapp: data.leadWhatsapp.trim() || undefined,
     })
   }
 
   return (
     <Card className="mx-auto w-full max-w-lg shadow-lg border-[var(--border-default)]">
       <CardContent className="p-6 sm:p-8">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          {/* URL */}
-          <div className="space-y-1">
-            <div className="relative">
-              <Globe className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" strokeWidth={1.5} />
-              <Input
-                {...register('url')}
-                placeholder={formCfg?.placeholderUrl || 'https://tusitio.com'}
-                className="h-12 pl-10 text-base"
-                disabled={isScanning}
-              />
-            </div>
-            {errors.url && (
-              <p className="text-xs text-[var(--color-critical)]">{errors.url.message}</p>
-            )}
-          </div>
+        <form ref={formRef} onSubmit={onSubmit} className="space-y-4" noValidate>
+          <Field
+            {...bind('url')}
+            label={t('public.audit_form_url_label')}
+            icon={Globe}
+            placeholder={formCfg?.placeholderUrl || 'https://tusitio.com'}
+            className="h-12 pl-10 text-base"
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            autoComplete="url"
+          />
 
-          {/* Campos opcionales de lead — solo para público anónimo en modo
-              'upfront'. En 'gated' se piden después (al desbloquear el
-              informe). Los usuarios logueados ya están identificados. */}
+          {/* Datos de contacto: solo para público anónimo en modo 'upfront'.
+              En 'gated' se piden al desbloquear el informe y los usuarios con
+              sesión ya están identificados. */}
           {showLeadFields && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" strokeWidth={1.5} />
-                <Input
-                  {...register('leadName')}
-                  placeholder={formCfg?.placeholderName || 'Tu nombre'}
-                  className="pl-10"
-                  disabled={isScanning}
-                />
-              </div>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" strokeWidth={1.5} />
-                <Input
-                  {...register('leadEmail')}
-                  placeholder={formCfg?.placeholderEmail || 'tu@email.com'}
-                  type="email"
-                  className="pl-10"
-                  disabled={isScanning}
-                />
-              </div>
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" strokeWidth={1.5} />
-                <Input
-                  {...register('leadWhatsapp')}
-                  placeholder={formCfg?.placeholderWhatsapp || '+57...'}
-                  className="pl-10"
-                  disabled={isScanning}
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field {...bind('leadName')} label={t('public.field_name')} icon={User}
+                placeholder={formCfg?.placeholderName} autoComplete="name" required={need.name} />
+              <Field {...bind('leadEmail')} label={t('public.field_email')} icon={Mail}
+                placeholder={formCfg?.placeholderEmail} type="email" autoComplete="email" required={need.email} />
+              <Field {...bind('leadWhatsapp')} label={t('public.field_whatsapp')} icon={Phone}
+                placeholder={formCfg?.placeholderWhatsapp} type="tel" autoComplete="tel" required={need.whatsapp}
+                wrapperClassName="sm:col-span-2" />
             </div>
           )}
 

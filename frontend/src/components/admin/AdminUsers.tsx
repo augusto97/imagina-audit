@@ -107,7 +107,7 @@ export default function AdminUsers() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <UserCog className="h-6 w-6 text-[var(--accent-primary)]" />
+            <UserCog className="h-6 w-6 text-[var(--accent-strong)]" />
             {t('admin_users.title')}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('admin_users.subtitle')}</p>
@@ -174,7 +174,7 @@ export default function AdminUsers() {
                       <td className="px-3 py-2">
                         {u.planName
                           ? <span className="text-xs">{u.planName}</span>
-                          : <span className="text-[11px] text-amber-700">{t('admin_users.no_plan_label')}</span>}
+                          : <span className="text-[11px] text-amber-800">{t('admin_users.no_plan_label')}</span>}
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums text-xs">{formatUsage(u)}</td>
                       <td className="px-3 py-2">
@@ -192,7 +192,7 @@ export default function AdminUsers() {
                           <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditing(u)}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-7 px-2 text-red-600 hover:text-red-700" onClick={() => setConfirmDelete(u)}>
+                          <Button size="sm" variant="ghost" className="h-7 px-2 text-red-700 hover:text-red-700" onClick={() => setConfirmDelete(u)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>

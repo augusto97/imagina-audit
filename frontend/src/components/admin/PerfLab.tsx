@@ -264,13 +264,13 @@ export default function PerfLab() {
   }, [active, elapsed])
 
   const segBtn = (activeFlag: boolean) =>
-    `flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${activeFlag ? 'bg-[var(--accent-primary)] text-white shadow-sm' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}`
+    `flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${activeFlag ? 'bg-[var(--accent-solid)] text-[var(--accent-on)] shadow-sm' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}`
 
   return (
     <div className="space-y-4" ref={topRef}>
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--text-primary)]">
-          <FlaskConical className="h-5 w-5 text-[var(--accent-primary)]" strokeWidth={1.5} /> {t('perflab.title')}
+          <FlaskConical className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} /> {t('perflab.title')}
         </h2>
         <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{t('perflab.subtitle')}</p>
       </div>
@@ -353,7 +353,7 @@ export default function PerfLab() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
-                  <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-primary)]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-strong)]" />
                   {t('perflab.measuring', { n: Math.min(active.runsDone + 1, active.runsRequested), total: active.runsRequested })}
                 </p>
                 <p className="truncate text-xs text-[var(--text-tertiary)]">{active.url} · {t(`perflab.device_${active.strategy}`)}</p>
@@ -464,7 +464,7 @@ export default function PerfLab() {
                               <Play className="h-3 w-3" /> {t('perflab.resume')}
                             </Button>
                           )}
-                          {incomplete && active?.id === r.id && <Loader2 className="mr-2 inline h-4 w-4 animate-spin text-[var(--accent-primary)]" />}
+                          {incomplete && active?.id === r.id && <Loader2 className="mr-2 inline h-4 w-4 animate-spin text-[var(--accent-strong)]" />}
                           <Button variant="ghost" size="icon" className="h-7 w-7" disabled={active?.id === r.id}
                             onClick={() => remove(r)} title={t('common.delete')}>
                             <Trash2 className="h-3.5 w-3.5" />
