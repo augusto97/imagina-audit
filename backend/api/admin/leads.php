@@ -23,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 // ─── GET — filtros, paginación, búsqueda, summary ────────────────────
+ScoreSync::tick();
 
 $page   = max(1, (int) ($_GET['page'] ?? 1));
 $limit  = min(100, max(1, (int) ($_GET['limit'] ?? 20)));

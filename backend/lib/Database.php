@@ -128,10 +128,6 @@ class Database {
     }
 
     /**
-     * Ruta al archivo SQLite. Igual que pre-P7 — intenta vivir fuera de
-     * public_html y fallback a backend/database/ si no se puede.
-     */
-    /**
      * DSN de MySQL a partir de datos escritos en un formulario. Un `;` en el
      * host o en el nombre añadiría opciones a la conexión (p. ej. un
      * unix_socket), así que se valida cada parte.
@@ -165,6 +161,10 @@ class Database {
         return self::resolveDriver() === 'sqlite' ? self::getDatabasePath() : null;
     }
 
+    /**
+     * Ruta al archivo SQLite. Igual que pre-P7 — intenta vivir fuera de
+     * public_html y fallback a backend/database/ si no se puede.
+     */
     private static function getDatabasePath(): string {
         $envPath = function_exists('env') ? env('DB_SQLITE_PATH', '') : '';
         if ($envPath !== '') {

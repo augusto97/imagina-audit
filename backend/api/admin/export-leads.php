@@ -52,6 +52,7 @@ function csvCell(mixed $value): string {
 
 try {
     $db = Database::getInstance();
+    ScoreSync::tick(10000);
     // Por tandas y siguiendo el orden: sin tope de filas, sin cargarlo todo en
     // memoria y sin saltarse nada si entra un lead durante la descarga.
     $page = fn(array $cursor) => $db->query(

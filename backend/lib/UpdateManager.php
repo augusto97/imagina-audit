@@ -935,6 +935,8 @@ class UpdateManager
             if (!$rel || !AppVersion::isNewer($rel['version'], AppVersion::current())) return;
             if (!self::autoInstallEnabled() || ($rel['manifest']['autoInstall'] ?? true) === false) return;
             if ($um->isBusy() || $um->autoAttempted($rel['version'])) return;
+            // Con un análisis en curso se espera: el cron vuelve en unos minutos.
+            if (QueueManager::runningCount() > 0) return;
 
             // Con un pase temporal: el token de los cron no sale de aquí.
             SelfCall::get('/api/update-auto.php', 'update-auto', [], 2500, 2000);

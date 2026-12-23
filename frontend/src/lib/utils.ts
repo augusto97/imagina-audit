@@ -15,8 +15,7 @@ export function cn(...inputs: ClassValue[]) {
  * impacto económico formateado a la colombiana ($1.234.567 en vez
  * de $1,234,567).
  */
-export function formatCurrency(amount: number, currency = 'USD'): string {
-  const locale = i18n.language || 'en-US'
+export function formatCurrency(amount: number, currency = 'USD', locale = i18n.language || 'en-US'): string {
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currencyDisplay: 'code',
@@ -88,7 +87,7 @@ export function getLevelClassName(level: string): string {
  * Usa i18next para localizar — se importa dinámicamente para evitar
  * dependencia circular con el store de config.
  */
-export function getLevelLabel(level: string): string {
+export function getLevelLabel(level: string, t: (key: string) => string = i18n.t): string {
   const keys: Record<string, string> = {
     critical:  'common.level_critical',
     warning:   'common.level_warning',
@@ -97,7 +96,7 @@ export function getLevelLabel(level: string): string {
     info:      'common.level_info',
     unknown:   'common.level_unknown',
   }
-  return i18n.t(keys[level] || keys.unknown)
+  return t(keys[level] || keys.unknown)
 }
 
 /** Número con decimales fijos y el separador del idioma activo ("2,3" / "2.3"). */

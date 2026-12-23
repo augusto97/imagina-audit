@@ -27,6 +27,30 @@ class Response {
     }
 
     /**
+     * Entrega la respuesta y deja el script vivo para el trabajo lento que el
+     * visitante no tiene por qué esperar (correos, arrancar la cola…).
+     */
+    public static function sendAndContinue(mixed $data, int $statusCode = 200): void {
+        ignore_user_abort(true);
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        $body = json_encode(['success' => true, 'data' => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        http_response_code($statusCode);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Content-Length: ' . strlen($body));
+        header('Connection: close');
+        echo $body;
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
+        } else {
+            while (ob_get_level() > 0) @ob_end_flush();
+            @flush();
+        }
+    }
+
+    /**
      * Envía una respuesta JSON de error
      */
     public static function error(string $message, int $statusCode = 400, ?array $details = null): void {
@@ -152,12 +176,12 @@ class Response {
         }
 
         if (strlen($body) > $maxBytes) {
-            self::error('Payload demasiado grande', 413);
+            self::error(Translator::t('api.common.too_large'), 413);
         }
 
         $data = json_decode($body, true, $maxDepth);
         if (json_last_error() !== JSON_ERROR_NONE) {
-            self::error('JSON inválido en el body de la petición: ' . json_last_error_msg(), 400);
+            self::error(Translator::t('api.common.bad_json'), 400);
         }
 
         return is_array($data) ? $data : [];

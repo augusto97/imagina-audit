@@ -208,7 +208,7 @@ return [
     'dbmigrate.env'           => 'The .env file couldn’t be written. Check its permissions.',
 
     // Queue
-    'queue_status.every_minute' => 'every minute',
+    'queue_status.frequency' => 'every 5 minutes',
 
     // AI translation: missing key
     'ai_translate.no_key' => 'The {{provider}} key is missing. Save it in Settings.',

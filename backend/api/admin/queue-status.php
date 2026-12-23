@@ -83,10 +83,10 @@ try {
         ?: (dirname(__DIR__, 2) . '/cron/drain-queue.php');
     $phpBin = PHP_BINARY && !str_contains(PHP_BINARY, 'fpm') ? PHP_BINARY : 'php';
     $cronInfo = [
-        'command'   => sprintf('* * * * * %s %s', $phpBin, $drainScript),
+        'command'   => sprintf('*/5 * * * * %s %s', $phpBin, $drainScript),
         'scriptPath' => $drainScript,
         'phpBinary' => $phpBin,
-        'frequency' => Translator::t('admin_api.queue_status.every_minute'),
+        'frequency' => Translator::t('admin_api.queue_status.frequency'),
     ];
 
     Response::success([

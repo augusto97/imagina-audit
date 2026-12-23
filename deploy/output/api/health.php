@@ -66,10 +66,10 @@ if (isset($_GET['ready'])) {
     $version = AppVersion::current();
     $expect = (string) ($_GET['expect'] ?? '');
     $problems = [];
-    if (!$dbOk) $problems[] = 'base de datos no disponible';
-    if ($migrationsPending !== 0) $problems[] = 'migraciones pendientes: ' . var_export($migrationsPending, true);
-    if (!$cacheOk || !$logsOk) $problems[] = 'cache/logs sin permiso de escritura';
-    if ($expect !== '' && $expect !== $version) $problems[] = "versión en ejecución $version (se esperaba $expect)";
+    if (!$dbOk) $problems[] = Translator::t('update.health.db');
+    if ($migrationsPending !== 0) $problems[] = Translator::t('update.health.migrations');
+    if (!$cacheOk || !$logsOk) $problems[] = Translator::t('update.health.folders');
+    if ($expect !== '' && $expect !== $version) $problems[] = Translator::t('update.health.version', ['version' => $version, 'expect' => $expect]);
     http_response_code($problems ? 503 : 200);
     echo json_encode(['success' => !$problems, 'data' => [
         'ready' => !$problems,

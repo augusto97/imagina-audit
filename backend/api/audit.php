@@ -147,11 +147,7 @@ if ($cached && is_array($result)) {
         Response::sendAndContinue([
             'cached' => true,
             'auditId' => $auditId,
-            'result' => PublicReport::forViewer(
-                Scoring::recalculate(PublicReport::strip($result)),
-                $contact,
-                $isAdmin || $userId !== null
-            ),
+            'result' => PublicReport::open($result, $lang, $contact, $isAdmin || $userId !== null),
         ]);
     } catch (Throwable $e) {
         Logger::error('Error sirviendo un informe de la caché: ' . $e->getMessage());

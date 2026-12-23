@@ -80,6 +80,8 @@ export interface AuditResult {
   url: string
   /** Dominio limpio */
   domain: string
+  /** Idioma en que está escrito el informe */
+  lang?: string
   /** Fecha ISO 8601 */
   timestamp: string
   /** Duración total en milisegundos */

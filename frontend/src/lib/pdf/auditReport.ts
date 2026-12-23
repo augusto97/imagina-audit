@@ -70,7 +70,7 @@ export async function buildAuditPdf(result: AuditResult, cfg: PublicConfig, t: T
   d.gauge(result.globalScore, result.globalLevel, d.M + 20, cy, 17)
   const tx = d.M + 43
   let ty = cy - 14
-  ty += d.put(getLevelLabel(result.globalLevel), tx, ty, { size: 13, bold: true, color: levelColors(result.globalLevel).text, width: 34 }) + 1.5
+  ty += d.put(getLevelLabel(result.globalLevel, t), tx, ty, { size: 13, bold: true, color: levelColors(result.globalLevel).text, width: 34 }) + 1.5
   const counts = [['critical', result.totalIssues.critical], ['warning', result.totalIssues.warning], ['good', result.totalIssues.good]] as const
   counts.filter(([, n]) => n > 0).forEach(([level, count]) => {
     ty += d.put(t(`public.count_${level}`, { count }), tx, ty, { size: 9, color: levelColors(level).text, width: 34 }) + 0.8
@@ -117,7 +117,7 @@ export async function buildAuditPdf(result: AuditResult, cfg: PublicConfig, t: T
     d.need(h)
     d.box(d.M, d.y, d.CW, h, [255, 251, 235])
     d.put(t('public.economic_impact_title'), d.M + 6, d.y + 4, { size: 9.5, bold: true, color: INK, width: d.CW - 12 })
-    d.put(t('public.economic_impact_unit', { amount: formatCurrency(ei.estimatedMonthlyLoss, ei.currency) }), d.M + 6, d.y + 9, { size: 14, bold: true, color: levelColors('warning').text })
+    d.put(t('public.economic_impact_unit', { amount: formatCurrency(ei.estimatedMonthlyLoss, ei.currency, lang) }), d.M + 6, d.y + 9, { size: 14, bold: true, color: levelColors('warning').text })
     d.put(text, d.M + 6, d.y + 16.5, { size: 9, width: d.CW - 12 })
     d.y += h
   }

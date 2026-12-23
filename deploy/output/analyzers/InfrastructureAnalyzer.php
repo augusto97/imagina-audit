@@ -1,233 +1,167 @@
 <?php
 /**
- * Analiza la infraestructura del servidor: hosting, protocolo, CDN, compresión
+ * Infraestructura: protocolo, versión de PHP, vencimiento del dominio, CDN,
+ * servidor y hosting. El tiempo de respuesta y la compresión se miden en
+ * rendimiento, y las versiones expuestas en seguridad.
  */
 
 class InfrastructureAnalyzer {
-    private string $url;
-    private array $headers;
-    private float $ttfb;
-    private string $httpVersion;
+    private string $host;
 
-    public function __construct(string $url, array $headers, float $ttfb = 0, string $httpVersion = '1.1') {
-        $this->url = rtrim($url, '/');
-        $this->headers = $headers;
-        $this->ttfb = $ttfb;
-        $this->httpVersion = $httpVersion;
+    public function __construct(string $url, private array $headers, private string $httpVersion) {
+        $this->host = (string) parse_url($url, PHP_URL_HOST);
     }
 
-    /**
-     * Ejecuta el análisis de infraestructura
-     */
+    /** Consultas externas que se precargan. */
+    public static function specs(string $host): array {
+        $domain = DomainName::registrable($host);
+        return array_filter([
+            DomainRegistration::spec($host),
+            SiteHosting::spec($host),
+            $domain === null ? null : DnsLookup::spec($domain, 'NS'),
+        ]);
+    }
+
     public function analyze(): array {
-        $metrics = [];
-
-        // Servidor web
-        $metrics[] = $this->checkServer();
-
-        // Protocolo HTTP
-        $metrics[] = $this->checkProtocol();
-
-        // CDN
-        $metrics[] = $this->checkCdn();
-
-        // PHP expuesto
-        $metrics[] = $this->checkPhpExposed();
-
-        // IP y proveedor
-        $metrics[] = $this->checkHosting();
-
-        $defaults = require dirname(__DIR__) . '/config/defaults.php';
-        $score = Scoring::calculateModuleScore($metrics);
-
-        return [
-            'id' => 'infrastructure',
-            'name' => Translator::t('modules.infrastructure.name'),
-            'icon' => 'server',
-            'score' => $score,
-            'level' => Scoring::getLevel($score),
-            'weight' => $defaults['weight_infrastructure'],
-            'metrics' => $metrics,
-            'summary' => Translator::t('infrastructure.summary', ['score' => $score]),
-            'salesMessage' => $defaults['sales_infrastructure'] !== '' ? $defaults['sales_infrastructure'] : Translator::t('modules.sales.infrastructure'),
-        ];
+        return ModuleResult::build('infrastructure', 'server', [
+            $this->checkDomain(),
+            $this->checkPhpVersion(),
+            $this->checkProtocol(),
+            $this->checkCdn(),
+            $this->checkServer(),
+            $this->checkHosting(),
+        ]);
     }
 
     /**
-     * Identifica el servidor web
+     * Vencimiento del dominio: si se pasa, dejan de funcionar el sitio y el correo.
+     * La mayoría se renueva sola, por eso estar cerca es un aviso y no un daño.
      */
-    private function checkServer(): array {
-        $server = $this->headers['server'] ?? '';
-        if ($server === '')              $serverName = Translator::t('infrastructure.server.display.none');
-        elseif (stripos($server, 'nginx') !== false)      $serverName = 'Nginx';
-        elseif (stripos($server, 'apache') !== false)     $serverName = 'Apache';
-        elseif (stripos($server, 'litespeed') !== false)  $serverName = 'LiteSpeed';
-        elseif (stripos($server, 'cloudflare') !== false) $serverName = 'Cloudflare';
-        elseif (stripos($server, 'iis') !== false)        $serverName = 'IIS';
-        else                                              $serverName = Translator::t('infrastructure.server.display.unknown');
+    private function checkDomain(): ?array {
+        if (DomainRegistration::spec($this->host) === null) return null;
+        $info = DomainRegistration::lookup($this->host);
+        $days = $info['daysUntilExpiry'] ?? null;
+        $state = match (true) {
+            (bool) array_intersect($info['status'] ?? [], ['redemption period', 'pending delete']) => 'lost',
+            $days === null => 'unknown',
+            $days < 0 => 'expired',
+            $days <= 7 => 'urgent',
+            $days <= 30 => 'soon',
+            default => 'ok',
+        };
+        $vars = [
+            'domain' => $info['domain'] ?? DomainName::registrable($this->host),
+            'date' => $info['expiryDate'] ?? '—', 'days' => abs($days ?? 0), 'registrar' => $info['registrar'] ?? '—',
+        ];
+        $score = ['lost' => 5, 'expired' => 20, 'urgent' => 55, 'soon' => 70, 'ok' => 100, 'unknown' => null][$state];
+        return Scoring::createMetric(
+            'domain_expiry',
+            Translator::t('infrastructure.domain.name'),
+            $days,
+            Translator::t("infrastructure.domain.display.$state", $vars),
+            $score,
+            Translator::t("infrastructure.domain.desc.$state", $vars),
+            $score !== null && $score < 100 ? Translator::t('infrastructure.domain.recommend', $vars) : '',
+            Translator::t('infrastructure.domain.solution'),
+            array_intersect_key($info ?? [], ['domain' => 1, 'registrar' => 1, 'createdDate' => 1, 'expiryDate' => 1, 'daysUntilExpiry' => 1])
+        );
+    }
 
-        // No penalizar por el tipo de servidor, solo informativo
+    /** Solo si el servidor muestra su versión: si la oculta no hay nada que afirmar. */
+    private function checkPhpVersion(): ?array {
+        if (!preg_match('#PHP/(\d+\.\d+(?:\.\d+)?)(\S*)#i', ($this->headers['x-powered-by'] ?? '') . ' ' . ($this->headers['server'] ?? ''), $m)) return null;
+        $support = PhpSupport::status($m[1]);
+        // Ubuntu, Debian y otros siguen corrigiendo versiones que PHP ya abandonó.
+        $patched = (bool) preg_match('/ubuntu|deb|\.el\d|\.remi/i', $m[2]);
+        $state = match (true) {
+            $support['state'] !== 'ended' => 'ok',
+            $patched => 'distro',
+            default => 'ended',
+        };
+        $vars = ['version' => $m[1], 'branch' => $support['branch'], 'date' => $support['date'] ?? '—'];
+        $old = version_compare($support['branch'], '8.0', '<');
+        $score = ['ok' => 100, 'distro' => null, 'ended' => $old ? 40 : 60][$state];
+        return Scoring::createMetric(
+            'php_eol',
+            Translator::t('infrastructure.php.name'),
+            $m[1],
+            "PHP {$m[1]}",
+            $score,
+            Translator::t("infrastructure.php.desc.$state", $vars),
+            $state === 'ok' ? '' : Translator::t('infrastructure.php.recommend'),
+            Translator::t('infrastructure.php.solution'),
+            ['version' => $m[1], 'endOfLife' => $support['date']]
+        );
+    }
+
+    private function checkProtocol(): array {
+        $state = match (true) {
+            $this->httpVersion === '' => 'unknown',
+            (float) $this->httpVersion >= 2 => 'modern',
+            default => 'old',
+        };
+        $vars = ['version' => $this->httpVersion];
+        return Scoring::createMetric(
+            'http_protocol',
+            Translator::t('infrastructure.proto.name'),
+            $this->httpVersion !== '' ? $this->httpVersion : null,
+            $state === 'unknown' ? Translator::t('scan.unverifiable') : "HTTP/{$this->httpVersion}",
+            ['modern' => 100, 'old' => 65, 'unknown' => null][$state],
+            Translator::t("infrastructure.proto.desc.$state", $vars),
+            $state === 'old' ? Translator::t('infrastructure.proto.recommend') : '',
+            Translator::t('infrastructure.proto.solution')
+        );
+    }
+
+    /** Un sitio con público en una sola ciudad no necesita CDN: es una sugerencia. */
+    private function checkCdn(): array {
+        $cdn = SiteHosting::cdn($this->headers);
+        $state = $cdn !== null ? 'ok' : 'none';
+        return Scoring::createMetric(
+            'cdn',
+            Translator::t('infrastructure.cdn.name'),
+            $cdn !== null,
+            $cdn ?? Translator::t('infrastructure.cdn.display.none'),
+            null,
+            Translator::t("infrastructure.cdn.desc.$state", ['name' => $cdn ?? '']),
+            $cdn !== null ? '' : Translator::t('infrastructure.cdn.recommend'),
+            Translator::t('infrastructure.cdn.solution')
+        );
+    }
+
+    private function checkServer(): array {
+        $header = trim($this->headers['server'] ?? '');
+        $name = null;
+        foreach (['openresty' => 'OpenResty (nginx)', 'nginx' => 'nginx', 'apache' => 'Apache', 'openlitespeed' => 'OpenLiteSpeed', 'litespeed' => 'LiteSpeed', 'cloudflare' => 'Cloudflare', 'microsoft-iis' => 'Microsoft IIS', 'caddy' => 'Caddy'] as $pattern => $label) {
+            if (stripos($header, $pattern) !== false) { $name = $label; break; }
+        }
+        $name ??= $header !== '' ? mb_substr($header, 0, 40) : null;
         return Scoring::createMetric(
             'server',
             Translator::t('infrastructure.server.name'),
-            $serverName,
-            $serverName,
-            null, // Informativo
-            Translator::t('infrastructure.server.desc', ['name' => $serverName]),
+            $name,
+            $name ?? Translator::t('infrastructure.server.display.none'),
+            null,
+            Translator::t($name !== null ? 'infrastructure.server.desc.ok' : 'infrastructure.server.desc.none', ['name' => $name ?? '']),
             '',
             Translator::t('infrastructure.server.solution')
         );
     }
 
-    /**
-     * Verifica la versión del protocolo HTTP
-     */
-    private function checkProtocol(): array {
-        $version = $this->httpVersion;
-        $isHttp2Plus = in_array($version, ['2', '2.0', '3']);
-        $score = $isHttp2Plus ? 100 : 50;
-
-        return Scoring::createMetric(
-            'http_protocol',
-            Translator::t('infrastructure.proto.name'),
-            $version,
-            Translator::t('infrastructure.proto.display', ['version' => $version]),
-            $score,
-            $isHttp2Plus
-                ? Translator::t('infrastructure.proto.desc.modern', ['version' => $version])
-                : Translator::t('infrastructure.proto.desc.old', ['version' => $version]),
-            !$isHttp2Plus ? Translator::t('infrastructure.proto.recommend') : '',
-            Translator::t('infrastructure.proto.solution')
-        );
-    }
-
-    /**
-     * Evalúa el TTFB
-     */
-    private function checkTtfb(): array {
-        $ttfb = round($this->ttfb);
-        $score = $ttfb <= 200 ? 100 : ($ttfb <= 500 ? 80 : ($ttfb <= 800 ? 50 : 20));
-
-        return Scoring::createMetric(
-            'ttfb',
-            Translator::t('infrastructure.ttfb.name'),
-            $this->ttfb,
-            Translator::t('infrastructure.ttfb.display', ['ms' => $ttfb]),
-            $score,
-            Translator::t('infrastructure.ttfb.desc.prefix', ['ms' => $ttfb])
-                . ($ttfb <= 500 ? Translator::t('infrastructure.ttfb.desc.good') : Translator::t('infrastructure.ttfb.desc.bad')),
-            $ttfb > 500 ? Translator::t('infrastructure.ttfb.recommend') : '',
-            Translator::t('infrastructure.ttfb.solution')
-        );
-    }
-
-    /**
-     * Detecta CDN
-     */
-    private function checkCdn(): array {
-        $cdnDetected = null;
-
-        if (isset($this->headers['cf-ray']))                                                       $cdnDetected = 'Cloudflare';
-        elseif (isset($this->headers['x-cdn']))                                                    $cdnDetected = $this->headers['x-cdn'];
-        elseif (isset($this->headers['x-cache']) && str_contains($this->headers['x-cache'], 'HIT')) $cdnDetected = Translator::t('infrastructure.cdn.detected.cache');
-        elseif (isset($this->headers['x-served-by']))                                              $cdnDetected = Translator::t('infrastructure.cdn.detected.generic');
-        elseif (isset($this->headers['via']) && preg_match('/cloudfront|akamai|fastly|varnish/i', $this->headers['via'])) {
-            $cdnDetected = Translator::t('infrastructure.cdn.detected.generic');
-        }
-
-        $hasCdn = $cdnDetected !== null;
-
-        return Scoring::createMetric(
-            'cdn',
-            Translator::t('infrastructure.cdn.name'),
-            $hasCdn,
-            $hasCdn
-                ? Translator::t('infrastructure.cdn.display.ok', ['name' => $cdnDetected])
-                : Translator::t('infrastructure.cdn.display.none'),
-            $hasCdn ? 100 : 30,
-            $hasCdn
-                ? Translator::t('infrastructure.cdn.desc.ok', ['name' => $cdnDetected])
-                : Translator::t('infrastructure.cdn.desc.none'),
-            !$hasCdn ? Translator::t('infrastructure.cdn.recommend') : '',
-            Translator::t('infrastructure.cdn.solution')
-        );
-    }
-
-    /**
-     * Verifica compresión
-     */
-    private function checkCompression(): array {
-        $encoding = $this->headers['content-encoding'] ?? '';
-        $hasCompression = !empty($encoding);
-
-        return Scoring::createMetric(
-            'compression',
-            Translator::t('infrastructure.comp.name'),
-            $hasCompression,
-            $hasCompression
-                ? Translator::t('infrastructure.comp.display.ok', ['encoding' => strtoupper($encoding)])
-                : Translator::t('infrastructure.comp.display.none'),
-            $hasCompression ? 100 : 20,
-            $hasCompression
-                ? Translator::t('infrastructure.comp.desc.ok', ['encoding' => $encoding])
-                : Translator::t('infrastructure.comp.desc.none'),
-            !$hasCompression ? Translator::t('infrastructure.comp.recommend') : '',
-            Translator::t('infrastructure.comp.solution')
-        );
-    }
-
-    /**
-     * Verifica si PHP está expuesto
-     */
-    private function checkPhpExposed(): array {
-        $phpVersion = $this->headers['x-powered-by'] ?? null;
-        $isExposed = $phpVersion !== null;
-
-        return Scoring::createMetric(
-            'php_exposed',
-            Translator::t('infrastructure.php.name'),
-            $isExposed,
-            $isExposed
-                ? Translator::t('infrastructure.php.display.exposed', ['value' => $phpVersion])
-                : Translator::t('infrastructure.php.display.ok'),
-            $isExposed ? 40 : 100,
-            $isExposed
-                ? Translator::t('infrastructure.php.desc.exposed', ['value' => $phpVersion])
-                : Translator::t('infrastructure.php.desc.ok'),
-            $isExposed ? Translator::t('infrastructure.php.recommend') : '',
-            Translator::t('infrastructure.php.solution')
-        );
-    }
-
-    /**
-     * Detecta proveedor de hosting por IP
-     */
-    private function checkHosting(): array {
-        $host = parse_url($this->url, PHP_URL_HOST);
-        $ip = $host ? gethostbyname($host) : Translator::t('infrastructure.host.ip.unresolved');
-
-        // Detectar algunos proveedores por reverse DNS
-        $reverseDns = $ip !== $host ? @gethostbyaddr($ip) : '';
-        $provider = Translator::t('infrastructure.host.provider.unknown');
-
-        if ($reverseDns) {
-            if (str_contains($reverseDns, 'amazonaws.com')) $provider = 'AWS';
-            elseif (str_contains($reverseDns, 'googleusercontent.com')) $provider = 'Google Cloud';
-            elseif (str_contains($reverseDns, 'cloudflare')) $provider = 'Cloudflare';
-            elseif (str_contains($reverseDns, 'digitalocean')) $provider = 'DigitalOcean';
-            elseif (str_contains($reverseDns, 'siteground')) $provider = 'SiteGround';
-            elseif (str_contains($reverseDns, 'godaddy')) $provider = 'GoDaddy';
-            elseif (str_contains($reverseDns, 'hostgator')) $provider = 'HostGator';
-            elseif (str_contains($reverseDns, 'bluehost')) $provider = 'Bluehost';
-        }
-
+    private function checkHosting(): ?array {
+        $info = SiteHosting::lookup($this->host);
+        if ($info === null) return null;
+        $place = implode(', ', array_filter([$info['city'], $info['country']]));
+        $vars = ['ip' => $info['ip'], 'provider' => $info['provider'] ?? Translator::t('infrastructure.host.provider.unknown'), 'place' => $place !== '' ? " ($place)" : ''];
+        // Detrás de un CDN la IP es del CDN: no dice dónde está el hosting.
+        $state = SiteHosting::cdn($this->headers) !== null ? 'hidden' : 'ok';
         return Scoring::createMetric(
             'hosting',
             Translator::t('infrastructure.host.name'),
-            $ip,
-            Translator::t('infrastructure.host.display', ['provider' => $provider, 'ip' => $ip]),
-            null, // Informativo
-            Translator::t('infrastructure.host.desc', ['ip' => $ip, 'provider' => $provider]),
+            $info['ip'],
+            Translator::t('infrastructure.host.display', $vars),
+            null,
+            Translator::t("infrastructure.host.desc.$state", $vars),
             '',
             Translator::t('infrastructure.host.solution')
         );

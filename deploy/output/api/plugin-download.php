@@ -13,20 +13,21 @@ require_once __DIR__ . '/bootstrap.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
-    exit('Método no permitido');
+    exit(Translator::t('api.common.method_not_allowed'));
 }
 
 $slug = (string) ($_GET['slug'] ?? '');
 $catalog = PluginVault::catalog();
 if (!isset($catalog[$slug])) {
     http_response_code(404);
-    exit('Plugin no encontrado');
+    exit(Translator::t('plugin_vault.not_found'));
 }
 
 $path = PluginVault::getZipPath($slug);
 
-// Primera vez: intentar descargar bajo demanda
-if ($path === null) {
+// Primera vez: intentar descargar bajo demanda. Con tope: si GitHub no responde,
+// cada visita ocuparía un proceso hasta 60 segundos.
+if ($path === null && RateLimiter::allow('plugin-refresh', 'todos', 6)) {
     set_time_limit(60);
     PluginVault::refresh($slug);
     $path = PluginVault::getZipPath($slug);
@@ -56,7 +57,7 @@ header('X-Content-Type-Options: nosniff');
 $fp = fopen($path, 'rb');
 if ($fp === false) {
     http_response_code(500);
-    exit('Error abriendo archivo');
+    exit(Translator::t('plugin_vault.read_error'));
 }
 while (!feof($fp)) {
     echo fread($fp, 8192);

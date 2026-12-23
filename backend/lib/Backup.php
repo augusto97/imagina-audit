@@ -326,6 +326,8 @@ class Backup
         $dir = self::dir();
         $out = [];
         foreach (@scandir($dir) ?: [] as $name) {
+            // ExposureCheck deja aquí un archivo de prueba durante un momento.
+            if (str_starts_with($name, 'imagina-probe-')) continue;
             if (preg_match(self::NAME_PATTERN, $name) && is_file("$dir/$name")) $out[] = "$dir/$name";
         }
         usort($out, fn($a, $b) => (filemtime($b) <=> filemtime($a)) ?: strcmp(basename($b), basename($a)));

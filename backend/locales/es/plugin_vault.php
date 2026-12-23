@@ -1,6 +1,6 @@
 <?php
 return [
-    'not_ready' => 'La descarga del plugin todavía no está cacheada. El administrador tiene que correr un refresh primero.',
+    'not_ready' => 'El plugin todavía no se ha descargado. Actualízalo primero desde el panel.',
 
     // Catálogo y descarga
     'wp_snapshot.description' => 'Plugin de WordPress que reúne en un archivo los datos internos del sitio: plugins, base de datos, tareas programadas y seguridad. Hace falta para el análisis interno.',

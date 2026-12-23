@@ -23,7 +23,7 @@ export async function buildProposalPdf(p: ProposalData, domain: string, cfg: Pub
     d.heading(t('proposal.current_state'), 40)
     const top = d.y
     d.gauge(p.score, p.level, d.M + 18, top + 18, 16)
-    d.put(getLevelLabel(p.level), d.M + 18, top + 36, { size: 10, bold: true, color: levelColors(p.level).text, align: 'center', width: 40, maxLines: 1 })
+    d.put(getLevelLabel(p.level, t), d.M + 18, top + 36, { size: 10, bold: true, color: levelColors(p.level).text, align: 'center', width: 40, maxLines: 1 })
     const x = d.M + 46
     const w = d.CW - 46
     let y = top

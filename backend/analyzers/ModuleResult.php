@@ -21,7 +21,6 @@ class ModuleResult {
                 ? Translator::t(!empty($defaults['scoring_base_metrics'][$id]) ? 'scoring.module.not_measured' : 'scoring.module.no_score')
                 : Translator::t("$id.summary", ['score' => $score]);
         }
-        $sales = (string) ($defaults["sales_$id"] ?? '');
 
         return [
             'id' => $id,
@@ -32,7 +31,7 @@ class ModuleResult {
             'weight' => $defaults["weight_$id"] ?? 0.05,
             'metrics' => $metrics,
             'summary' => $summary,
-            'salesMessage' => $sales !== '' ? $sales : Translator::t("modules.sales.$id"),
+            'salesMessage' => PublicTexts::get("sales_$id"),
         ];
     }
 }

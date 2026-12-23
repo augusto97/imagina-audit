@@ -1,451 +1,207 @@
 <?php
 /**
- * Detecta el stack tecnológico del sitio a partir del HTML, headers y scripts
- * Esta información es puramente informativa — no afecta el score
+ * Detecta el stack tecnológico del sitio a partir del HTML, headers y scripts.
+ * Esta información es puramente informativa — no afecta el score.
+ *
+ * Cada regla busca la huella real de la herramienta (su archivo, su clase o su
+ * llamada). Buscar la palabra suelta hacía que "reacciones" fuera React,
+ * "rectangular" Angular y "fundation" un framework.
  */
 
 class TechDetector {
-    private string $html;
-    private array $headers;
-    private HtmlParser $parser;
-    private string $url;
+    private const PAGE_BUILDERS = [
+        'Elementor' => '#/plugins/elementor(?:-pro)?/|class=["\'][^"\']*\belementor-(?:element|section|widget|kit-\d)#i',
+        'Divi Builder' => '#\bet_pb_(?:section|row|column|module)|/themes/(?:Divi|Extra)/|/plugins/divi-builder/|/et-core/#',
+        'Beaver Builder' => '#\bfl-builder-content|/plugins/(?:bb-plugin|beaver-builder)#',
+        'WPBakery' => '#\bvc_row\b|\bwpb_(?:wrapper|row|column)|/js_composer/#',
+        'Bricks Builder' => '#\bbrxe-|/themes/bricks/#',
+        'Oxygen Builder' => '#/plugins/oxygen/|\bct-section-inner-wrap\b|id=["\']oxygen-#',
+        'Breakdance' => '#/plugins/breakdance/|\bbde-(?:section|columns|heading)#',
+        'Brizy' => '#/plugins/brizy|\bbrz-(?:section|root)#',
+        'Avada Builder' => '#\bfusion-builder-|/plugins/fusion-builder/#',
+        'Greenshift' => '#/plugins/greenshift-|\bgspb_#',
+        'Kadence Blocks' => '#/plugins/kadence-blocks/|\bwp-block-kadence-#',
+        'Spectra' => '#/plugins/ultimate-addons-for-gutenberg/|\bwp-block-uagb-#',
+        'GenerateBlocks' => '#/plugins/generateblocks/|\bgb-(?:container|headline)#',
+    ];
+    private const ECOMMERCE = [
+        'WooCommerce' => '#/plugins/woocommerce/|\bwoocommerce-(?:page|js|no-js)\b|\bwc-block-(?:grid|components)#',
+        'Easy Digital Downloads' => '#/plugins/easy-digital-downloads#',
+        'Shopify' => '#cdn\.shopify\.com|Shopify\.theme#',
+        'Ecwid' => '#app\.ecwid\.com|\becwid_script_#',
+        'PrestaShop' => '#\bprestashop\s*=\s*\{|name=["\']generator["\'][^>]+PrestaShop#i',
+        'Magento' => '#data-mage-init|text/x-magento-init#',
+        'BigCommerce' => '#cdn\d*\.bigcommerce\.com#',
+        'VTEX' => '#\.vtexassets\.com|\.vteximg\.com#',
+        'Tiendanube' => '#\.(?:mitiendanube|tiendanube)\.com|\bdcdn[\w\-]*\.mitiendanube#',
+    ];
+    private const CACHE = [
+        'WP Rocket' => '#This website is like a Rocket|/cache/(?:min|background-css)/|/plugins/wp-rocket/|\bRocketLazyLoadScripts\b|type=["\']rocketlazyloadscript#i',
+        'LiteSpeed Cache' => '#LiteSpeed Cache|/litespeed/(?:css|js)/|/plugins/litespeed-cache/|data-lazyloaded=["\']1#i',
+        'W3 Total Cache' => '#W3 Total Cache|/cache/minify/#',
+        'WP Super Cache' => '#WP[- ]Super[- ]Cache#',
+        'WP Fastest Cache' => '#WP Fastest Cache|/cache/wpfc-minified/#',
+        'WP-Optimize' => '#WP-Optimize|/plugins/wp-optimize#',
+        'Autoptimize' => '#/cache/autoptimize/#',
+        'Breeze' => '#/cache/breeze-minification/|/plugins/breeze/#',
+        'Swift Performance' => '#/cache/swift-performance/|Swift Performance#',
+        'Cache Enabler' => '#Cache Enabler by KeyCDN#',
+        'NitroPack' => '#nitropack(?:_|-|\.io|cdn)#i',
+        'FlyingPress' => '#/cache/flying-press/|flying-press#',
+        'SiteGround Optimizer' => '#/siteground-optimizer-assets/|/plugins/sg-cachepress/#',
+        'Hummingbird' => '#/hummingbird-assets/|/plugins/hummingbird-performance/#',
+        'Perfmatters' => '#/plugins/perfmatters/|/cache/perfmatters/#',
+        'Jetpack Boost' => '#/boost-cache/|/plugins/jetpack-boost/#',
+    ];
+    private const SEO = [
+        'Yoast SEO' => '#Yoast SEO (?:Premium )?plugin|yoast-schema-graph|/plugins/wordpress-seo#',
+        'Rank Math' => '#Rank Math|rank-math-schema|/plugins/seo-by-rank-math#',
+        'All in One SEO' => '#All in One SEO|aioseo-schema|/plugins/all-in-one-seo-pack#',
+        'SEOPress' => '#/plugins/wp-seopress|<!--[^>]*SEOPress#i',
+        'The SEO Framework' => '#The SEO Framework#',
+        'Squirrly SEO' => '#Squirrly SEO|/plugins/squirrly-seo#',
+        'Slim SEO' => '#Slim SEO|/plugins/slim-seo#',
+    ];
+    private const SECURITY = [
+        'Wordfence' => '#/plugins/wordfence/|\bwordfence_(?:lh|syncAttackData)|wordfence_syncAttackData#',
+        'Sucuri' => '#/plugins/sucuri-scanner/#',
+        'Solid Security' => '#/plugins/better-wp-security|/plugins/ithemes-security#',
+        'All-In-One Security' => '#/plugins/all-in-one-wp-security-and-firewall/#',
+        'Really Simple Security' => '#/plugins/really-simple-ssl|data-rsssl=#',
+        'Shield Security' => '#/plugins/wp-simple-firewall/#',
+        'CleanTalk' => '#/plugins/cleantalk-spam-protect/|ct_bot_detector#',
+        'Cloudflare Turnstile' => '#challenges\.cloudflare\.com/turnstile#',
+        'reCAPTCHA' => '#(?:google|recaptcha)\.(?:com|net)/recaptcha/#',
+        'hCaptcha' => '#js\.hcaptcha\.com#',
+    ];
+    private const JS = [
+        'jQuery' => '#/jquery(?:[.\-](?:min|slim|core|migrate|\d)[\w.\-]*)?\.js|/jquery/|\bjQuery\s*\(#',
+        'React' => '#/react(?:-dom)?(?:[.@\-](?:production|development|min|\d)[\w.\-/]*)?\.js|data-reactroot|__REACT_DEVTOOLS|/_next/static/|\b_reactRootContainer#',
+        'Next.js' => '#/_next/static/|id=["\']__NEXT_DATA__#',
+        'Vue.js' => '#/vue(?:[.@\-](?:global|runtime|min|esm|prod|\d)[\w.\-/]*)?\.js|\bdata-v-[0-9a-f]{8}\b|\bdata-v-app\b#',
+        'Nuxt' => '#/_nuxt/|__NUXT__#',
+        'Angular' => '#\bng-version=|/angular(?:[.\-](?:min|\d)[\w.\-]*)?\.js|<app-root#',
+        'Svelte' => '#\bsvelte-[a-z0-9]{6,7}\b|/_app/immutable/#',
+        'Astro' => '#<astro-island|/_astro/#',
+        'Alpine.js' => '#/alpine(?:js)?(?:[.@/\-][\w.@/\-]*)?\.js|\bx-data=#',
+        'GSAP' => '#/gsap(?:[.@/\-][\w.@/\-]*)?\.js|/TweenMax(?:\.min)?\.js|/ScrollTrigger(?:\.min)?\.js#',
+        'Swiper' => '#/swiper(?:-bundle)?[\w.@/\-]*\.(?:js|css)|class=["\'][^"\']*\bswiper-(?:wrapper|container)\b#',
+        'Slick Slider' => '#/slick(?:[.\-](?:min|theme|carousel))?\.(?:min\.)?(?:js|css)|\bslick-(?:slider|track)\b#',
+        'Owl Carousel' => '#owl\.carousel(?:\.min)?\.(?:js|css)#',
+        'Fancybox' => '#/(?:jquery\.)?fancybox[\w.@/\-]*\.(?:js|css)#',
+        'Three.js' => '#/three(?:[.@/\-](?:module|min|\d)[\w.@/\-]*)?\.js#',
+        'htmx' => '#/htmx(?:\.org)?[\w.@/\-]*\.js|\bhx-(?:get|post)=#',
+    ];
+    private const CSS = [
+        'Bootstrap' => '#/bootstrap(?:[.@/\-][\w.@/\-]*)?\.(?:css|js)|class=["\'][^"\']*\bcol-(?:xs|sm|md|lg|xl)-\d#',
+        'Tailwind CSS' => '#cdn\.tailwindcss\.com|/tailwind(?:css)?[\w.@/\-]*\.css|--tw-[a-z]|class=["\'][^"\']*\b(?:sm|md|lg|xl):(?:flex|grid|hidden|block|w-|px?-|text-|grid-cols-)#',
+        'Foundation' => '#/foundation(?:-sites)?(?:[.@\-](?:min|\d)[\w.\-/]*)?\.(?:css|js)\b#',
+        'Bulma' => '#/bulma(?:[.@/\-][\w.@/\-]*)?\.css#',
+        'Materialize' => '#/materialize(?:[.\-](?:min|\d)[\w.\-]*)?\.(?:css|js)#',
+        'UIkit' => '#/uikit(?:[.@/\-][\w.@/\-]*)?\.(?:css|js)|\buk-(?:grid|container|navbar)\b#',
+    ];
+    private const FONT_SERVICES = [
+        'Adobe Fonts' => '#use\.typekit\.net|p\.typekit\.net#',
+        'Bunny Fonts' => '#fonts\.bunny\.net#',
+        'Font Awesome' => '#/font-?awesome[\w.@/\-]*\.(?:css|js|woff2?)|kit\.fontawesome\.com|use\.fontawesome\.com#i',
+    ];
 
-    public function __construct(string $html, array $headers, string $url = '') {
-        $this->html = $html;
-        $this->headers = $headers;
-        $this->url = $url;
-        $this->parser = new HtmlParser();
-        $this->parser->loadHtml($html);
+    private HtmlParser $parser;
+    private string $host;
+
+    public function __construct(private string $html, private array $headers, string $url = '', private string $httpVersion = '') {
+        $this->html = str_replace('\\/', '/', $html);
+        $this->host = (string) parse_url($url, PHP_URL_HOST);
+        $this->parser = (new HtmlParser())->loadHtml($html);
     }
 
     /**
      * Detecta todas las tecnologías y retorna un array organizado por categoría
      */
     public function detect(): array {
-        $hostingInfo = $this->detectHostingInfo();
-        $domainInfo = $this->detectDomainInfo();
+        $builders = $this->match(self::PAGE_BUILDERS);
+        if (preg_match('/class=["\'][^"\']*\bwp-block-/', $this->html)) $builders[] = Translator::t('tech.gutenberg_blocks');
+        $cache = $this->match(self::CACHE);
+        if (isset($this->headers['x-litespeed-cache']) && !in_array('LiteSpeed Cache', $cache, true)) $cache[] = 'LiteSpeed Cache';
 
         return [
-            'server' => $this->detectServer(),
-            'cms' => $this->detectCms(),
-            'pageBuilder' => $this->detectPageBuilder(),
-            'ecommerce' => $this->detectEcommerce(),
-            'cachePlugin' => $this->detectCachePlugin(),
-            'seoPlugin' => $this->detectSeoPlugin(),
-            'securityPlugin' => $this->detectSecurityPlugin(),
-            'jsLibraries' => $this->detectJsLibraries(),
-            'cssFramework' => $this->detectCssFramework(),
-            'fonts' => $this->detectFonts(),
-            'cdn' => $this->detectCdn(),
-            'analytics' => $this->detectAnalytics(),
-            'phpVersion' => $this->detectPhpVersion(),
-            'httpProtocol' => $this->detectHttpProtocol(),
-            'hostingInfo' => $hostingInfo,
-            'domainInfo' => $domainInfo,
+            'server' => $this->server(),
+            'cms' => $this->cms(),
+            'pageBuilder' => $builders,
+            'ecommerce' => $this->match(self::ECOMMERCE),
+            'cachePlugin' => $cache,
+            'seoPlugin' => $this->match(self::SEO),
+            'securityPlugin' => $this->match(self::SECURITY),
+            'jsLibraries' => $this->match(self::JS),
+            'cssFramework' => $this->match(self::CSS),
+            'fonts' => $this->fonts(),
+            'cdn' => SiteHosting::cdn($this->headers),
+            'analytics' => $this->analytics(),
+            'phpVersion' => preg_match('#PHP/([\d.]+)#i', $this->headers['x-powered-by'] ?? '', $m) ? $m[1] : null,
+            'httpProtocol' => $this->httpVersion !== '' ? "HTTP/{$this->httpVersion}" : null,
+            'hostingInfo' => $this->host === '' ? null : SiteHosting::lookup($this->host),
+            'domainInfo' => $this->domain(),
         ];
     }
 
-    private function detectServer(): ?string {
-        $server = $this->headers['server'] ?? '';
-        if (stripos($server, 'nginx') !== false) return 'Nginx';
-        if (stripos($server, 'apache') !== false) return 'Apache';
-        if (stripos($server, 'litespeed') !== false) return 'LiteSpeed';
-        if (stripos($server, 'cloudflare') !== false) return 'Cloudflare';
-        if (stripos($server, 'iis') !== false) return 'Microsoft IIS';
-        if (!empty($server)) return $server;
-        return null;
+    /** @param array<string, string> $rules nombre → expresión */
+    private function match(array $rules): array {
+        return array_keys(array_filter($rules, fn($pattern) => (bool) preg_match($pattern, $this->html)));
     }
 
-    private function detectCms(): ?string {
-        $generator = $this->parser->getMeta('generator');
-        if ($generator && stripos($generator, 'wordpress') !== false) {
-            preg_match('/WordPress\s*([\d.]+)?/i', $generator, $m);
-            return 'WordPress' . (isset($m[1]) ? " {$m[1]}" : '');
+    private function server(): ?string {
+        $server = trim($this->headers['server'] ?? '');
+        foreach (['openresty' => 'OpenResty', 'nginx' => 'Nginx', 'apache' => 'Apache', 'litespeed' => 'LiteSpeed', 'cloudflare' => 'Cloudflare', 'iis' => 'Microsoft IIS'] as $pattern => $name) {
+            if (stripos($server, $pattern) !== false) return $name;
         }
-        if (str_contains($this->html, '/wp-content/')) return 'WordPress';
-        if ($generator && stripos($generator, 'joomla') !== false) return 'Joomla';
-        if ($generator && stripos($generator, 'drupal') !== false) return 'Drupal';
-        if (str_contains($this->html, 'Shopify.theme')) return 'Shopify';
-        if (str_contains($this->html, 'squarespace')) return 'Squarespace';
-        if (str_contains($this->html, 'wix.com')) return 'Wix';
-        return null;
+        return $server !== '' ? mb_substr($server, 0, 40) : null;
     }
 
-    private function detectPageBuilder(): array {
-        $builders = [];
-
-        // Elementor
-        if (str_contains($this->html, 'elementor') || str_contains($this->html, '/elementor/')) {
-            $builders[] = 'Elementor';
-        }
-
-        // Divi — usar patrones específicos del tema/plugin Divi, no la palabra genérica
-        if (str_contains($this->html, 'et-boc')
-            || str_contains($this->html, 'et_pb_')
-            || str_contains($this->html, '/et-core/')
-            || str_contains($this->html, '/Divi/')
-            || str_contains($this->html, 'class="et_')
-            || str_contains($this->html, '/divi/includes/')) {
-            $builders[] = 'Divi Builder';
-        }
-
-        // Beaver Builder
-        if (str_contains($this->html, 'fl-builder') || str_contains($this->html, 'fl-row')) {
-            $builders[] = 'Beaver Builder';
-        }
-
-        // WPBakery
-        if (str_contains($this->html, 'wpb_') || str_contains($this->html, 'js_composer')) {
-            $builders[] = 'WPBakery';
-        }
-
-        // Bricks
-        if (str_contains($this->html, 'bricks-') || str_contains($this->html, '/bricks/')) {
-            $builders[] = 'Bricks Builder';
-        }
-
-        // Oxygen
-        if (str_contains($this->html, 'oxygen-') || str_contains($this->html, 'ct-section') || str_contains($this->html, 'oxy-')) {
-            $builders[] = 'Oxygen Builder';
-        }
-
-        // Breakdance
-        if (str_contains($this->html, 'breakdance') || str_contains($this->html, '/breakdance/')) {
-            $builders[] = 'Breakdance';
-        }
-
-        // Gutenberg blocks
-        if (str_contains($this->html, 'wp-block-')) {
-            $builders[] = Translator::t('tech.gutenberg_blocks');
-        }
-
-        return $builders;
-    }
-
-    private function detectEcommerce(): array {
-        $platforms = [];
-        if (str_contains($this->html, 'woocommerce') || str_contains($this->html, 'wc-block')) {
-            $platforms[] = 'WooCommerce';
-        }
-        if (str_contains($this->html, 'easy-digital-downloads') || str_contains($this->html, 'edd-')) {
-            $platforms[] = 'Easy Digital Downloads';
-        }
-        if (str_contains($this->html, 'shopify')) $platforms[] = 'Shopify';
-        if (str_contains($this->html, 'ecwid')) $platforms[] = 'Ecwid';
-        if (str_contains($this->html, 'prestashop')) $platforms[] = 'PrestaShop';
-        return $platforms;
-    }
-
-    private function detectCachePlugin(): array {
-        $plugins = [];
-        $checks = [
-            'wp-rocket' => 'WP Rocket',
-            'rocket-loader' => 'WP Rocket',
-            'w3-total-cache' => 'W3 Total Cache',
-            'wp-super-cache' => 'WP Super Cache',
-            'litespeed-cache' => 'LiteSpeed Cache',
-            'breeze-' => 'Breeze',
-            'autoptimize' => 'Autoptimize',
-            'wp-fastest-cache' => 'WP Fastest Cache',
-            'swift-performance' => 'Swift Performance',
-            'cache-enabler' => 'Cache Enabler',
-            'nitropack' => 'NitroPack',
-            'flying-press' => 'FlyingPress',
-        ];
-        foreach ($checks as $pattern => $name) {
-            if (str_contains($this->html, $pattern) && !in_array($name, $plugins)) {
-                $plugins[] = $name;
+    private function cms(): ?string {
+        foreach ($this->parser->getMetaAll('generator') as $generator) {
+            if (preg_match('/^WordPress(?:\.com)?\s*([\d.]+)?/i', $generator, $m)) return trim('WordPress ' . ($m[1] ?? ''));
+            foreach (['Joomla', 'Drupal', 'TYPO3', 'Wix', 'Squarespace', 'Webflow', 'Ghost', 'Hugo', 'Jekyll', 'PrestaShop', 'Blogger', 'Moodle', 'Framer'] as $name) {
+                if (stripos($generator, $name) !== false) return $name;
             }
         }
-        // Detectar por headers
-        if (isset($this->headers['x-litespeed-cache'])) $plugins[] = 'LiteSpeed Cache';
-        if (isset($this->headers['x-cache-handler']) && str_contains($this->headers['x-cache-handler'], 'rocket')) $plugins[] = 'WP Rocket';
-        return array_unique($plugins);
+        if (SiteUrls::detect('https://' . ($this->host ?: 'localhost') . '/', $this->html, $this->headers)->hasWordPressMarkup) return 'WordPress';
+        $rules = [
+            'Shopify' => '#Shopify\.theme|cdn\.shopify\.com/s/files#',
+            'Squarespace' => '#static1\.squarespace\.com|assets\.squarespace\.com#',
+            'Wix' => '#static\.wixstatic\.com|static\.parastorage\.com#',
+            'Webflow' => '#data-wf-(?:page|site)=#',
+            'Drupal' => '#/sites/(?:default|all)/(?:files|modules|themes)/|data-drupal-#',
+            'Joomla' => '#/media/(?:system|jui)/js/#',
+            'HubSpot CMS' => '#/hs-fs/hubfs/|name=["\']generator["\'][^>]+HubSpot#',
+        ];
+        return $this->match($rules)[0] ?? null;
     }
 
-    private function detectSeoPlugin(): array {
-        $plugins = [];
-        if (str_contains($this->html, 'yoast-seo') || str_contains($this->html, 'Yoast SEO')) $plugins[] = 'Yoast SEO';
-        if (str_contains($this->html, 'rank-math') || str_contains($this->html, 'rankMath')) $plugins[] = 'Rank Math';
-        if (str_contains($this->html, 'all-in-one-seo') || str_contains($this->html, 'aioseo')) $plugins[] = 'All in One SEO';
-        if (str_contains($this->html, 'seopress')) $plugins[] = 'SEOPress';
-        if (str_contains($this->html, 'the-seo-framework')) $plugins[] = 'The SEO Framework';
-        if (str_contains($this->html, 'squirrly')) $plugins[] = 'Squirrly SEO';
-        return $plugins;
-    }
-
-    private function detectSecurityPlugin(): array {
-        $plugins = [];
-        if (str_contains($this->html, 'wordfence')) $plugins[] = 'Wordfence';
-        if (str_contains($this->html, 'sucuri')) $plugins[] = 'Sucuri';
-        if (str_contains($this->html, 'ithemes-security') || str_contains($this->html, 'better-wp-security')) $plugins[] = 'Solid Security (iThemes)';
-        if (str_contains($this->html, 'all-in-one-wp-security')) $plugins[] = 'All In One WP Security';
-        if (str_contains($this->html, 'really-simple-ssl')) $plugins[] = 'Really Simple SSL';
-        return $plugins;
-    }
-
-    private function detectJsLibraries(): array {
-        $libs = [];
-        if (str_contains($this->html, 'jquery') || str_contains($this->html, 'jQuery')) $libs[] = 'jQuery';
-        if (str_contains($this->html, 'react') || str_contains($this->html, 'React')) $libs[] = 'React';
-        if (str_contains($this->html, 'vue') || str_contains($this->html, 'Vue.js')) $libs[] = 'Vue.js';
-        if (str_contains($this->html, 'angular')) $libs[] = 'Angular';
-        if (str_contains($this->html, 'alpine') || str_contains($this->html, 'x-data')) $libs[] = 'Alpine.js';
-        if (str_contains($this->html, 'gsap') || str_contains($this->html, 'TweenMax')) $libs[] = 'GSAP';
-        if (str_contains($this->html, 'swiper')) $libs[] = 'Swiper';
-        if (str_contains($this->html, 'slick')) $libs[] = 'Slick Slider';
-        if (str_contains($this->html, 'owl.carousel') || str_contains($this->html, 'owlCarousel')) $libs[] = 'Owl Carousel';
-        if (str_contains($this->html, 'lightbox') || str_contains($this->html, 'fancybox')) $libs[] = 'Lightbox';
-        return $libs;
-    }
-
-    private function detectCssFramework(): array {
-        $frameworks = [];
-        if (str_contains($this->html, 'bootstrap') || str_contains($this->html, 'Bootstrap')) $frameworks[] = 'Bootstrap';
-        if (str_contains($this->html, 'tailwind') || str_contains($this->html, 'Tailwind')) $frameworks[] = 'Tailwind CSS';
-        if (str_contains($this->html, 'foundation')) $frameworks[] = 'Foundation';
-        if (str_contains($this->html, 'bulma')) $frameworks[] = 'Bulma';
-        if (str_contains($this->html, 'materialize')) $frameworks[] = 'Materialize';
-        return $frameworks;
-    }
-
-    private function detectFonts(): array {
+    private function fonts(): array {
         $fonts = [];
-        if (str_contains($this->html, 'fonts.googleapis.com') || str_contains($this->html, 'fonts.gstatic.com')) {
+        if (preg_match_all('#fonts\.googleapis\.com/css2?\?([^"\'\s>]+)#', $this->html, $m)) {
             $fonts[] = 'Google Fonts';
-            // Intentar extraer los nombres de fuentes
-            preg_match_all('/family=([^&"\']+)/', $this->html, $matches);
-            if (!empty($matches[1])) {
-                foreach (array_unique($matches[1]) as $family) {
-                    $name = urldecode(explode(':', $family)[0]);
-                    $name = str_replace('+', ' ', $name);
-                    if ($name && !in_array($name, $fonts)) {
-                        $fonts[] = $name;
-                    }
+            foreach ($m[1] as $query) {
+                preg_match_all('/(?:^|&)family=([^&]+)/', html_entity_decode($query), $families);
+                foreach ($families[1] as $list) {
+                    foreach (explode('|', urldecode($list)) as $family) $fonts[] = trim(explode(':', $family)[0]);
                 }
             }
+        } elseif (str_contains($this->html, 'fonts.gstatic.com/s/')) {
+            $fonts[] = 'Google Fonts';
         }
-        if (str_contains($this->html, 'use.typekit.net') || str_contains($this->html, 'Adobe Fonts')) {
-            $fonts[] = 'Adobe Fonts';
-        }
-        return array_slice($fonts, 0, 8); // Limitar a 8
+        $fonts = array_merge($fonts, $this->match(self::FONT_SERVICES));
+        return array_slice(array_values(array_unique(array_filter($fonts))), 0, 8);
     }
 
-    private function detectCdn(): ?string {
-        if (isset($this->headers['cf-ray'])) return 'Cloudflare';
-        if (isset($this->headers['x-cdn']) && str_contains($this->headers['x-cdn'], 'Imperva')) return 'Imperva';
-        if (isset($this->headers['x-sucuri-id'])) return 'Sucuri';
-        if (isset($this->headers['via'])) {
-            $via = $this->headers['via'];
-            if (str_contains($via, 'cloudfront')) return 'Amazon CloudFront';
-            if (str_contains($via, 'akamai')) return 'Akamai';
-            if (str_contains($via, 'fastly')) return 'Fastly';
-            if (str_contains($via, 'varnish')) return 'Varnish';
-        }
-        if (str_contains($this->html, 'cdn.jsdelivr.net')) return 'jsDelivr';
-        if (str_contains($this->html, 'cdnjs.cloudflare.com')) return 'cdnjs';
-        return null;
-    }
-
-    private function detectAnalytics(): array {
-        $tools = [];
-        if (str_contains($this->html, 'gtag') || str_contains($this->html, 'google-analytics') || str_contains($this->html, 'analytics.js')) {
-            $tools[] = 'Google Analytics';
-        }
-        if (str_contains($this->html, 'googletagmanager.com') || str_contains($this->html, 'gtm.js')) {
-            $tools[] = 'Google Tag Manager';
-        }
-        if (str_contains($this->html, 'fbq(') || str_contains($this->html, 'fbevents.js')) $tools[] = 'Facebook Pixel';
-        if (str_contains($this->html, 'hotjar') || str_contains($this->html, 'hj(')) $tools[] = 'Hotjar';
-        if (str_contains($this->html, 'clarity.ms')) $tools[] = 'Microsoft Clarity';
-        if (str_contains($this->html, 'matomo') || str_contains($this->html, 'piwik')) $tools[] = 'Matomo';
+    private function analytics(): array {
+        $tools = (new TrackingTools($this->html))->names('analytics', 'retired', 'behavior', 'pixel', 'ads', 'publisher');
+        if (TrackingTools::containerUrls($this->html)) $tools[] = 'Google Tag Manager';
         return $tools;
     }
 
-    private function detectPhpVersion(): ?string {
-        $powered = $this->headers['x-powered-by'] ?? '';
-        if (preg_match('/PHP\/([\d.]+)/i', $powered, $m)) {
-            return $m[1];
-        }
-        return null;
-    }
-
-    private function detectHttpProtocol(): ?string {
-        return null;
-    }
-
-    /**
-     * Detecta IP, proveedor de hosting y ubicación geográfica del servidor
-     */
-    private function detectHostingInfo(): ?array {
-        $host = parse_url($this->url, PHP_URL_HOST);
-        if (!$host) return null;
-
-        $ip = gethostbyname($host);
-        if ($ip === $host) return null; // No resolvió
-
-        $info = [
-            'ip' => $ip,
-            'provider' => null,
-            'country' => null,
-            'city' => null,
-            'reverseDns' => null,
-            'nameservers' => [],
-        ];
-
-        // Reverse DNS
-        $reverseDns = @gethostbyaddr($ip);
-        if ($reverseDns && $reverseDns !== $ip) {
-            $info['reverseDns'] = $reverseDns;
-
-            // Detectar proveedor por reverse DNS
-            $providers = [
-                'amazonaws.com' => 'Amazon AWS',
-                'googleusercontent.com' => 'Google Cloud',
-                'cloudflare' => 'Cloudflare',
-                'digitalocean' => 'DigitalOcean',
-                'linode' => 'Linode (Akamai)',
-                'vultr' => 'Vultr',
-                'ovh' => 'OVH',
-                'hetzner' => 'Hetzner',
-                'siteground' => 'SiteGround',
-                'godaddy' => 'GoDaddy',
-                'hostgator' => 'HostGator',
-                'bluehost' => 'Bluehost',
-                'namecheap' => 'Namecheap',
-                'dreamhost' => 'DreamHost',
-                'wpengine' => 'WP Engine',
-                'kinsta' => 'Kinsta',
-                'flywheel' => 'Flywheel',
-                'pantheon' => 'Pantheon',
-                'rackspace' => 'Rackspace',
-                'azure' => 'Microsoft Azure',
-                'contabo' => 'Contabo',
-                'hostinger' => 'Hostinger',
-                'ionos' => 'IONOS',
-            ];
-            foreach ($providers as $pattern => $name) {
-                if (stripos($reverseDns, $pattern) !== false) {
-                    $info['provider'] = $name;
-                    break;
-                }
-            }
-        }
-
-        // Nameservers del dominio
-        $nsRecords = @dns_get_record($host, DNS_NS);
-        if ($nsRecords) {
-            foreach ($nsRecords as $ns) {
-                if (isset($ns['target'])) {
-                    $info['nameservers'][] = $ns['target'];
-                }
-            }
-            // Detectar proveedor por nameservers si aún no se detectó
-            if (!$info['provider']) {
-                $nsStr = strtolower(implode(' ', $info['nameservers']));
-                $nsProviders = [
-                    'cloudflare' => 'Cloudflare',
-                    'awsdns' => 'Amazon AWS (Route 53)',
-                    'googledomains' => 'Google Domains',
-                    'google' => 'Google Cloud DNS',
-                    'digitalocean' => 'DigitalOcean',
-                    'siteground' => 'SiteGround',
-                    'wpengine' => 'WP Engine',
-                    'hostgator' => 'HostGator',
-                    'godaddy' => 'GoDaddy',
-                    'namecheap' => 'Namecheap',
-                    'dreamhost' => 'DreamHost',
-                    'hostinger' => 'Hostinger',
-                    'dnsimple' => 'DNSimple',
-                ];
-                foreach ($nsProviders as $pattern => $name) {
-                    if (str_contains($nsStr, $pattern)) {
-                        $info['provider'] = $name;
-                        break;
-                    }
-                }
-            }
-        }
-
-        // Geolocalización por IP usando ip-api.com (gratis, sin key, límite 45/min)
-        try {
-            $geoResponse = Fetcher::get("http://ip-api.com/json/{$ip}?fields=country,city,isp,org", 3, true, 0);
-            if ($geoResponse['statusCode'] === 200) {
-                $geo = json_decode($geoResponse['body'], true);
-                if ($geo) {
-                    $info['country'] = $geo['country'] ?? null;
-                    $info['city'] = $geo['city'] ?? null;
-                    if (!$info['provider'] && !empty($geo['isp'])) {
-                        $info['provider'] = $geo['org'] ?? $geo['isp'];
-                    }
-                }
-            }
-        } catch (Throwable $e) {
-            // Geolocalización es opcional
-        }
-
-        return $info;
-    }
-
-    /**
-     * Detecta información del dominio: registrar, fecha expiración, nameservers
-     * Usa RDAP (reemplazo moderno de WHOIS) que retorna JSON
-     */
-    private function detectDomainInfo(): ?array {
-        $host = parse_url($this->url, PHP_URL_HOST);
-        if (!$host) return null;
-
-        // Extraer dominio raíz (quitar subdominios)
-        $parts = explode('.', $host);
-        if (count($parts) >= 2) {
-            $domain = implode('.', array_slice($parts, -2));
-        } else {
-            $domain = $host;
-        }
-
-        $info = [
-            'domain' => $domain,
-            'registrar' => null,
-            'createdDate' => null,
-            'expiryDate' => null,
-            'daysUntilExpiry' => null,
-        ];
-
-        // Consultar RDAP (protocolo sucesor de WHOIS, retorna JSON)
-        try {
-            $rdapResponse = Fetcher::get("https://rdap.org/domain/{$domain}", 5, true, 0);
-            if ($rdapResponse['statusCode'] === 200) {
-                $rdap = json_decode($rdapResponse['body'], true);
-                if ($rdap) {
-                    // Registrar
-                    foreach ($rdap['entities'] ?? [] as $entity) {
-                        $roles = $entity['roles'] ?? [];
-                        if (in_array('registrar', $roles)) {
-                            $info['registrar'] = $entity['vcardArray'][1][1][3] ?? ($entity['handle'] ?? null);
-                            break;
-                        }
-                    }
-
-                    // Fechas
-                    foreach ($rdap['events'] ?? [] as $event) {
-                        if ($event['eventAction'] === 'registration') {
-                            $info['createdDate'] = substr($event['eventDate'] ?? '', 0, 10);
-                        }
-                        if ($event['eventAction'] === 'expiration') {
-                            $info['expiryDate'] = substr($event['eventDate'] ?? '', 0, 10);
-                            // Calcular días hasta expiración
-                            $expiry = strtotime($event['eventDate']);
-                            if ($expiry) {
-                                $info['daysUntilExpiry'] = (int) round(($expiry - time()) / 86400);
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Throwable $e) {
-            // RDAP es opcional
-        }
-
-        return $info;
+    private function domain(): ?array {
+        $info = $this->host === '' ? null : DomainRegistration::lookup($this->host);
+        return $info === null ? null : array_diff_key($info, ['status' => 1]);
     }
 }

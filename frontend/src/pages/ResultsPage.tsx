@@ -20,6 +20,7 @@ import { useAuditStore } from '@/store/auditStore'
 import { useConfigStore } from '@/store/configStore'
 import { useAudit } from '@/hooks/useAudit'
 import { getAuditResult } from '@/lib/api'
+import { isCurrentLanguage, restoreLanguage, showInLanguage } from '@/i18n'
 import { copyText, useReportShareUrl } from '@/lib/share'
 import type { AuditResult } from '@/types/audit'
 
@@ -77,17 +78,26 @@ export default function ResultsPage() {
   const load = useCallback(async () => {
     if (!auditId) return
     const data = await getAuditResult(auditId)
+    // El informe se enseña en el idioma en que se escribió, para no mezclar dos.
+    if (data.lang) await showInLanguage(data.lang)
     setResult(data)
     setStoreResult(data)
   }, [auditId, setStoreResult])
 
   useEffect(() => {
-    if (storeResult) { setResult(storeResult); setError(null); return }
+    if (storeResult) {
+      if (storeResult.lang) void showInLanguage(storeResult.lang)
+      setResult(storeResult)
+      setError(null)
+      return
+    }
     setResult(null)
     setError(null)
     load().catch(() => setError(t('public.results_load_error')))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `t` no debe volver a pedir el informe
   }, [auditId, storeResult, load])
+
+  useEffect(() => () => { void restoreLanguage() }, [])
 
   // Primero las áreas que más nota quitan; las no medidas, al final.
   const modules = useMemo(() => [...(result?.modules ?? [])].sort((a, b) =>
@@ -97,8 +107,9 @@ export default function ResultsPage() {
     if (result) document.title = `${t('public.results_page_title', { domain: result.domain })} · ${companyName}`
   }, [result, companyName, t])
 
-  const rescan = () => {
+  const rescan = async () => {
     if (!result) return
+    await restoreLanguage()
     navigate('/')
     // Espera a que monte la portada, que es la que muestra el avance.
     setTimeout(() => startAudit({ url: result.url, forceRefresh: true }), 50)
@@ -135,7 +146,8 @@ export default function ResultsPage() {
   }
 
   const locked = result.locked === true
-  const waShare = `https://wa.me/?text=${encodeURIComponent(buildWhatsAppMessage(result, shareUrl, t, i18n.language, companyName))}`
+  const lang = result.lang ?? i18n.language
+  const waShare = `https://wa.me/?text=${encodeURIComponent(buildWhatsAppMessage(result, shareUrl, i18n.getFixedT(lang), lang, companyName))}`
 
   return (
     <Layout showFooter={false}>
@@ -172,6 +184,16 @@ export default function ResultsPage() {
           </div>
         </div>
       </div>
+
+      {/* Quien cambia de idioma con el informe abierto lo tiene a un clic. */}
+      {!isCurrentLanguage(result.lang) && (
+        <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:px-8 print:hidden">
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--accent-primary)]/5 px-4 py-3 text-sm text-[var(--text-primary)]">
+            <p>{t('public.report_other_language', { lang: new Intl.DisplayNames([i18n.language], { type: 'language' }).of(lang) })}</p>
+            <Button size="sm" variant="outline" onClick={rescan}>{t('public.results_rescan')}</Button>
+          </div>
+        </div>
+      )}
 
       <ScoreOverview result={{ ...result, modules }} />
 

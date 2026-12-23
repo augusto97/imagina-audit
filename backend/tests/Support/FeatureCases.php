@@ -21,6 +21,7 @@ trait FeatureCases
     {
         Scoring::resetConfig();
         Translator::reset();
+        PublicTexts::reset();
         Translator::setLang('es');
         $this->sent = [];
         Outbox::setTransport(function (array $row): ?string {
@@ -45,6 +46,7 @@ trait FeatureCases
         Fetcher::endScan();
         Scoring::resetConfig();
         Translator::reset();
+        PublicTexts::reset();
     }
 
     /** @param array<string, array<string, ?int>> $scores área → comprobación → nota */
@@ -540,5 +542,88 @@ trait FeatureCases
             $this->assertCount(2, array_unique($texts), (string) $step);
             $this->assertNotContains($step, $texts);
         }
+    }
+
+    #[Test]
+    public function a_scan_cut_by_an_update_is_repeated_instead_of_saved(): void
+    {
+        $this->web['https://sitio.test/'] = [200, '<html lang="es"><head><title>Un sitio de prueba</title></head><body><h1>Hola</h1></body></html>'];
+        $start = new ReflectionProperty(QueueManager::class, 'startVersion');
+
+        foreach (['https://sitio.test/', 'https://caido.test/'] as $url) {
+            $id = AuditOrchestrator::generateUuid();
+            QueueManager::enqueue($id, $url, ['lang' => 'es'], '203.0.113.7');
+            $job = QueueManager::dequeueNext();
+            $start->setValue(null, '0.0.1'); // empezó con otra versión
+            try {
+                QueueManager::processJob($job);
+            } finally {
+                $start->setValue(null, null);
+            }
+            $row = $this->db->queryOne('SELECT * FROM audit_jobs WHERE audit_id = ?', [$id]);
+            $this->assertSame('queued', $row['status'], $url);
+            $this->assertSame(0, (int) $row['attempts'], 'la actualización no gasta un intento');
+            $this->assertSame('queued', AuditProgress::get($id)['status']);
+            $this->assertSame(0, (int) $this->db->scalar('SELECT COUNT(*) FROM audits WHERE id = ?', [$id]));
+
+            // La versión nueva lo saca de la cola y termina el trabajo.
+            QueueManager::processJob(QueueManager::dequeueNext());
+            $row = $this->db->queryOne('SELECT * FROM audit_jobs WHERE audit_id = ?', [$id]);
+            $this->assertSame($url === 'https://sitio.test/' ? 'completed' : 'failed', $row['status'], $url);
+        }
+    }
+
+    // ─── Textos públicos por idioma ──────────────────────────────────
+
+    #[Test]
+    public function public_texts_never_mix_two_languages(): void
+    {
+        PublicTexts::reset();
+        $this->assertSame('Auditar Mi Sitio Gratis', PublicTexts::get('home_form_button_text', 'es'));
+        $this->assertSame('Audit My Site for Free', PublicTexts::get('home_form_button_text', 'en'));
+
+        // Una instalación de antes: un texto propio, uno de fábrica viejo y una marca.
+        $this->db->setting('home_hero_headline', 'Revisa gratis la salud de tu sitio');
+        $this->db->setting('home_form_microcopy', 'Sin instalar nada · 100% externo · Resultados en 30 seg');
+        $this->db->setting('header_external_text', 'agencia.test');
+        $this->db->setting('footer_tagline', '');
+        $this->db->setting('sales_messages', json_encode(['seo' => 'Te ponemos en Google con nuestro plan', 'mobile' => '']));
+        PublicTexts::reset();
+        $es = PublicTexts::all('es');
+        $en = PublicTexts::all('en');
+        $this->assertSame('Revisa gratis la salud de tu sitio', $es['home_hero_headline']);
+        $this->assertStringContainsString('Audit of Your', $en['home_hero_headline']);
+        $this->assertStringContainsString('1 o 2 minutos', $es['home_form_microcopy']);
+        $this->assertStringContainsString('1 or 2 minutes', $en['home_form_microcopy']);
+        $this->assertSame(['agencia.test', 'agencia.test'], [$es['header_external_text'], $en['header_external_text']]);
+        $this->assertSame(['', ''], [$es['footer_tagline'], $en['footer_tagline']]);
+        $this->assertSame('Te ponemos en Google con nuestro plan', $es['sales_seo']);
+        $this->assertStringStartsWith('We configure', $en['sales_seo']);
+        $this->assertStringStartsWith('Aseguramos', $es['sales_mobile']);
+
+        // Lo que se guarda en un idioma no toca el otro, ni las claves de antes.
+        PublicTexts::save('en', ['home_hero_headline' => 'Is your site healthy?', 'cta_title' => '', 'footer_tagline' => 'WordPress people']);
+        $this->assertSame('Is your site healthy?', PublicTexts::get('home_hero_headline', 'en'));
+        $this->assertSame('All these problems have a solution', PublicTexts::get('cta_title', 'en'));
+        $this->assertSame('WordPress people', PublicTexts::get('footer_tagline', 'en'));
+        $this->assertSame('agencia.test', PublicTexts::get('header_external_text', 'en'));
+        $this->assertSame('Revisa gratis la salud de tu sitio', PublicTexts::get('home_hero_headline', 'es'));
+        $this->assertSame('', PublicTexts::get('footer_tagline', 'es'));
+        $this->assertSame('Revisa gratis la salud de tu sitio', $this->db->scalar("SELECT value FROM settings WHERE `key` = 'home_hero_headline'"));
+    }
+
+    #[Test]
+    public function a_report_opens_in_the_language_it_was_written_in(): void
+    {
+        PublicTexts::reset();
+        PublicTexts::save('en', ['sales_seo' => 'We take you to page one.']);
+        Translator::setLang('es');
+        // Hasta la 2.7.1 la columna decía 'en' en todos los informes.
+        $spanish = PublicReport::open($this->fakeResult('r-es', ['seo' => ['title' => 0], 'mobile' => ['viewport' => 0]], 'es'), 'en', [], true);
+        $english = PublicReport::open($this->fakeResult('r-en', ['seo' => ['title' => 0], 'mobile' => ['viewport' => 0]], 'en'), 'en', [], true);
+        $this->assertSame(['es', 'en'], [$spanish['lang'], $english['lang']]);
+        $this->assertStringStartsWith('Configuramos', $spanish['modules'][0]['salesMessage']);
+        $this->assertSame('We take you to page one.', $english['modules'][0]['salesMessage']);
+        $this->assertSame('es', Translator::getLang());
     }
 }

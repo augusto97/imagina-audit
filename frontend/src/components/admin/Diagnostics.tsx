@@ -135,6 +135,7 @@ function SummaryStat({ label, count, color }: { label: string; count: number; co
 }
 
 function CheckCard({ check }: { check: Check }) {
+  const { t } = useTranslation()
   const icons = {
     ok: <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0" />,
     warn: <AlertTriangle className="h-5 w-5 text-amber-800 shrink-0" />,
@@ -159,9 +160,13 @@ function CheckCard({ check }: { check: Check }) {
       </CardHeader>
       {check.detail !== null && check.detail !== undefined && (
         <CardContent className="pt-0">
-          <pre className="overflow-x-auto rounded-lg bg-[var(--bg-secondary)] p-3 text-[11px] leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap">
-            {typeof check.detail === 'string' ? check.detail : JSON.stringify(check.detail, null, 2)}
-          </pre>
+          {/* Lo que va bien, plegado: aquí se viene a buscar lo que falla. */}
+          <details open={check.status !== 'ok'}>
+            <summary className="cursor-pointer text-xs text-[var(--text-tertiary)]">{t('settings.diag_details')}</summary>
+            <pre className="mt-2 overflow-x-auto rounded-lg bg-[var(--bg-secondary)] p-3 text-[11px] leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap">
+              {typeof check.detail === 'string' ? check.detail : JSON.stringify(check.detail, null, 2)}
+            </pre>
+          </details>
         </CardContent>
       )}
     </Card>

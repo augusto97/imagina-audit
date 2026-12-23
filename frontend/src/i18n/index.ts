@@ -98,9 +98,13 @@ export async function loadLanguageBundle(lang: string): Promise<boolean> {
   return false
 }
 
+/** Lo que hay fuera de i18n y también depende del idioma (los textos del admin). */
+let prepareLanguage: (lang: string) => Promise<void> = async () => {}
+export function onLanguageChange(prepare: typeof prepareLanguage) { prepareLanguage = prepare }
+
 /** Cambia el idioma activo cargando antes lo que haga falta. */
 export async function changeLanguageSafe(lang: string): Promise<void> {
-  await Promise.all([...neededParts].map(p => loadPart(baseLang(lang), p)))
+  await Promise.all([prepareLanguage(lang), ...[...neededParts].map(p => loadPart(baseLang(lang), p))])
   if (!loaders[lang] && !i18n.hasResourceBundle(lang, 'translation')) await loadLanguageBundle(lang)
   await i18n.changeLanguage(lang)
   if (loaders[lang]) void loadLanguageBundle(lang)
@@ -117,6 +121,15 @@ export async function showInLanguage(lang: string): Promise<void> {
   if (chosen) localStorage.setItem(LANG_KEY, chosen)
   else localStorage.removeItem(LANG_KEY)
 }
+
+/** Vuelve al idioma de quien visita después de `showInLanguage`. */
+export async function restoreLanguage(): Promise<void> {
+  const chosen = localStorage.getItem(LANG_KEY)
+  if (chosen && shortCode(chosen) !== shortCode(i18n.language)) await changeLanguageSafe(chosen)
+}
+
+/** ¿Está la página en este idioma? */
+export const isCurrentLanguage = (lang: string | undefined) => !lang || shortCode(i18n.language) === lang
 
 /** Traductor de un idioma concreto, para generar un documento en ese idioma. */
 export async function translatorFor(lang: string, ...parts: LocalePart[]) {

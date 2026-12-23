@@ -139,7 +139,7 @@ return [
     'php.name'              => 'Configuración de PHP',
     'php.display'           => 'PHP {{version}} · memoria {{memory}} · {{exec}} s',
     'php.display.unknown'   => 'No detectada',
-    'php.desc.unknown'      => 'El snapshot no incluye la versión de PHP.',
+    'php.desc.unknown'      => 'Los datos internos no incluyen la versión de PHP.',
     'php.desc.ok'           => 'PHP {{version}}, con {{memory}} de memoria y {{exec}} s de ejecución: configuración correcta.',
     'php.desc.bad'          => 'PHP necesita ajustes: {{issues}}.',
     'php.issue.eol'         => 'PHP {{version}} dejó de recibir parches de seguridad el {{date}}',

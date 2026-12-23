@@ -97,11 +97,10 @@ class SnapshotReportBuilder {
         $env = $this->section('environment');
         $perf = $this->section('performance');
 
-        $defaults = require dirname(__DIR__) . '/config/defaults.php';
-        $latestWp = $defaults['latest_wp_version'] ?? '';
-
         $wpVersion = $env['wp_version'] ?? '';
-        $wpIsLatest = $wpVersion !== '' && $latestWp !== '' && version_compare($wpVersion, $latestWp, '>=');
+        $core = WpCoreVersion::assess($wpVersion);
+        $latestWp = $core['latest'] ?? '';
+        $wpIsLatest = $core['state'] === 'current';
 
         $extensions = $env['php_extensions'] ?? [];
         $missingExts = [];
@@ -110,7 +109,7 @@ class SnapshotReportBuilder {
         }
 
         $issues = [];
-        if ($wpVersion !== '' && !$wpIsLatest) {
+        if (in_array($core['state'], ['outdated', 'old_branch'], true)) {
             $issues[] = [
                 'severity' => 'warning',
                 'title'    => Translator::t('snapshot_report.env.wp_outdated.title', ['version' => $wpVersion, 'latest' => $latestWp]),
@@ -195,7 +194,7 @@ class SnapshotReportBuilder {
         $items = [];
         foreach ($list as $p) {
             $slug = $this->slugFromFile($p['file'] ?? '');
-            $version = $p['version'] ?? '';
+            $version = (string) ($p['version'] ?? '');
             $vulns = $this->applicableVulns($vulnMap[$slug] ?? null, $version);
 
             $items[] = [
@@ -269,79 +268,29 @@ class SnapshotReportBuilder {
     }
 
     /**
-     * Cruza una lista de plugins contra WPVulnerability API en paralelo.
-     * Devuelve [slug => apiData|null] con cache 24h por slug.
+     * Vulnerabilidades por slug, con la misma fuente y las mismas reglas que el
+     * escaneo público. null = no se pudo consultar.
      */
     private function fetchPluginVulnerabilities(array $plugins): array {
-        $cache = new Cache();
-        $result = [];
-        $urlsToFetch = [];
-
+        $specs = [];
         foreach ($plugins as $p) {
             $slug = $this->slugFromFile($p['file'] ?? '');
-            if ($slug === '' || isset($result[$slug])) continue;
-            $cached = $cache->getByName("vuln_plugin_$slug");
-            if ($cached !== null) {
-                $result[$slug] = ($cached['error'] ?? 0) ? null : $cached;
-            } else {
-                $urlsToFetch[$slug] = "https://www.wpvulnerability.net/plugin/$slug/";
-            }
+            if ($slug !== '') $specs[$slug] = VulnerabilityFeed::spec('plugin', $slug);
         }
-
-        if (!empty($urlsToFetch)) {
-            $responses = Fetcher::multiGet($urlsToFetch, 5);
-            foreach ($responses as $slug => $resp) {
-                $apiData = null;
-                if (($resp['statusCode'] ?? 0) === 200) {
-                    $decoded = json_decode($resp['body'] ?? '', true);
-                    if (is_array($decoded) && isset($decoded['data'])) $apiData = $decoded;
-                }
-                // Cachear incluso los errores para no reintentar en loop
-                $cache->setByName("vuln_plugin_$slug", $apiData ?? ['error' => 1, 'data' => null], 86400);
-                $result[$slug] = $apiData;
-            }
-        }
-        return $result;
+        return array_map([VulnerabilityFeed::class, 'entries'], RemoteJson::many($specs));
     }
 
-    /**
-     * Filtra las vulnerabilidades del API aplicables a la versión detectada.
-     * Reutiliza el formato del SecurityVulnerabilityChecker para consistencia.
-     */
-    private function applicableVulns(?array $apiData, ?string $version): array {
-        if ($apiData === null || empty($apiData['data']['vulnerability'])) return [];
-        $out = [];
-        foreach ($apiData['data']['vulnerability'] as $v) {
-            $op = $v['operator'] ?? [];
-            $maxV = $op['max_version'] ?? null;
-            $maxOp = $op['max_operator'] ?? 'le';
-            $unfixed = (string) ($op['unfixed'] ?? '0') === '1';
-
-            $applies = false;
-            if ($unfixed) {
-                $applies = true;
-            } elseif ($version !== null && $maxV !== null) {
-                $applies = $maxOp === 'lt'
-                    ? version_compare($version, $maxV, '<')
-                    : version_compare($version, $maxV, '<=');
-            }
-            if (!$applies) continue;
-
-            $cve = '';
-            foreach ($v['source'] ?? [] as $s) {
-                if (str_starts_with($s['id'] ?? '', 'CVE-')) { $cve = $s['id']; break; }
-            }
-            $impact = $v['impact']['cvss'] ?? [];
-            $out[] = [
-                'name'       => $v['name'] ?? Translator::t('snapshot_report.vuln.fallback_name'),
-                'cve'        => $cve,
-                'severity'   => strtolower($impact['severity'] ?? 'medium'),
-                'cvssScore'  => $impact['score'] ?? null,
-                'fixedIn'    => $unfixed ? null : $maxV,
-                'unfixed'    => $unfixed,
-            ];
-        }
-        return $out;
+    /** Las que afectan con seguridad a la versión instalada. */
+    private function applicableVulns(?array $entries, string $version): array {
+        if (!$entries || $version === '') return [];
+        return array_map(fn($v) => [
+            'name'      => $v['name'],
+            'cve'       => $v['cve'],
+            'severity'  => $v['severity'],
+            'cvssScore' => $v['cvssScore'],
+            'fixedIn'   => $v['fixedInVersion'],
+            'unfixed'   => $v['unfixed'],
+        ], VulnerabilityFeed::affecting($entries, $version));
     }
 
     private function vulnStatus(array $vulns, bool $hasUpdate): string {

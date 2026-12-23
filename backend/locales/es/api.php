@@ -2,7 +2,7 @@
 return [
     // ——— Compartidos entre endpoints ——————————————————————————————
     'common.method_not_allowed'  => 'Método no permitido',
-    'common.endpoint_not_found'  => 'Endpoint no encontrado',
+    'common.endpoint_not_found'  => 'Esa dirección de la API no existe.',
     'common.internal_error'      => 'Error interno',
     'common.param_required'      => 'El parámetro {{param}} es obligatorio.',
 

@@ -25,6 +25,20 @@
  */
 
 class QueueManager {
+    /**
+     * Fallos nuestros, no del sitio analizado. Se guardan como clave y no como
+     * texto porque los escribe el cron y los leen personas en otro idioma.
+     */
+    public const FAIL_STALE = '@scan.fail.stale';
+    public const FAIL_ATTEMPTS = '@scan.fail.attempts';
+    public const FAIL_SAVE = '@scan.fail.save';
+    public const FAIL_RESTORED = '@scan.fail.restored';
+    /** El análisis se rompió por dentro: con el mismo sitio volvería a pasar. */
+    public const FAIL_INTERNAL = '@scan.fail.internal';
+
+    /** Versión instalada cuando este proceso empezó a sacar trabajos de la cola. */
+    private static ?string $startVersion = null;
+
     /** Default si no hay override en DB. */
     private const DEFAULT_MAX_CONCURRENT = 3;
     private const DEFAULT_STALE_SECONDS = 180;
@@ -59,8 +73,11 @@ class QueueManager {
      *   - Usuarios que hacen clic repetidamente sobre un sitio caído.
      *   - Widget embebido en un sitio de cliente que genera loops si falla.
      *   - Ataques que intentan abrumar la cola con URLs inválidas.
+     *
+     * Solo cuentan los fallos en el idioma de quien pregunta: el motivo se
+     * guardó ya redactado.
      */
-    public static function findRecentFailure(string $url): ?string {
+    public static function findRecentFailure(string $url, ?string $lang = null): ?string {
         $defaults = require dirname(__DIR__) . '/config/defaults.php';
         $windowMin = (int) ($defaults['audit_failure_cache_minutes'] ?? 10);
         if ($windowMin <= 0) return null;
@@ -70,9 +87,9 @@ class QueueManager {
             $row = $db->queryOne(
                 "SELECT error_message FROM audit_jobs
                  WHERE url = ? AND status = 'failed'
-                 AND completed_at > ?
+                 AND completed_at > ? AND lead_data_json LIKE ?
                  ORDER BY completed_at DESC LIMIT 1",
-                [$url, $db->nowMinus($windowMin * 60)]
+                [$url, $db->nowMinus($windowMin * 60), '%"lang":"' . ($lang ?? Translator::getLang()) . '"%']
             );
             if ($row && !empty($row['error_message'])) {
                 $msg = $row['error_message'];
@@ -83,7 +100,7 @@ class QueueManager {
                 // mitigación de aquel commit (panel de rescate manual) era
                 // el síntoma — esto es la causa.
                 if (self::isInfrastructureError($msg)) return null;
-                return $msg;
+                return self::errorText($msg);
             }
         } catch (Throwable $e) {
             Logger::warning('findRecentFailure falló: ' . $e->getMessage());
@@ -98,6 +115,8 @@ class QueueManager {
      * lo intente de nuevo.
      */
     public static function isInfrastructureError(string $msg): bool {
+        if ($msg !== '' && $msg[0] === '@') return $msg !== self::FAIL_INTERNAL;
+        // Trabajos guardados por versiones anteriores a la 2.8.
         $needles = [
             'Job huérfano',
             'Error guardando',
@@ -108,6 +127,12 @@ class QueueManager {
             if (stripos($msg, $n) !== false) return true;
         }
         return false;
+    }
+
+    /** Motivo de un fallo, en el idioma de quien lo lee. */
+    public static function errorText(?string $stored): string {
+        $stored = (string) $stored;
+        return str_starts_with($stored, '@') ? Translator::t(substr($stored, 1)) : $stored;
     }
 
     /**
@@ -134,6 +159,37 @@ class QueueManager {
     public static function runningCount(): int {
         $db = Database::getInstance();
         return (int) $db->scalar("SELECT COUNT(*) FROM audit_jobs WHERE status = 'running'");
+    }
+
+    /**
+     * Condición "queda un hueco libre", para reclamar en la misma sentencia que
+     * cuenta. La subconsulta anidada es obligatoria: MySQL no deja leer de la
+     * tabla que se está modificando si no se materializa antes.
+     *
+     * El límite va escrito como número y no como parámetro: PDO lo enviaría como
+     * texto y en SQLite cualquier número es menor que cualquier texto.
+     */
+    private static function freeSlot(): string {
+        return "(SELECT n FROM (SELECT COUNT(*) AS n FROM audit_jobs WHERE status = 'running') running_now) < " . self::getMaxConcurrent();
+    }
+
+    /**
+     * Ocupa un hueco de la cola para un análisis que corre dentro de la propia
+     * petición (el comparador). Contar e insertar van en una sola sentencia:
+     * por muchas peticiones simultáneas que lleguen no se supera el límite.
+     *
+     * Quien lo use debe cerrar con markCompleted() o markFailed().
+     */
+    public static function reserveSlot(string $auditId, string $url, array $leadData, string $ip): bool {
+        self::reapStaleRunning();
+        $now = date('Y-m-d H:i:s');
+        return Database::getInstance()->execute(
+            "INSERT INTO audit_jobs (audit_id, url, lead_data_json, status, ip_address, attempts, created_at, started_at)
+             SELECT ?, ?, ?, 'running', ?, 1, ?, ?
+             FROM (SELECT 1 AS uno) x
+             WHERE " . self::freeSlot(),
+            [$auditId, $url, json_encode($leadData, JSON_UNESCAPED_UNICODE), $ip, $now, $now]
+        ) > 0;
     }
 
     /**
@@ -196,95 +252,105 @@ class QueueManager {
     }
 
     /**
-     * Dispara el drain de la cola en background — fire-and-forget. Lo
-     * llama /api/audit después de encolar para que el scan arranque casi
-     * al instante, sin esperar al cron de fallback (~1 min de latencia).
+     * Arranca el procesado de la cola en segundo plano, sin esperar al cron.
+     * Lo llama /api/audit después de encolar, y el sondeo del progreso mientras
+     * el trabajo siga esperando.
      *
-     * Estrategia:
-     *   1. Si shell_exec está habilitado → spawn `php cron/drain-queue.php`
-     *      en background con redirect a /dev/null. Es lo más rápido y
-     *      barato (no usa worker web).
-     *   2. Fallback: curl HTTP a /cron/drain-queue.php?token=X con timeout
-     *      muy bajo. La conexión se cierra rápido pero el server-side
-     *      mantiene el script vivo gracias a `ignore_user_abort(true)`.
-     *   3. Si todo falla, el cron seguirá drenando — solo perdemos
-     *      inmediatez.
+     *   1. `php cron/drain-queue.php` en background, si se ha comprobado que el
+     *      PHP de consola existe y puede abrir la base de datos.
+     *   2. Si no, una petición HTTP a la propia app que se corta enseguida; el
+     *      script sigue gracias a `ignore_user_abort(true)`.
+     *
+     * @param bool $alsoHttp Usar también la vía HTTP: el trabajo lleva rato
+     *                       esperando y la consola no lo está sacando.
      */
-    public static function kickDrain(): void {
-        // Intento 1: shell_exec en background. El más limpio.
-        if (function_exists('shell_exec') && !self::isFunctionDisabled('shell_exec')) {
-            $script = dirname(__DIR__) . '/cron/drain-queue.php';
-            if (is_file($script)) {
-                $cmd = sprintf('php %s > /dev/null 2>&1 &', escapeshellarg($script));
-                @shell_exec($cmd);
-                return;
-            }
+    public static function kickDrain(bool $alsoHttp = false): void {
+        $php = self::phpCli();
+        if ($php !== null) {
+            @shell_exec(sprintf('%s %s > /dev/null 2>&1 &', escapeshellarg($php), escapeshellarg(self::drainScript())));
+            if (!$alsoHttp) return;
         }
-
-        // Intento 2: curl HTTP self-call con timeout 1s.
-        //
-        // Resolución de URL base (en orden):
-        //   1. Setting `app_url` (lo correcto en producción — el admin lo
-        //      configura una vez y no depende de cómo llegó el request).
-        //   2. HTTP_HOST del request entrante. Es spoofeable, pero:
-        //        - El token se valida en drain-queue.php con hash_equals,
-        //          un Host forjado solo enrutaría a OTRO server, no nos
-        //          permitiría procesar nada.
-        //        - El attacker no tiene forma de hacer que el response
-        //          venga de vuelta a su lado de la red (fire-and-forget).
-        //      El riesgo real es bajo y este fallback es lo que hace que
-        //      la cola arranque sin configuración previa.
-        //   3. localhost como último recurso.
-        if (function_exists('curl_init')) {
-            $token = self::ensureCronToken(); // auto-genera si no existe
-            if ($token === '') return;
-
-            $base = self::appBaseUrl();
-
-            $url = "$base/cron/drain-queue.php?token=" . urlencode($token);
-            $ch = curl_init($url);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_CONNECTTIMEOUT_MS => 500,
-                CURLOPT_TIMEOUT_MS => 1000,
-                CURLOPT_NOSIGNAL => true,
-                CURLOPT_SSL_VERIFYPEER => false,
-                CURLOPT_SSL_VERIFYHOST => 0,
-            ]);
-            @curl_exec($ch);
-            @curl_close($ch);
+        try {
+            SelfCall::get('/cron/drain-queue.php', 'drain');
+        } catch (Throwable $e) {
+            Logger::warning('No se pudo arrancar la cola por HTTP: ' . $e->getMessage());
         }
     }
 
     /**
-     * URL base pública de la app para auto-llamadas HTTP (kick de la cola,
-     * actualizador): setting `app_url` > HTTP_HOST > SERVER_NAME > localhost.
+     * PHP de consola que sirve para procesar la cola, o null si no hay ninguno.
+     *
+     * `shell_exec` no avisa si el comando no existe, si es otro PHP (en muchos
+     * hostings `php` es una versión vieja) o si le falta la extensión de la
+     * base de datos: la cola se quedaba parada sin ningún error. Se prueba con
+     * `--check` y se recuerda el resultado un rato.
+     */
+    public static function phpCli(bool $fresh = false): ?string {
+        if (!function_exists('shell_exec') || self::isFunctionDisabled('shell_exec') || !is_file(self::drainScript())) return null;
+
+        $cache = new Cache();
+        $known = $fresh ? null : $cache->getByName('php_cli');
+        if (is_array($known)) return $known['bin'] !== '' ? $known['bin'] : null;
+
+        $v = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+        $vv = PHP_MAJOR_VERSION . PHP_MINOR_VERSION;
+        $paths = array_filter(array_unique([
+            PHP_BINDIR . '/php', "/usr/bin/php$v",
+            "/opt/cpanel/ea-php$vv/root/usr/bin/php", "/opt/alt/php$vv/usr/bin/php",
+            "/usr/local/lsws/lsphp$vv/bin/php", '/usr/local/bin/php', '/usr/bin/php',
+        ]), fn($p) => @is_executable($p));
+
+        foreach (['php', ...$paths] as $bin) {
+            $out = (string) @shell_exec(sprintf('%s %s --check 2>/dev/null', escapeshellarg($bin), escapeshellarg(self::drainScript())));
+            if (str_contains($out, self::CLI_OK)) {
+                $cache->setByName('php_cli', ['bin' => $bin], 3600);
+                return $bin;
+            }
+        }
+        $cache->setByName('php_cli', ['bin' => ''], 600);
+        Logger::warning('Ningún PHP de consola puede procesar la cola: se usarán peticiones HTTP propias.');
+        return null;
+    }
+
+    /** Respuesta de `drain-queue.php --check` cuando todo está listo. */
+    public const CLI_OK = 'drain-queue:ok';
+
+    private static function drainScript(): string {
+        return dirname(__DIR__) . '/cron/drain-queue.php';
+    }
+
+    /** `app_url` tal como la guardó el admin, o null si falta o no es una URL. */
+    public static function configuredBaseUrl(): ?string {
+        try {
+            // CUIDADO: Database::setting($key, $value) es un SETTER (upsert),
+            // no un getter. Para leer settings, scalar().
+            $base = rtrim(trim((string) Database::getInstance()->scalar(
+                "SELECT value FROM settings WHERE `key` = 'app_url'"
+            )), '/');
+            return preg_match('#^https?://[^/\s]#i', $base) ? $base : null;
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * URL base pública de la app: `app_url`, o la de la petición actual.
+     *
+     * La segunda sale de la cabecera Host, que la elige quien llama: sirve para
+     * mostrar o comprobar, nunca para enviarle un secreto (ver SelfCall).
      */
     public static function appBaseUrl(): string {
-        $base = '';
-        try {
-            // CUIDADO: Database::setting($key, $value) es un SETTER
-            // (upsert), no un getter. Usar scalar() para leer settings.
-            // El bug previo pasaba '' como value, sobrescribía app_url
-            // en cada kick, devolvía rowCount como int, y al castear a
-            // string daba "0"/"1" — la URL del kick quedaba inválida
-            // ("1/cron/drain-queue.php") y el self-call siempre fallaba.
-            $base = trim((string) Database::getInstance()->scalar(
-                "SELECT value FROM settings WHERE `key` = 'app_url'"
-            ));
-            // Auto-clean: el bug previo pudo haber dejado "0"/"1" en el
-            // setting. Si vemos basura no-URL la ignoramos.
-            if ($base !== '' && !preg_match('#^https?://#i', $base)) {
-                $base = '';
-            }
-        } catch (Throwable $e) { /* DB no disponible o tabla no existe */ }
-        $base = rtrim($base, '/');
-        if ($base === '') {
-            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? 'localhost';
-            $base = "$scheme://$host";
+        $configured = self::configuredBaseUrl();
+        if ($configured !== null) return $configured;
+
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+        if (!preg_match('/^(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?$/i', $host)) {
+            $host = (string) ($_SERVER['SERVER_NAME'] ?? '') ?: 'localhost';
         }
-        return $base;
+        // Instalación en una subcarpeta (dominio.com/audit/api/…).
+        $path = preg_match('#^(/.+?)/(?:api|cron)/#', (string) ($_SERVER['SCRIPT_NAME'] ?? ''), $m) ? $m[1] : '';
+        return "$scheme://$host$path";
     }
 
     /**
@@ -337,6 +403,20 @@ class QueueManager {
     }
 
     /**
+     * Tras restaurar un respaldo: los trabajos que estaban a medias cuando se
+     * hizo ya no los procesa nadie. Los "running" bloqueaban la cola hasta
+     * caducar y los "queued" repetían análisis pedidos hace días.
+     */
+    public static function dropJobsBefore(string $utc): int {
+        $db = Database::getInstance();
+        return $db->execute(
+            "UPDATE audit_jobs SET status = 'failed', completed_at = ?, error_message = ?
+             WHERE status IN ('queued', 'running') AND created_at < ?",
+            [date('Y-m-d H:i:s'), self::FAIL_RESTORED, $utc]
+        );
+    }
+
+    /**
      * Cuántos jobs hay encolados ahora mismo.
      */
     public static function queuedCount(): int {
@@ -378,9 +458,7 @@ class QueueManager {
         $db = Database::getInstance();
 
         try {
-            // Check de capacidad fuera de transacción — es solo una pista
-            // (race-y por naturaleza); la atomicidad real del claim vive en
-            // el UPDATE condicional de abajo.
+            // Salida rápida; el límite de verdad lo impone el UPDATE de abajo.
             $running = (int) $db->scalar("SELECT COUNT(*) FROM audit_jobs WHERE status = 'running'");
             $max = self::getMaxConcurrent();
             if ($running >= $max) return null;
@@ -397,7 +475,7 @@ class QueueManager {
             $maxProbes = 20;  // defensa anti loop infinito
             for ($i = 0; $i < $maxProbes; $i++) {
                 $job = $db->queryOne(
-                    "SELECT * FROM audit_jobs WHERE status = 'queued' ORDER BY created_at ASC LIMIT 1"
+                    "SELECT * FROM audit_jobs WHERE status = 'queued' ORDER BY created_at ASC, id ASC LIMIT 1"
                 );
                 if (!$job) return null;
 
@@ -405,25 +483,28 @@ class QueueManager {
                 if (((int) $job['attempts']) >= $maxAttempts) {
                     // El job ya gastó sus intentos — claim condicional para
                     // marcarlo failed y seguir.
-                    $msg = 'Abandonado tras ' . (int) $job['attempts'] . ' intentos.';
                     $marked = $db->execute(
                         "UPDATE audit_jobs SET status = 'failed', error_message = ?, completed_at = $now WHERE id = ? AND status = 'queued'",
-                        [$msg, $job['id']]
+                        [self::FAIL_ATTEMPTS, $job['id']]
                     );
                     if ($marked > 0) {
-                        AuditProgress::failed($job['audit_id'], 'El análisis falló repetidamente y fue abandonado. Contacta a soporte si persiste.');
+                        AuditProgress::failed($job['audit_id'], self::FAIL_ATTEMPTS);
                     }
                     continue;
                 }
 
                 // Claim atómico: solo gana el primer worker que ejecute el
-                // UPDATE. rowCount=1 → es nuestro; rowCount=0 → otro worker
-                // se adelantó, probar siguiente.
+                // UPDATE, y solo si sigue habiendo hueco. rowCount=1 → es
+                // nuestro; rowCount=0 → otro worker se adelantó.
                 $claimed = $db->execute(
-                    "UPDATE audit_jobs SET status = 'running', started_at = $now, attempts = attempts + 1 WHERE id = ? AND status = 'queued'",
+                    "UPDATE audit_jobs SET status = 'running', started_at = $now, attempts = attempts + 1
+                     WHERE id = ? AND status = 'queued' AND " . self::freeSlot(),
                     [$job['id']]
                 );
-                if ($claimed === 0) continue;
+                if ($claimed === 0) {
+                    if (self::runningCount() >= $max) return null;
+                    continue;
+                }
 
                 $job['status'] = 'running';
                 $job['attempts'] = ((int) $job['attempts']) + 1;
@@ -452,8 +533,8 @@ class QueueManager {
             // (SQLite: datetime('now', '-N seconds'); MySQL: DATE_SUB(NOW(), INTERVAL N SECOND)).
             $threshold = date('Y-m-d H:i:s', time() - $stale);
             $count = $db->execute(
-                "UPDATE audit_jobs SET status = 'failed', error_message = 'Job huérfano: proceso PHP murió antes de completar el audit.', completed_at = $now WHERE status = 'running' AND started_at IS NOT NULL AND started_at < ?",
-                [$threshold]
+                "UPDATE audit_jobs SET status = 'failed', error_message = ?, completed_at = $now WHERE status = 'running' AND started_at IS NOT NULL AND started_at < ?",
+                [self::FAIL_STALE, $threshold]
             );
             if ($count > 0) {
                 Logger::warning("Reaped $count stale audit jobs");
@@ -461,11 +542,11 @@ class QueueManager {
                 // para que el frontend deje de hacer polling indefinidamente
                 $recentThreshold = date('Y-m-d H:i:s', time() - 60);
                 $staleJobs = $db->query(
-                    "SELECT audit_id FROM audit_jobs WHERE status = 'failed' AND error_message LIKE 'Job huérfano%' AND completed_at > ?",
-                    [$recentThreshold]
+                    "SELECT audit_id FROM audit_jobs WHERE status = 'failed' AND error_message = ? AND completed_at > ?",
+                    [self::FAIL_STALE, $recentThreshold]
                 );
                 foreach ($staleJobs as $j) {
-                    AuditProgress::failed($j['audit_id'], 'El análisis tardó demasiado y fue cancelado. Intenta nuevamente.');
+                    AuditProgress::failed($j['audit_id'], self::FAIL_STALE);
                 }
             }
             return $count;
@@ -490,8 +571,14 @@ class QueueManager {
     public static function drain(int $maxSeconds = 90): int {
         $processed = 0;
         $deadline = time() + $maxSeconds;
+        self::$startVersion ??= AppVersion::onDisk();
 
         while (time() < $deadline) {
+            if (self::appWasUpdated()) {
+                // Este proceso sigue con el código anterior: que sigan otros.
+                self::kickDrain();
+                break;
+            }
             self::reapStaleRunning();
             $job = self::dequeueNext();
             if (!$job) break; // cola vacía o límite alcanzado
@@ -501,11 +588,31 @@ class QueueManager {
                 $processed++;
             } catch (Throwable $e) {
                 Logger::error('drain processJob falló: ' . $e->getMessage(), ['audit_id' => $job['audit_id']]);
-                self::markFailed($job['audit_id'], 'Error interno procesando el audit.');
-                AuditProgress::failed($job['audit_id'], 'Ocurrió un error al analizar el sitio.');
+                self::markFailed($job['audit_id'], self::FAIL_INTERNAL);
+                AuditProgress::failed($job['audit_id'], self::FAIL_INTERNAL);
             }
         }
         return $processed;
+    }
+
+    /**
+     * ¿Se instaló otra versión mientras este proceso trabajaba? PHP carga las
+     * clases sobre la marcha: a partir de ahí mezclaría código de las dos.
+     */
+    public static function appWasUpdated(): bool {
+        return self::$startVersion !== null && AppVersion::onDisk() !== self::$startVersion;
+    }
+
+    /** Devuelve a la cola un análisis cortado por una actualización, sin gastarle un intento. */
+    private static function requeueAfterUpdate(string $auditId): void {
+        $db = Database::getInstance();
+        $db->execute(
+            "UPDATE audit_jobs SET status = 'queued', started_at = NULL, attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END
+             WHERE audit_id = ? AND status = 'running'",
+            [$auditId]
+        );
+        AuditProgress::queued($auditId, self::getPosition($auditId), self::queuedCount());
+        Logger::info('Análisis repetido con la versión recién instalada', ['audit_id' => $auditId]);
     }
 
     /**
@@ -544,9 +651,8 @@ class QueueManager {
         $defaults = require dirname(__DIR__) . '/config/defaults.php';
         $maxAttempts = (int) ($defaults['audit_max_attempts'] ?? 3);
         if (((int) ($job['attempts'] ?? 0)) > $maxAttempts) {
-            $msg = 'El análisis se abandonó tras varios intentos fallidos.';
-            self::markFailed($auditId, $msg);
-            AuditProgress::failed($auditId, $msg);
+            self::markFailed($auditId, self::FAIL_ATTEMPTS);
+            AuditProgress::failed($auditId, self::FAIL_ATTEMPTS);
             return;
         }
 
@@ -561,161 +667,99 @@ class QueueManager {
         try {
             $orchestrator = new AuditOrchestrator($url, $leadData, null, $auditId);
             $result = $orchestrator->run();
-        } catch (RuntimeException $e) {
-            self::markFailed($auditId, $e->getMessage());
-            AuditProgress::failed($auditId, $e->getMessage());
-            return;
         } catch (Throwable $e) {
+            if (self::appWasUpdated()) {
+                self::requeueAfterUpdate($auditId);
+                return;
+            }
+            // Los RuntimeException del análisis explican qué pasa con el sitio y se
+            // enseñan al visitante. PDOException también hereda de ahí, pero trae
+            // detalles de la base de datos: va con los errores internos.
+            if ($e instanceof RuntimeException && !$e instanceof PDOException) {
+                self::markFailed($auditId, $e->getMessage());
+                AuditProgress::failed($auditId, $e->getMessage());
+                return;
+            }
             Logger::error('processJob audit error: ' . $e->getMessage(), ['audit_id' => $auditId, 'url' => $url]);
-            self::markFailed($auditId, 'Error al analizar el sitio.');
-            AuditProgress::failed($auditId, 'Ocurrió un error al analizar el sitio. Intenta nuevamente.');
+            self::markFailed($auditId, self::FAIL_INTERNAL);
+            AuditProgress::failed($auditId, self::FAIL_INTERNAL);
             return;
         }
 
-        // Guardar en tabla audits
+        if (self::appWasUpdated()) {
+            self::requeueAfterUpdate($auditId);
+            return;
+        }
+
         try {
-            $db = Database::getInstance();
-            $waterfallData = $result['waterfall'] ?? [];
-            $extendedPerf = $result['extendedPerf'] ?? [];
-            $resultForStorage = $result;
-            unset($resultForStorage['waterfall'], $resultForStorage['extendedPerf']);
-            $resultJson = JsonStore::encode($resultForStorage);
-            $perfData = [
-                'waterfall' => $waterfallData,
-                'crux' => $extendedPerf['crux'] ?? null,
-                'resourceBreakdown' => $extendedPerf['resourceBreakdown'] ?? [],
-                'lighthouseAudits' => $extendedPerf['lighthouseAudits'] ?? [],
-                'lcpElement' => $extendedPerf['lcpElement'] ?? null,
-                'clsElements' => $extendedPerf['clsElements'] ?? [],
-                'mainThreadWork' => $extendedPerf['mainThreadWork'] ?? [],
-            ];
-            $waterfallJson = JsonStore::encode($perfData);
-
-            $db->execute(
-                "INSERT INTO audits (id, url, domain, lead_name, lead_email, lead_whatsapp, lead_company, global_score, global_level, is_wordpress, scan_duration_ms, result_json, waterfall_json, ip_address, user_id, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                [
-                    $result['id'], $result['url'], $result['domain'],
-                    $leadData['leadName'] ?? null, $leadData['leadEmail'] ?? null,
-                    $leadData['leadWhatsapp'] ?? null, $leadData['leadCompany'] ?? null,
-                    $result['globalScore'], $result['globalLevel'],
-                    $result['isWordPress'] ? 1 : 0, $result['scanDurationMs'],
-                    $resultJson, $waterfallJson, $ip,
-                    $leadData['userId'] ?? null,
-                    $leadData['projectId'] ?? null,
-                ]
-            );
-
-            // Reconciliar checklist vivo también desde el drain worker. Mismo
-            // comportamiento que audit.php para que un audit encolado resulte
-            // en el mismo estado final del checklist que uno ejecutado inline.
-            if (!empty($leadData['projectId'])) {
-                try {
-                    Project::reconcileChecklist(
-                        $db,
-                        (int) $leadData['projectId'],
-                        Project::flattenMetrics($resultForStorage)
-                    );
-                } catch (Throwable $e) {
-                    Logger::warning('Project::reconcileChecklist falló en queue: ' . $e->getMessage());
-                }
-            }
+            self::saveResult($result, $leadData, $ip);
         } catch (Throwable $e) {
             Logger::error('processJob error guardando: ' . $e->getMessage());
-            self::markFailed($auditId, 'Error guardando el resultado.');
-            AuditProgress::failed($auditId, 'Error guardando el resultado. Intenta nuevamente.');
+            self::markFailed($auditId, self::FAIL_SAVE);
+            AuditProgress::failed($auditId, self::FAIL_SAVE);
             return;
         }
-
-        // Notificar email si hay lead (solo aplica en modo 'upfront' — en
-        // 'gated' el lead se captura después vía capture-lead.php, que
-        // dispara su propia notificación).
-        self::notifyLead([
-            'domain' => $result['domain'],
-            'url' => $result['url'],
-            'globalScore' => $result['globalScore'],
-            'globalLevel' => $result['globalLevel'],
-        ], $leadData);
 
         self::markCompleted($auditId);
         AuditProgress::completed($auditId, 12);
+
+        // Al final: quien espera el informe no espera también al SMTP o al CRM.
+        LeadNotifier::captured($auditId, $leadData, (string) ($leadData['origin'] ?? 'public'));
+    }
+
+    /** Saca del resultado los datos de la cascada, que se guardan aparte. */
+    public static function takePerformance(array &$result): array {
+        $extra = $result['extendedPerf'] ?? [];
+        $data = [
+            'waterfall' => $result['waterfall'] ?? [],
+            'crux' => $extra['crux'] ?? null,
+            'resourceBreakdown' => $extra['resourceBreakdown'] ?? [],
+            'lighthouseAudits' => $extra['lighthouseAudits'] ?? [],
+            'lcpElement' => $extra['lcpElement'] ?? null,
+            'clsElements' => $extra['clsElements'] ?? [],
+            'mainThreadWork' => $extra['mainThreadWork'] ?? [],
+            'observed' => $extra['observed'] ?? null,
+        ];
+        unset($result['waterfall'], $result['extendedPerf']);
+        return $data;
     }
 
     /**
-     * Envía al prospecto un email con el link a su informe completo.
-     * Lo usa el modo gated del bloque embed y el modo gated en general:
-     * tras dejar su email, recibe en su correo el acceso directo al audit.
-     * Refuerza el funnel (necesita poner un email real) y le da una razón
-     * para abrir el correo en la bandeja de entrada.
+     * Guarda un análisis recién hecho y, si es de un proyecto, pone al día su
+     * lista de tareas. Devuelve el informe tal como quedó guardado.
      *
-     * Lee la URL base de settings.app_url; si no, falla en silencio sin
-     * bloquear el flujo (la notificación al admin ya se hizo).
+     * @param array $leadData leadName, leadEmail, leadWhatsapp, leadCompany,
+     *                        userId, projectId y lang (idioma del informe: la
+     *                        caché busca por él).
      */
-    public static function sendLeadAuditEmail(string $auditId, string $toEmail, array $audit): void {
-        if ($toEmail === '' || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) return;
+    public static function saveResult(array $result, array $leadData, string $ip): array {
+        $db = Database::getInstance();
+        $perfData = self::takePerformance($result);
 
-        try {
-            $db = Database::getInstance();
+        $lang = $leadData['lang'] ?? null;
+        if (!is_string($lang) || !in_array($lang, Translator::supported(), true)) $lang = Translator::getLang();
+        $lead = LeadCapture::clean($leadData);
 
-            $base = (string) $db->scalar("SELECT value FROM settings WHERE `key` = 'app_url'");
-            $base = trim($base);
-            if ($base === '' || !preg_match('#^https?://#i', $base)) {
-                // Sin URL base no podemos armar un link absoluto que el
-                // cliente de email pueda hacer clickable. Mejor abortar
-                // que mandar un link relativo inservible.
-                Logger::warning('sendLeadAuditEmail saltado: settings.app_url vacío o inválido');
-                return;
+        $db->execute(
+            "INSERT INTO audits (id, url, domain, lead_name, lead_email, lead_whatsapp, lead_company, global_score, global_level, is_wordpress, scan_duration_ms, result_json, waterfall_json, lang, ip_address, user_id, project_id, monitor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                $result['id'], $result['url'], $result['domain'],
+                LeadCapture::orNull($lead['leadName']), LeadCapture::orNull($lead['leadEmail']),
+                LeadCapture::orNull($lead['leadWhatsapp']), LeadCapture::orNull($lead['leadCompany']),
+                $result['globalScore'], $result['globalLevel'],
+                $result['isWordPress'] ? 1 : 0, $result['scanDurationMs'],
+                JsonStore::encode($result), JsonStore::encode($perfData), $lang, $ip,
+                $leadData['userId'] ?? null, $leadData['projectId'] ?? null, $leadData['monitorId'] ?? null,
+            ]
+        );
+
+        if (!empty($leadData['projectId'])) {
+            try {
+                Project::reconcileChecklist($db, (int) $leadData['projectId'], Project::flattenMetrics($result));
+            } catch (Throwable $e) {
+                Logger::warning('Project::reconcileChecklist falló: ' . $e->getMessage());
             }
-            $base = rtrim($base, '/');
-            $link = "$base/results/" . $auditId;
-
-            $domain = $audit['domain'] ?? '';
-            $score = $audit['globalScore'] ?? '?';
-            $companyName = (string) $db->scalar("SELECT value FROM settings WHERE `key` = 'company_name'") ?: 'Imagina Audit';
-
-            $subject = "Tu informe de $domain está listo (Score: $score/100)";
-            $body = "Hola,\n\n"
-                . "Gracias por usar $companyName. El informe completo de $domain ya está listo.\n\n"
-                . "Score global: $score/100\n\n"
-                . "Puedes ver el informe completo aquí:\n$link\n\n"
-                . "El informe incluye: análisis de seguridad, rendimiento, SEO, WordPress, móvil, infraestructura y conversión, con el plan de soluciones recomendado.\n\n"
-                . "Saludos,\nEl equipo de $companyName\n";
-
-            Mailer::send($toEmail, $subject, $body);
-        } catch (Throwable $e) {
-            Logger::warning('sendLeadAuditEmail error: ' . $e->getMessage());
         }
-    }
-
-    /**
-     * Envía la notificación de "nuevo lead" al email del admin configurado
-     * en settings. No-op si no hay email/WhatsApp en el lead o si no hay
-     * destino configurado. Reutilizado por processJob (modo upfront) y
-     * capture-lead.php (modo gated / widget inline).
-     */
-    public static function notifyLead(array $audit, array $leadData): void {
-        try {
-            $leadEmail = trim($leadData['leadEmail'] ?? '');
-            $leadWhatsapp = trim($leadData['leadWhatsapp'] ?? '');
-            if (!$leadEmail && !$leadWhatsapp) return;
-
-            $db = Database::getInstance();
-            $notifRow = $db->queryOne("SELECT value FROM settings WHERE `key` = 'lead_notification_email'");
-            $notifEmail = $notifRow['value'] ?? '';
-            if (empty($notifEmail) || !filter_var($notifEmail, FILTER_VALIDATE_EMAIL)) return;
-
-            $score = $audit['globalScore'] ?? '?';
-            $leadName = trim($leadData['leadName'] ?? '') ?: 'No proporcionado';
-            $leadCompany = trim($leadData['leadCompany'] ?? '') ?: 'No proporcionado';
-            $subject = "Nuevo lead: {$audit['domain']} (Score: $score/100)";
-            $body = "Nuevo lead capturado en Imagina Audit\n\n"
-                . "Sitio: {$audit['url']}\n"
-                . "Score: $score/100 ({$audit['globalLevel']})\n\n"
-                . "Nombre: $leadName\nEmail: " . ($leadEmail ?: 'No proporcionado') . "\n"
-                . "WhatsApp: " . ($leadWhatsapp ?: 'No proporcionado') . "\n"
-                . "Empresa: $leadCompany\nFecha: " . date('d/m/Y H:i') . "\n";
-            Mailer::send($notifEmail, $subject, $body);
-        } catch (Throwable $e) {
-            Logger::warning('Error enviando notificación de lead: ' . $e->getMessage());
-        }
+        return $result;
     }
 }

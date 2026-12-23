@@ -116,15 +116,6 @@ cat > "$DEPLOY_DIR/.htaccess" << 'EOF'
   RewriteRule ^(.*)$ index.html [L]
 </IfModule>
 
-# Cache largo para assets compilados (tienen hash en el nombre)
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType text/css "access plus 1 year"
-  ExpiresByType application/javascript "access plus 1 year"
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType font/woff2 "access plus 1 year"
-</IfModule>
-
 # index.html apunta a los archivos de la versión instalada: siempre al día
 <IfModule mod_headers.c>
   <FilesMatch "^index\.html$">
@@ -138,12 +129,26 @@ cat > "$DEPLOY_DIR/.htaccess" << 'EOF'
 </FilesMatch>
 
 # Bloquear archivos de versionado si quedaron copiados
-<FilesMatch "^\.(git|htaccess-bak|env.*)$">
+<FilesMatch "^\.(git|ht.*|env.*)$">
     Require all denied
 </FilesMatch>
 
 # Deshabilitar listado de directorios
 Options -Indexes
+EOF
+
+# Los assets llevan un hash en el nombre: nunca cambian. El widget no, así que
+# el navegador lo vuelve a pedir cada hora.
+cat > "$DEPLOY_DIR/assets/.htaccess" << 'EOF'
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>
+EOF
+cat > "$DEPLOY_DIR/widget/.htaccess" << 'EOF'
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=3600"
+  Header set Access-Control-Allow-Origin "*"
+</IfModule>
 EOF
 
 echo "[3/3] .htaccess creado"

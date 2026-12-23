@@ -9,9 +9,9 @@ return [
     // ——— /admin/ai-translate.php ————————————————————————————————
     'ai_translate.lang_same'          => 'El idioma origen y destino no pueden ser iguales',
     'ai_translate.lang_not_supported' => 'Idioma destino no soportado',
-    'ai_translate.provider_invalid'   => 'Provider inválido',
-    'ai_translate.items_required'     => 'items es obligatorio',
-    'ai_translate.namespace_required' => 'namespace es obligatorio',
+    'ai_translate.provider_invalid'   => 'Ese servicio de traducción no existe.',
+    'ai_translate.items_required'     => 'No hay ningún texto que traducir.',
+    'ai_translate.namespace_required' => 'Falta indicar la sección de los textos.',
 
     // ——— /admin/backup.php ——————————————————————————————————————
     'backup.not_found'             => 'No se encontró el respaldo.',
@@ -51,7 +51,7 @@ return [
     // ——— /admin/leads-bulk.php ——————————————————————————————————
     'leads_bulk.exec_error'    => 'Error ejecutando la acción en lote.',
     'leads_bulk.no_valid_id'   => 'Ningún id válido en el batch',
-    'leads_bulk.action_invalid' => 'action inválida (delete|pin|unpin)',
+    'leads_bulk.action_invalid' => 'Esa acción no existe.',
     'leads_bulk.ids_required'  => 'ids requerido (array no vacío)',
 
     // ——— /admin/pin-audit.php ———————————————————————————————————
@@ -76,9 +76,9 @@ return [
 
     // ——— /admin/snapshot.php ————————————————————————————————————
     'snapshot.audit_id_required'    => 'auditId requerido',
-    'snapshot.missing_sections'     => 'El JSON no tiene la estructura esperada de wp-snapshot (falta "sections").',
-    'snapshot.too_many_sections'    => 'El snapshot tiene demasiadas secciones (posible payload malicioso).',
-    'snapshot.analyze_error'        => 'Error al analizar el snapshot: {{details}}',
+    'snapshot.missing_sections'     => 'El archivo no tiene la estructura de wp-snapshot (falta «sections»).',
+    'snapshot.too_many_sections'    => 'El archivo tiene demasiadas secciones y no se aceptó por seguridad.',
+    'snapshot.analyze_error'        => 'No se pudieron analizar los datos internos: {{details}}',
     'snapshot.json_invalid_reason'  => 'JSON inválido: {{reason}}',
     'snapshot.json_invalid'         => 'JSON inválido',
     'snapshot.json_data_too_big'    => 'jsonData excede el tope de 10MB',
@@ -86,13 +86,13 @@ return [
 
     // ——— /admin/snapshot-report.php —————————————————————————————
     'snapshot_report.build_error' => 'Error construyendo el reporte: {{details}}',
-    'snapshot_report.corrupt'     => 'Snapshot corrupto en DB.',
+    'snapshot_report.corrupt'     => 'Los datos internos guardados están dañados. Vuelve a subir el archivo.',
 
     // ——— /admin/translations.php ————————————————————————————————
     'translations.lang_unsupported'          => 'Idioma no soportado',
-    'translations.namespace_invalid'         => 'Namespace inválido',
-    'translations.namespace_and_key_optional' => 'namespace (y opcionalmente key) son obligatorios',
-    'translations.namespace_and_key_required' => 'namespace y key son obligatorios',
+    'translations.namespace_invalid'         => 'Esa sección de textos no existe.',
+    'translations.namespace_and_key_optional' => 'Falta indicar la sección de los textos.',
+    'translations.namespace_and_key_required' => 'Falta indicar la sección y el texto.',
     'translations.source_invalid'            => 'source inválido',
 
     // ——— /admin/languages.php ———————————————————————————————————
@@ -105,7 +105,7 @@ return [
     'languages.cannot_delete_default' => 'No se puede eliminar el idioma por defecto.',
 
     // ——— /admin/translations-import.php —————————————————————————
-    'translations_import.invalid_file' => 'Archivo inválido. Se esperaba un pack de idioma exportado desde Imagina Audit.',
+    'translations_import.invalid_file' => 'El archivo no sirve: tiene que ser un paquete de idioma exportado desde Imagina Audit.',
     'translations_import.invalid_mode' => 'Modo de import inválido.',
     'translations_import.apply_error'  => 'No se pudo aplicar el import.',
 
@@ -208,7 +208,7 @@ return [
     'dbmigrate.env'           => 'No se pudo escribir el archivo .env. Revisa sus permisos.',
 
     // Cola
-    'queue_status.every_minute' => 'cada minuto',
+    'queue_status.frequency' => 'cada 5 minutos',
 
     // Traducción con IA: falta la clave
     'ai_translate.no_key' => 'Falta la clave de {{provider}}. Guárdala en Configuración.',

@@ -66,6 +66,16 @@ class PublicReport {
     }
 
     /**
+     * Un informe guardado, listo para enseñar: con la nota y los mensajes de
+     * venta de ahora, y todo en el idioma en que se escribió (`lang`).
+     */
+    public static function open(array $result, ?string $storedLang, array $row, bool $privileged): array {
+        $lang = ReportSummary::langOf($result, $storedLang);
+        $result = ReportSummary::inLang($lang, fn() => PublicTexts::refreshSales(Scoring::recalculate(self::strip($result)), $lang));
+        return ['lang' => $lang] + self::forViewer($result, $row, $privileged);
+    }
+
+    /**
      * Adelanto: misma forma que un informe, con el contenido vacío. Se arma con
      * una lista de campos permitidos; un campo nuevo del informe no se filtra.
      */

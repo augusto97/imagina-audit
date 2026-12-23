@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import Layout from '@/components/layout/Layout'
 import AuditForm from '@/components/audit/AuditForm'
@@ -13,6 +14,8 @@ export default function HomePage() {
   const { t } = useTranslation()
   const status = useAuditStore((s) => s.status)
   const home = useConfigStore((s) => s.config.home)
+
+  useEffect(() => { document.title = home.seoTitle }, [home.seoTitle])
 
   if (status === 'scanning' || status === 'error') {
     return <ScanningAnimation />

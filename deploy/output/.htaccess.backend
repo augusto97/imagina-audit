@@ -1,5 +1,5 @@
 # Bloquear acceso directo a archivos sensibles
-<FilesMatch "\.(env|db|sqlite|log|sql)$">
+<FilesMatch "\.(env|db|sqlite|log|sql)(\.gz)?$">
     Order Allow,Deny
     Deny from all
 </FilesMatch>

@@ -19,6 +19,7 @@ $user = UserAuth::currentUser();
 $userId = (int) $user['id'];
 $db = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
+if ($method === 'GET') ScoreSync::tick();
 
 if ($method === 'GET' && !isset($_GET['id'])) {
     try {

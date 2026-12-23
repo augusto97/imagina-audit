@@ -1,0 +1,1 @@
+function e(e){if(!e.name)return e.problem;let t=e.problem.trim();for(;t.toLowerCase().startsWith(`${e.name.toLowerCase()}:`);)t=t.slice(e.name.length+1).trim();return t}export{e as t};

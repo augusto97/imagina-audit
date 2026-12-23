@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Loader2, Save, Search, FileText, Eye, Globe, Layout as LayoutIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -11,7 +12,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAdmin } from '@/hooks/useAdmin'
 import { useConfigStore } from '@/store/configStore'
+import { translatorFor } from '@/i18n'
+import { MODULE_EMOJIS } from '@/lib/constants'
 import { renderStyledText } from '@/lib/styled-text'
+import TextsLanguage from './TextsLanguage'
 
 interface HomeForm {
   seoTitle: string
@@ -65,7 +69,10 @@ const SETTING_KEYS: Record<keyof HomeForm, string> = {
 }
 
 export default function SettingsHomeCMS() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [lang, setLang] = useState(i18n.language.slice(0, 2))
+  const [saved, setSaved] = useState('')
+  const [siteT, setSiteT] = useState<TFunction | null>(null)
   const { fetchSettings, updateSettings } = useAdmin()
   const reloadConfig = useConfigStore((s) => s.reload)
   const [loading, setLoading] = useState(true)
@@ -83,32 +90,38 @@ export default function SettingsHomeCMS() {
   })
 
   useEffect(() => {
-    fetchSettings().then((data: Record<string, string>) => {
-      setForm({
-        seoTitle:        data.homeSeoTitle        ?? data.home_seo_title        ?? '',
-        seoDescription:  data.homeSeoDescription  ?? data.home_seo_description  ?? '',
-        seoOgImage:      data.homeSeoOgImage      ?? data.home_seo_og_image     ?? '',
-        heroHeadline:    data.homeHeroHeadline    ?? data.home_hero_headline    ?? '',
-        heroSubheadline: data.homeHeroSubheadline ?? data.home_hero_subheadline ?? '',
-        formButtonText:  data.homeFormButtonText  ?? data.home_form_button_text ?? '',
-        formMicrocopy:   data.homeFormMicrocopy   ?? data.home_form_microcopy   ?? '',
-        featuresTitle:   data.homeFeaturesTitle   ?? data.home_features_title   ?? '',
-        trustText:       data.homeTrustText       ?? data.home_trust_text       ?? '',
-        formPlaceholderUrl:      data.formPlaceholderUrl      ?? data.form_placeholder_url      ?? '',
-        formPlaceholderName:     data.formPlaceholderName     ?? data.form_placeholder_name     ?? '',
-        formPlaceholderEmail:    data.formPlaceholderEmail    ?? data.form_placeholder_email    ?? '',
-        formPlaceholderWhatsapp: data.formPlaceholderWhatsapp ?? data.form_placeholder_whatsapp ?? '',
-        headerCompareText:    data.headerCompareText     ?? data.header_compare_text     ?? '',
-        headerExternalText:   data.headerExternalText    ?? data.header_external_text    ?? '',
-        headerExternalUrl:    data.headerExternalUrl     ?? data.header_external_url     ?? '',
-        footerTagline:        data.footerTagline         ?? data.footer_tagline          ?? '',
-        footerExperienceText: data.footerExperienceText  ?? data.footer_experience_text  ?? '',
-        footerPrivacyUrl:     data.footerPrivacyUrl      ?? data.footer_privacy_url      ?? '',
-        footerPrivacyText:    data.footerPrivacyText     ?? data.footer_privacy_text     ?? '',
-      })
+    let active = true
+    Promise.all([fetchSettings(lang), translatorFor(lang)]).then(([data, tr]: [Record<string, string>, TFunction]) => {
+      if (!active || !data) return
+      const next: HomeForm = {
+        seoTitle: data.homeSeoTitle ?? '',
+        seoDescription: data.homeSeoDescription ?? '',
+        seoOgImage: data.homeSeoOgImage ?? '',
+        heroHeadline: data.homeHeroHeadline ?? '',
+        heroSubheadline: data.homeHeroSubheadline ?? '',
+        formButtonText: data.homeFormButtonText ?? '',
+        formMicrocopy: data.homeFormMicrocopy ?? '',
+        featuresTitle: data.homeFeaturesTitle ?? '',
+        trustText: data.homeTrustText ?? '',
+        formPlaceholderUrl: data.formPlaceholderUrl ?? '',
+        formPlaceholderName: data.formPlaceholderName ?? '',
+        formPlaceholderEmail: data.formPlaceholderEmail ?? '',
+        formPlaceholderWhatsapp: data.formPlaceholderWhatsapp ?? '',
+        headerCompareText: data.headerCompareText ?? '',
+        headerExternalText: data.headerExternalText ?? '',
+        headerExternalUrl: data.headerExternalUrl ?? '',
+        footerTagline: data.footerTagline ?? '',
+        footerExperienceText: data.footerExperienceText ?? '',
+        footerPrivacyUrl: data.footerPrivacyUrl ?? '',
+        footerPrivacyText: data.footerPrivacyText ?? '',
+      }
+      setForm(next)
+      setSaved(JSON.stringify(next))
+      setSiteT(() => tr)
       setLoading(false)
     })
-  }, [fetchSettings])
+    return () => { active = false }
+  }, [fetchSettings, lang])
 
   const update = <K extends keyof HomeForm>(key: K, value: HomeForm[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -117,11 +130,12 @@ export default function SettingsHomeCMS() {
   const save = async () => {
     setSaving(true)
     try {
-      const payload: Record<string, string> = {}
+      const payload: Record<string, string> = { textsLang: lang }
       for (const k of Object.keys(SETTING_KEYS) as (keyof HomeForm)[]) {
         payload[SETTING_KEYS[k]] = form[k]
       }
       await updateSettings(payload)
+      setSaved(JSON.stringify(form))
       toast.success(t('settings.home_saved'))
       reloadConfig()
     } catch { toast.error(t('settings.save_error')) }
@@ -138,6 +152,8 @@ export default function SettingsHomeCMS() {
           {t('settings.home_subtitle', { origin: window.location.origin })}
         </p>
       </div>
+
+      <TextsLanguage value={lang} dirty={JSON.stringify(form) !== saved} onChange={setLang} />
 
       <Tabs defaultValue="seo">
         <TabsList>
@@ -355,7 +371,7 @@ export default function SettingsHomeCMS() {
               </p>
             </CardHeader>
             <CardContent>
-              <HomePreview form={form} />
+              <HomePreview form={form} siteT={siteT ?? t} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -374,19 +390,9 @@ export default function SettingsHomeCMS() {
  * editando. Replica la estructura visual del HomePage real: hero + grid
  * de 8 módulos + trust bar.
  */
-function HomePreview({ form }: { form: HomeForm }) {
+function HomePreview({ form, siteT }: { form: HomeForm; siteT: TFunction }) {
   const { t } = useTranslation()
   const moduleIds = ['security', 'performance', 'seo', 'wordpress', 'mobile', 'infrastructure', 'conversion', 'page_health']
-  const moduleLabels: Record<string, { icon: string; name: string }> = {
-    security: { icon: '🛡️', name: 'Seguridad' },
-    performance: { icon: '⚡', name: 'Rendimiento' },
-    seo: { icon: '🔍', name: 'SEO' },
-    wordpress: { icon: '🧩', name: 'WordPress' },
-    mobile: { icon: '📱', name: 'Móvil' },
-    infrastructure: { icon: '🖥️', name: 'Infraestructura' },
-    conversion: { icon: '📊', name: 'Conversión' },
-    page_health: { icon: '🩺', name: 'Salud de Página' },
-  }
   const microItems = (form.formMicrocopy || '').split(/\s*[·•|]\s*/).filter(Boolean)
   const tools = ['Elementor', 'WP Rocket', 'Rank Math', 'Gravity Forms', 'Cloudflare', 'WooCommerce']
 
@@ -412,7 +418,7 @@ function HomePreview({ form }: { form: HomeForm }) {
         {/* Form fake */}
         <div className="mx-auto mt-8 max-w-md rounded-xl border border-[var(--border-default)] bg-white p-4 shadow-sm">
           <div className="rounded border border-[var(--border-default)] px-3 py-2 text-left text-xs text-[var(--text-tertiary)]">
-            {form.formPlaceholderUrl || 'https://tusitio.com'}
+            {form.formPlaceholderUrl || 'https://…'}
           </div>
           <button className="mt-3 w-full rounded px-5 py-2.5 text-sm font-medium text-white" style={{ backgroundColor: 'var(--accent-primary)' }}>
             {form.formButtonText || t('settings.home_preview_empty_btn')}
@@ -431,8 +437,8 @@ function HomePreview({ form }: { form: HomeForm }) {
         <div className="mx-auto grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {moduleIds.map((id) => (
             <div key={id} className="flex flex-col items-center gap-1 rounded-lg border border-[var(--border-default)] bg-white p-3 text-center">
-              <span className="text-xl">{moduleLabels[id].icon}</span>
-              <span className="text-[11px] font-semibold text-[var(--text-primary)]">{moduleLabels[id].name}</span>
+              <span className="text-xl">{MODULE_EMOJIS[id]}</span>
+              <span className="text-[11px] font-semibold text-[var(--text-primary)]">{siteT(`public.module_name_${id}`)}</span>
             </div>
           ))}
         </div>

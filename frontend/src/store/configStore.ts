@@ -147,7 +147,8 @@ const INITIAL: PublicConfig = {
 interface ConfigStore {
   config: PublicConfig
   loaded: boolean
-  reload: () => Promise<void>
+  /** Vuelve a pedir la configuración; por defecto, en el idioma activo. */
+  reload: (lang?: string) => Promise<void>
 }
 
 /**
@@ -204,9 +205,9 @@ if (cachedBranding.brandPrimaryColor || cachedBranding.faviconUrl) {
 export const useConfigStore = create<ConfigStore>((set) => ({
   config: INITIAL,
   loaded: false,
-  reload: async () => {
+  reload: async (lang) => {
     try {
-      const data = await getConfig() as Partial<PublicConfig>
+      const data = await getConfig(lang?.split('-')[0]) as Partial<PublicConfig>
       const merged: PublicConfig = {
         ...INITIAL,
         ...data,

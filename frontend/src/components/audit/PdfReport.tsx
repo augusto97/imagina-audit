@@ -3,6 +3,8 @@ import { Download, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { isCurrentLanguage, translatorFor } from '@/i18n'
+import { getConfig } from '@/lib/api'
 import { useConfigStore } from '@/store/configStore'
 import type { AuditResult } from '@/types/audit'
 
@@ -20,9 +22,12 @@ export default function PdfReport({ result }: { result: AuditResult }) {
         window.print()
         return
       }
-      const lang = i18n.language || 'en'
-      const doc = await buildAuditPdf(result, cfg, t, lang)
-      doc.pdf.save(`${t('report.pdf_filename_prefix')}-${result.domain}-${new Date(result.timestamp).toISOString().slice(0, 10)}.pdf`)
+      // El PDF sale entero en el idioma del informe, aunque se lea en otro.
+      const lang = result.lang ?? i18n.language ?? 'en'
+      const same = isCurrentLanguage(lang)
+      const tr = same ? t : await translatorFor(lang, 'report')
+      const doc = await buildAuditPdf(result, same ? cfg : { ...cfg, ...await getConfig(lang) }, tr, lang)
+      doc.pdf.save(`${tr('report.pdf_filename_prefix')}-${result.domain}-${new Date(result.timestamp).toISOString().slice(0, 10)}.pdf`)
     } catch (err) {
       console.error('PDF:', err)
       toast.error(t('report.pdf_error'))

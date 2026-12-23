@@ -148,6 +148,28 @@ class Migrator
     }
 
     /**
+     * Durante una actualización, deja terminar los análisis en curso: el
+     * cambio de versión viene justo después y los cortaría a la mitad. Vive
+     * aquí porque es lo único que las versiones ya instaladas ejecutan del
+     * paquete nuevo antes del cambio. El tope deja margen a los 60 s que dan
+     * Nginx y Apache a una petición.
+     */
+    private function waitForRunningScans(int $maxSeconds = 45): void
+    {
+        try {
+            $deadline = time() + $maxSeconds;
+            $since = date('Y-m-d H:i:s', time() - 300); // más viejos: procesos que murieron
+            while (time() < $deadline && (int) $this->db->scalar(
+                "SELECT COUNT(*) FROM audit_jobs WHERE status = 'running' AND started_at >= ?", [$since]
+            ) > 0) {
+                sleep(1);
+            }
+        } catch (Throwable $e) {
+            // Sin la tabla no hay análisis que esperar.
+        }
+    }
+
+    /**
      * Aplica todas las pendientes en orden. Retorna lista de versiones
      * aplicadas en este run. Si una falla, se detiene y propaga la
      * excepción (las anteriores ya quedaron aplicadas).
@@ -155,6 +177,9 @@ class Migrator
     public function up(): array
     {
         $this->bootstrap();
+        if (basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === 'update-migrate.php') {
+            $this->waitForRunningScans();
+        }
         $applied = [];
         foreach ($this->pending() as $mig) {
             $this->applyMigration($mig);

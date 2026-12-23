@@ -36,6 +36,9 @@ class QueueManager {
     /** El análisis se rompió por dentro: con el mismo sitio volvería a pasar. */
     public const FAIL_INTERNAL = '@scan.fail.internal';
 
+    /** Versión instalada cuando este proceso empezó a sacar trabajos de la cola. */
+    private static ?string $startVersion = null;
+
     /** Default si no hay override en DB. */
     private const DEFAULT_MAX_CONCURRENT = 3;
     private const DEFAULT_STALE_SECONDS = 180;
@@ -568,8 +571,14 @@ class QueueManager {
     public static function drain(int $maxSeconds = 90): int {
         $processed = 0;
         $deadline = time() + $maxSeconds;
+        self::$startVersion ??= AppVersion::onDisk();
 
         while (time() < $deadline) {
+            if (self::appWasUpdated()) {
+                // Este proceso sigue con el código anterior: que sigan otros.
+                self::kickDrain();
+                break;
+            }
             self::reapStaleRunning();
             $job = self::dequeueNext();
             if (!$job) break; // cola vacía o límite alcanzado
@@ -584,6 +593,26 @@ class QueueManager {
             }
         }
         return $processed;
+    }
+
+    /**
+     * ¿Se instaló otra versión mientras este proceso trabajaba? PHP carga las
+     * clases sobre la marcha: a partir de ahí mezclaría código de las dos.
+     */
+    public static function appWasUpdated(): bool {
+        return self::$startVersion !== null && AppVersion::onDisk() !== self::$startVersion;
+    }
+
+    /** Devuelve a la cola un análisis cortado por una actualización, sin gastarle un intento. */
+    private static function requeueAfterUpdate(string $auditId): void {
+        $db = Database::getInstance();
+        $db->execute(
+            "UPDATE audit_jobs SET status = 'queued', started_at = NULL, attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END
+             WHERE audit_id = ? AND status = 'running'",
+            [$auditId]
+        );
+        AuditProgress::queued($auditId, self::getPosition($auditId), self::queuedCount());
+        Logger::info('Análisis repetido con la versión recién instalada', ['audit_id' => $auditId]);
     }
 
     /**
@@ -639,6 +668,10 @@ class QueueManager {
             $orchestrator = new AuditOrchestrator($url, $leadData, null, $auditId);
             $result = $orchestrator->run();
         } catch (Throwable $e) {
+            if (self::appWasUpdated()) {
+                self::requeueAfterUpdate($auditId);
+                return;
+            }
             // Los RuntimeException del análisis explican qué pasa con el sitio y se
             // enseñan al visitante. PDOException también hereda de ahí, pero trae
             // detalles de la base de datos: va con los errores internos.
@@ -650,6 +683,11 @@ class QueueManager {
             Logger::error('processJob audit error: ' . $e->getMessage(), ['audit_id' => $auditId, 'url' => $url]);
             self::markFailed($auditId, self::FAIL_INTERNAL);
             AuditProgress::failed($auditId, self::FAIL_INTERNAL);
+            return;
+        }
+
+        if (self::appWasUpdated()) {
+            self::requeueAfterUpdate($auditId);
             return;
         }
 

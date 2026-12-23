@@ -56,9 +56,9 @@ export function useAdmin() {
     } catch (err) { handleError(err) }
   }, [handleError])
 
-  const fetchSettings = useCallback(async () => {
+  const fetchSettings = useCallback(async (textsLang?: string) => {
     try {
-      const res = await api.get('/admin/settings.php')
+      const res = await api.get('/admin/settings.php', { params: { textsLang } })
       return res.data.data
     } catch (err) { handleError(err) }
   }, [handleError])

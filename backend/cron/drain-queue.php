@@ -125,6 +125,8 @@ try {
         ]);
     }
     CronHealth::markRun('drain-queue', null, "processed=$processed");
+    // El resto lo hará el próximo cron, ya con el código de la versión nueva.
+    if (QueueManager::appWasUpdated()) exit;
 
     // Resultados de la vigilancia, prospectos sin informe y avisos pendientes.
     $monitor->collect();

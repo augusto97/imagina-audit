@@ -12,19 +12,25 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { useAdmin } from '@/hooks/useAdmin'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MODULE_NAMES } from '@/lib/constants'
+import { useConfigStore } from '@/store/configStore'
 import { ModuleIcon } from './ModuleIcon'
+import TextsLanguage from './TextsLanguage'
 
-const moduleIds = ['wordpress', 'security', 'performance', 'seo', 'mobile', 'infrastructure', 'conversion']
+const moduleIds = ['wordpress', 'security', 'performance', 'seo', 'mobile', 'infrastructure', 'conversion', 'page_health']
 
 export default function SettingsMessages() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [lang, setLang] = useState(i18n.language.slice(0, 2))
+  const reloadConfig = useConfigStore((s) => s.reload)
   const { fetchSettings, updateSettings } = useAdmin()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const { register, handleSubmit, reset, watch } = useForm()
+  const { register, handleSubmit, reset, watch, formState: { isDirty } } = useForm()
 
   useEffect(() => {
-    fetchSettings().then((data: Record<string, unknown>) => {
+    let active = true
+    fetchSettings(lang).then((data: Record<string, unknown>) => {
+      if (!active || !data) return
       const flat: Record<string, unknown> = {}
       const msgs = data.salesMessages as Record<string, string> || {}
       for (const id of moduleIds) flat[`sales_${id}`] = msgs[id] || ''
@@ -35,7 +41,8 @@ export default function SettingsMessages() {
       reset(flat)
       setLoading(false)
     })
-  }, [fetchSettings, reset])
+    return () => { active = false }
+  }, [fetchSettings, reset, lang])
 
   const onSubmit = async (data: Record<string, unknown>) => {
     setSaving(true)
@@ -45,13 +52,16 @@ export default function SettingsMessages() {
         salesMessages[id] = (data[`sales_${id}`] as string) || ''
       }
       await updateSettings({
+        textsLang: lang,
         salesMessages,
         ctaTitle: data.ctaTitle,
         ctaDescription: data.ctaDescription,
         ctaButtonWhatsappText: data.ctaButtonWhatsappText,
         ctaButtonPlansText: data.ctaButtonPlansText,
       })
+      reset(data)
       toast.success(t('settings.messages_saved'))
+      void reloadConfig()
     } catch { toast.error(t('settings.save_error')) }
     setSaving(false)
   }
@@ -64,6 +74,8 @@ export default function SettingsMessages() {
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('settings.messages_title')}</h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">{t('settings.messages_subtitle')}</p>
       </div>
+
+      <TextsLanguage value={lang} dirty={isDirty} onChange={setLang} />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Tabs defaultValue="modules">

@@ -26,6 +26,7 @@ if ($token === '' || strlen($token) !== 32 || !ctype_xdigit($token)) {
 }
 
 $db = Database::getInstance();
+ScoreSync::tick();
 try {
     $project = $db->queryOne(
         "SELECT id, name, url, domain, icon, color, created_at FROM projects WHERE share_token = ?",

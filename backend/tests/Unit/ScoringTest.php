@@ -301,4 +301,14 @@ final class ScoringTest extends TestCase
         $this->assertNull($m2['score']);
         $this->assertSame('info', $m2['level']);
     }
+
+    /** Un listado sin esto enseña la nota vieja mientras el informe enseña la nueva. */
+    #[Test]
+    public function every_list_brings_stored_scores_up_to_date(): void
+    {
+        $api = dirname(__DIR__, 2) . '/api';
+        foreach (['admin/dashboard', 'admin/leads', 'admin/export-leads', 'admin/projects', 'user/audits', 'user/projects', 'shared/project', 'history'] as $f) {
+            $this->assertStringContainsString('ScoreSync::tick(', file_get_contents("$api/$f.php"), "$f.php no pone al día las notas");
+        }
+    }
 }

@@ -181,14 +181,14 @@ function TrendDelta({ current, overall, label, noDataLabel }: { current: number;
     return <span className="text-[var(--text-tertiary)]">{noDataLabel}</span>
   }
   if (abs < 0.5) {
-    return <span><b className="text-[var(--text-primary)]">{current}</b> {label}</span>
+    return <span><b className="text-[var(--text-primary)]">{localNumber(current, Number.isInteger(current) ? 0 : 1)}</b> {label}</span>
   }
   const up = diff > 0
   const color = up ? 'text-emerald-700' : 'text-red-700'
   const arrow = up ? '▲' : '▼'
   return (
     <span>
-      <b className="text-[var(--text-primary)]">{current}</b> {label}{' '}
+      <b className="text-[var(--text-primary)]">{localNumber(current, Number.isInteger(current) ? 0 : 1)}</b> {label}{' '}
       <span className={color}>{arrow} {localNumber(abs, 1)}</span>
     </span>
   )

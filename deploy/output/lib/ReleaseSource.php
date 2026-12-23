@@ -78,15 +78,15 @@ class ReleaseSource
                 $fallback = $this->latestFromDownloadUrls();
                 if ($fallback) return $fallback;
             }
-            throw new RuntimeException('GitHub respondió ' . ($status ? "HTTP $status" : 'con un error de red') . ($msg ? ": $msg" : ''));
+            throw new RuntimeException(Translator::t('update.github', ['details' => trim(($status ? "HTTP $status" : '') . ' ' . $msg) ?: '—']));
         }
         $data = json_decode($body, true);
-        if (!is_array($data)) throw new RuntimeException('Respuesta de GitHub ilegible.');
+        if (!is_array($data)) throw new RuntimeException(Translator::t('update.github_unreadable'));
 
         $tag = (string) ($data['tag_name'] ?? '');
         $version = ltrim($tag, 'vV');
         if (!AppVersion::isValid($version)) {
-            throw new RuntimeException("El último release ($tag) no tiene una versión X.Y.Z válida.");
+            throw new RuntimeException(Translator::t('update.bad_tag', ['tag' => $tag]));
         }
         $assets = [];
         foreach ($data['assets'] ?? [] as $a) {
@@ -97,7 +97,7 @@ class ReleaseSource
         }
         $zipName = "imagina-audit-$version.zip";
         if (!isset($assets[$zipName], $assets["$zipName.sha256"])) {
-            throw new RuntimeException("El release $tag no trae $zipName y su .sha256.");
+            throw new RuntimeException(Translator::t('update.no_assets', ['tag' => $tag, 'file' => $zipName]));
         }
 
         $manifest = null;
@@ -105,7 +105,7 @@ class ReleaseSource
             $raw = $this->fetchText($assets['manifest.json']['url'], 200_000);
             $manifest = json_decode($raw, true);
             if (!is_array($manifest) || ($manifest['version'] ?? '') !== $version) {
-                throw new RuntimeException('manifest.json del release no coincide con la versión.');
+                throw new RuntimeException(Translator::t('update.manifest'));
             }
         }
 
@@ -157,7 +157,7 @@ class ReleaseSource
     public function fetchText(string $url, int $maxBytes): string
     {
         [$status, $body] = $this->request($url, $maxBytes, false);
-        if ($status !== 200) throw new RuntimeException("Descarga fallida (HTTP $status): " . basename((string) parse_url($url, PHP_URL_PATH)));
+        if ($status !== 200) throw new RuntimeException(Translator::t('update.download', ['status' => $status]));
         return $body;
     }
 
@@ -165,7 +165,7 @@ class ReleaseSource
     public function download(string $url, string $dest, int $maxBytes): void
     {
         $fh = @fopen($dest, 'wb');
-        if (!$fh) throw new RuntimeException('No se pudo crear el archivo de descarga.');
+        if (!$fh) throw new RuntimeException(Translator::t('update.download_file'));
         try {
             [$status] = $this->request($url, $maxBytes, false, $fh);
         } catch (Throwable $e) {
@@ -176,7 +176,7 @@ class ReleaseSource
         fclose($fh);
         if ($status !== 200) {
             @unlink($dest);
-            throw new RuntimeException("Descarga fallida (HTTP $status).");
+            throw new RuntimeException(Translator::t('update.download', ['status' => $status]));
         }
     }
 
@@ -187,7 +187,7 @@ class ReleaseSource
      */
     private function request(string $url, int $maxBytes, bool $api, $sink = null): array
     {
-        if (!function_exists('curl_init')) throw new RuntimeException('La extensión curl no está disponible.');
+        if (!function_exists('curl_init')) throw new RuntimeException(Translator::t('update.curl'));
         for ($hop = 0; $hop < 6; $hop++) {
             $this->assertAllowed($url);
             $headers = ['User-Agent: ' . self::UA, 'Accept: ' . ($api ? 'application/vnd.github+json' : 'application/octet-stream')];
@@ -229,9 +229,9 @@ class ReleaseSource
             $err = curl_error($ch);
             curl_close($ch);
 
-            if ($tooBig) throw new RuntimeException('El archivo supera el tamaño máximo permitido.');
+            if ($tooBig) throw new RuntimeException(Translator::t('update.too_big'));
             if ($ok === false && !($status >= 300 && $status < 400)) {
-                throw new RuntimeException('Error de red al contactar ' . $host . ($err ? ": $err" : ''));
+                throw new RuntimeException(Translator::t('update.network', ['host' => $host, 'details' => $err]));
             }
             if ($status >= 300 && $status < 400 && $location) {
                 $url = $this->resolve($url, $location);
@@ -239,7 +239,7 @@ class ReleaseSource
             }
             return [$status, $body];
         }
-        throw new RuntimeException('Demasiadas redirecciones.');
+        throw new RuntimeException(Translator::t('update.redirects'));
     }
 
     private function assertAllowed(string $url): void
@@ -248,10 +248,10 @@ class ReleaseSource
         $scheme = strtolower($p['scheme'] ?? '');
         $host = strtolower($p['host'] ?? '');
         if ($scheme !== 'https' && !($this->allowHttp && $scheme === 'http')) {
-            throw new RuntimeException('Solo se permiten descargas HTTPS.');
+            throw new RuntimeException(Translator::t('update.https'));
         }
         $ok = in_array($host, $this->allowedHosts, true) || str_ends_with($host, '.githubusercontent.com');
-        if (!$ok) throw new RuntimeException("Host no permitido para actualizaciones: $host");
+        if (!$ok) throw new RuntimeException(Translator::t('update.host', ['host' => $host]));
     }
 
     private function resolve(string $base, string $location): string

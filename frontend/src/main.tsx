@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
-import { bootLocale, i18nReady } from './i18n'
+import { bootLocale, i18nReady, onLanguageChange } from './i18n'
 import { useConfigStore } from './store/configStore'
 import './index.css'
 
@@ -22,6 +22,7 @@ window.addEventListener('vite:preloadError', (event) => {
 // Textos y configuración pública antes del primer render, para que nada salte
 // de sitio al llegar. Si algo falla o tarda, se pinta igual con lo que haya.
 const config = Promise.race([i18nReady.then(() => useConfigStore.getState().reload()), new Promise((done) => setTimeout(done, 2500))])
+onLanguageChange((lang) => useConfigStore.getState().reload(lang))
 Promise.all([bootLocale().catch(() => {}), config]).then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>

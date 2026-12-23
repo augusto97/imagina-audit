@@ -17,13 +17,13 @@ class CronHealth {
      * antes de marcar como warning (típicamente 1.5x).
      */
     public static function catalog(): array {
-        return [
+        $tasks = [
             'drain-queue' => [
                 'label'            => Translator::t('cron.drain_queue.label'),
                 'description'      => Translator::t('cron.drain_queue.description'),
-                'interval_seconds' => 60,
-                'grace_factor'     => 10,       // puede tardar más si no hay jobs
-                'critical_factor'  => 60,       // 1 hora sin correr = crítico
+                'interval_seconds' => 300,
+                'grace_factor'     => 2.5,
+                'critical_factor'  => 12,       // 1 hora sin correr = crítico
             ],
             'cleanup' => [
                 'label'            => Translator::t('cron.cleanup.label'),
@@ -54,6 +54,11 @@ class CronHealth {
                 'critical_factor'  => 3,
             ],
         ];
+        // Compactar es cosa de SQLite: MySQL reutiliza el espacio por su cuenta.
+        try {
+            if (Database::getInstance()->driver() === 'mysql') unset($tasks['vacuum']);
+        } catch (Throwable $e) {}
+        return $tasks;
     }
 
     public static function markRun(string $name, ?int $durationSec = null, ?string $note = null): void {
@@ -117,7 +122,7 @@ class CronHealth {
                 'label'            => $info['label'],
                 'description'      => $info['description'],
                 'intervalSeconds'  => $info['interval_seconds'],
-                'intervalHuman'    => self::humanInterval($info['interval_seconds']),
+                'intervalHuman'    => self::humanEvery($info['interval_seconds']),
                 'lastRunAt'        => $last['at'] ?? null,
                 'lastDurationSec'  => $last['duration'] ?? null,
                 'ageSeconds'       => $ageSec,
@@ -137,11 +142,21 @@ class CronHealth {
         return ['overallOk' => $overallOk, 'counts' => $counts, 'items' => $status];
     }
 
+    /** Texto de «cada …»: día, semana, 5 min. */
+    private static function humanEvery(int $sec): string {
+        $unit = [86400 => 'day', 604800 => 'week', 2592000 => 'month'][$sec] ?? null;
+        return $unit ? Translator::t("cron.every.$unit") : self::humanInterval($sec);
+    }
+
+    /** Texto de «hace …»: 3 min, 1 día, 2 semanas. */
     private static function humanInterval(int $sec): string {
-        if ($sec < 60)     return Translator::t('cron.unit.seconds', ['count' => $sec]);
-        if ($sec < 3600)   return Translator::t('cron.unit.minutes', ['count' => round($sec / 60)]);
-        if ($sec < 86400)  return Translator::t('cron.unit.hours',   ['count' => round($sec / 3600, 1)]);
-        if ($sec < 604800) return Translator::t('cron.unit.days',    ['count' => round($sec / 86400, 1)]);
-        return Translator::t('cron.unit.weeks', ['count' => round($sec / 604800, 1)]);
+        [$unit, $n] = match (true) {
+            $sec < 60     => ['seconds', $sec],
+            $sec < 3600   => ['minutes', round($sec / 60)],
+            $sec < 86400  => ['hours', round($sec / 3600)],
+            $sec < 604800 => ['days', round($sec / 86400)],
+            default       => ['weeks', round($sec / 604800)],
+        };
+        return Translator::t("cron.unit.$unit" . ((int) $n === 1 ? '_one' : ''), ['count' => (int) $n]);
     }
 }

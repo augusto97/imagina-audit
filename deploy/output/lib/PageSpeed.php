@@ -58,6 +58,7 @@ class PageSpeed {
             'tbt' => null,
             'si' => null,
             'ttfb' => null,
+            'observed' => ['ttfb' => null, 'fcp' => null, 'lcp' => null, 'dcl' => null, 'load' => null],
         ];
 
         if (empty($response) || ($response['statusCode'] ?? 0) !== 200) {
@@ -89,84 +90,23 @@ class PageSpeed {
         $result['si'] = $audits['speed-index']['numericValue'] ?? null;
         $result['ttfb'] = $audits['server-response-time']['numericValue'] ?? null;
 
-        // Extraer oportunidades de mejora
-        $opportunityKeys = [
-            'render-blocking-resources',
-            'uses-optimized-images',
-            'uses-text-compression',
-            'uses-responsive-images',
-            'unused-javascript',
-            'unused-css-rules',
-            'offscreen-images',
-            'efficiently-encode-images',
-            'modern-image-formats',
-            'uses-long-cache-ttl',
-            'total-byte-weight',
-            'dom-size',
-            'redirects',
-            'uses-rel-preconnect',
-            'server-response-time',
-            'third-party-summary',
-        ];
-
-        $result['opportunities'] = [];
-        foreach ($opportunityKeys as $key) {
-            if (isset($audits[$key]) && isset($audits[$key]['score']) && $audits[$key]['score'] < 1) {
-                $result['opportunities'][] = [
-                    'id' => $key,
-                    'title' => $audits[$key]['title'] ?? $key,
-                    'displayValue' => $audits[$key]['displayValue'] ?? '',
-                    'savings' => $audits[$key]['details']['overallSavingsMs'] ?? 0,
-                ];
-            }
-        }
-
-        // Extraer network-requests para waterfall
-        $networkItems = $audits['network-requests']['details']['items'] ?? [];
-        $result['networkRequests'] = [];
-        foreach ($networkItems as $item) {
-            $reqUrl = $item['url'] ?? '';
-            if (empty($reqUrl) || str_starts_with($reqUrl, 'data:')) continue;
-
-            // PageSpeed startTime/endTime son en ms relativos a timeOrigin
-            $startTime = (float)($item['startTime'] ?? $item['networkRequestTime'] ?? 0);
-            $endTime = (float)($item['endTime'] ?? $item['networkEndTime'] ?? 0);
-
-            // Si los valores son < 100, probablemente están en segundos — convertir a ms
-            if ($startTime > 0 && $startTime < 100) {
-                $startTime *= 1000;
-                $endTime *= 1000;
-            }
-
-            // Si endTime sigue inválido, estimar
-            if ($endTime <= $startTime) {
-                $transferSize = (int)($item['transferSize'] ?? 0);
-                $endTime = $startTime + max(5, $transferSize / 50);
-            }
-
-            $result['networkRequests'][] = [
-                'url' => $reqUrl,
-                'resourceType' => $item['resourceType'] ?? 'Other',
-                'startTime' => round($startTime, 1),
-                'endTime' => round($endTime, 1),
-                'transferSize' => (int)($item['transferSize'] ?? 0),
-                'resourceSize' => (int)($item['resourceSize'] ?? 0),
-                'statusCode' => (int)($item['statusCode'] ?? 0),
-                'mimeType' => $item['mimeType'] ?? '',
-                'protocol' => $item['protocol'] ?? '',
-            ];
-        }
-
-        // Filtrar requests sin timing real
-        $result['networkRequests'] = array_values(array_filter($result['networkRequests'], function ($req) {
-            return $req['startTime'] > 0 || $req['endTime'] > 0;
-        }));
+        $result['opportunities'] = self::opportunities($audits);
+        $result['networkRequests'] = self::networkRequests($audits);
+        $result['observed'] = self::observed($data['lighthouseResult'] ?? [], $result['networkRequests']);
 
         // CrUX data (real-user metrics from Chrome User Experience Report)
+        // Con pocas visitas a esa página Google responde con los datos de todo el
+        // dominio (origin_fallback): hay que decirlo, no son de la página.
         $crux = $data['loadingExperience'] ?? [];
+        $scope = !empty($crux['origin_fallback']) ? 'origin' : 'page';
+        if (empty($crux['metrics'])) {
+            $crux = $data['originLoadingExperience'] ?? [];
+            $scope = 'origin';
+        }
         if (!empty($crux['metrics'])) {
             $result['crux'] = [
                 'overallCategory' => $crux['overall_category'] ?? null,
+                'scope' => $scope,
                 'metrics' => [],
             ];
             $cruxMetricNames = [
@@ -204,29 +144,9 @@ class PageSpeed {
             }
         }
 
-        // LCP element
-        $lcpElement = $audits['largest-contentful-paint-element']['details']['items'][0] ?? null;
-        if ($lcpElement) {
-            $node = $lcpElement['node'] ?? [];
-            $result['lcpElement'] = [
-                'selector' => $node['selector'] ?? '',
-                'snippet' => $node['snippet'] ?? '',
-                'nodeLabel' => $node['nodeLabel'] ?? '',
-            ];
-        }
-
-        // CLS elements
-        $clsItems = $audits['layout-shift-elements']['details']['items'] ?? [];
-        $result['clsElements'] = [];
-        foreach (array_slice($clsItems, 0, 5) as $item) {
-            $node = $item['node'] ?? [];
-            $result['clsElements'][] = [
-                'selector' => $node['selector'] ?? '',
-                'snippet' => $node['snippet'] ?? '',
-                'nodeLabel' => $node['nodeLabel'] ?? '',
-                'score' => $item['score'] ?? 0,
-            ];
-        }
+        $lcpNode = self::lcpNode($audits);
+        if ($lcpNode !== null) $result['lcpElement'] = self::describeNode($lcpNode);
+        $result['clsElements'] = self::shiftedElements($audits);
 
         // Main thread work breakdown
         $mainThread = $audits['mainthread-work-breakdown']['details']['items'] ?? [];
@@ -262,7 +182,7 @@ class PageSpeed {
                 'score' => $score,
                 'impact' => $impact,
                 'displayValue' => $audit['displayValue'] ?? '',
-                'metricSavings' => $ref['relevantAudits'] ?? [],
+                'metricSavings' => $audit['metricSavings'] ?? [],
                 'group' => $ref['group'] ?? '',
                 'weight' => $ref['weight'] ?? 0,
             ];
@@ -274,6 +194,188 @@ class PageSpeed {
         });
 
         return $result;
+    }
+
+    /**
+     * Auditorías clásicas → la "insight" que las reemplazó en Lighthouse 13. Si
+     * vienen las dos hablan de lo mismo: se conserva la insight.
+     */
+    private const REPLACED_BY_INSIGHT = [
+        'render-blocking-resources' => 'render-blocking-insight',
+        'uses-optimized-images' => 'image-delivery-insight',
+        'uses-responsive-images' => 'image-delivery-insight',
+        'efficiently-encode-images' => 'image-delivery-insight',
+        'modern-image-formats' => 'image-delivery-insight',
+        'uses-text-compression' => 'document-latency-insight',
+        'redirects' => 'document-latency-insight',
+        'server-response-time' => 'document-latency-insight',
+        'uses-long-cache-ttl' => 'cache-insight',
+        'dom-size' => 'dom-size-insight',
+        'uses-rel-preconnect' => 'network-dependency-tree-insight',
+        'third-party-summary' => 'third-parties-insight',
+    ];
+
+    /** Oportunidades que siguen igual en todas las versiones. */
+    private const CLASSIC_OPPORTUNITIES = [
+        'unused-javascript', 'unused-css-rules', 'unminified-javascript', 'unminified-css',
+        'offscreen-images', 'total-byte-weight',
+    ];
+
+    /** Oportunidades de mejora, de mayor a menor ahorro. */
+    private static function opportunities(array $audits): array {
+        $pending = function (string $id) use ($audits): bool {
+            $score = $audits[$id]['score'] ?? null;
+            return is_numeric($score) && $score < 1;
+        };
+        $ids = array_filter(array_keys($audits), fn($id) => str_ends_with((string) $id, '-insight') && $pending($id));
+        foreach (self::REPLACED_BY_INSIGHT as $classic => $insight) {
+            // Una insight aprobada también manda: ya midió lo mismo y no hay problema.
+            if ($pending($classic) && !is_numeric($audits[$insight]['score'] ?? null)) $ids[] = $classic;
+        }
+        foreach (self::CLASSIC_OPPORTUNITIES as $classic) {
+            if ($pending($classic)) $ids[] = $classic;
+        }
+
+        $opportunities = [];
+        foreach ($ids as $id) {
+            $opportunities[] = [
+                'id' => $id,
+                'title' => $audits[$id]['title'] ?? $id,
+                'displayValue' => $audits[$id]['displayValue'] ?? '',
+                'savings' => self::savingsMs($audits[$id]),
+            ];
+        }
+        usort($opportunities, fn($a, $b) => $b['savings'] <=> $a['savings']);
+        return $opportunities;
+    }
+
+    /** Ahorro estimado en ms: el que declara la auditoría o su efecto en LCP/FCP/TBT. */
+    private static function savingsMs(array $audit): int|float {
+        $overall = $audit['details']['overallSavingsMs'] ?? null;
+        if (is_numeric($overall) && $overall > 0) return $overall;
+        $savings = array_intersect_key((array) ($audit['metricSavings'] ?? []), ['LCP' => 1, 'FCP' => 1, 'TBT' => 1]);
+        return max(0, 0, ...array_values(array_filter($savings, 'is_numeric')));
+    }
+
+    /**
+     * Peticiones de la página para el waterfall. Tiempos en ms desde que empezó
+     * la primera; `startTime` es cuando el navegador la pidió y `networkStart`
+     * cuando salió a la red (la diferencia es espera en cola).
+     */
+    private static function networkRequests(array $audits): array {
+        $requests = [];
+        foreach ($audits['network-requests']['details']['items'] ?? [] as $item) {
+            $url = $item['url'] ?? '';
+            if ($url === '' || str_starts_with($url, 'data:')) continue;
+
+            $networkStart = is_numeric($item['networkRequestTime'] ?? null) ? (float) $item['networkRequestTime'] : null;
+            // startTime/endTime en Lighthouse hasta la 9; los otros nombres después.
+            // Siempre en ms: antes un inicio menor de 100 se tomaba por segundos y
+            // las primeras peticiones acababan al final del gráfico.
+            $start = (float) ($item['startTime'] ?? $item['rendererStartTime'] ?? $networkStart ?? 0);
+            $end = (float) ($item['endTime'] ?? $item['networkEndTime'] ?? 0);
+            if ($start <= 0 && $end <= 0) continue; // sin tiempos reales
+            $transferSize = (int) ($item['transferSize'] ?? 0);
+            if ($end <= $start) $end = $start + max(5, $transferSize / 50);
+
+            $requests[] = [
+                'url' => $url,
+                'resourceType' => $item['resourceType'] ?? 'Other',
+                'startTime' => round($start, 1),
+                'networkStart' => $networkStart !== null ? round($networkStart, 1) : null,
+                'endTime' => round($end, 1),
+                'transferSize' => $transferSize,
+                'resourceSize' => (int) ($item['resourceSize'] ?? 0),
+                'statusCode' => (int) ($item['statusCode'] ?? 0),
+                'mimeType' => $item['mimeType'] ?? '',
+                'protocol' => $item['protocol'] ?? '',
+                'priority' => (string) ($item['priority'] ?? ''),
+            ];
+        }
+        return $requests;
+    }
+
+    /**
+     * Momentos medidos de verdad durante la carga. Las métricas principales
+     * pueden ser simuladas (red lenta estimada) y no coinciden con los tiempos
+     * del waterfall; estas sí.
+     */
+    private static function observed(array $lighthouse, array $requests): array {
+        $audits = $lighthouse['audits'] ?? [];
+        $metrics = $audits['metrics']['details']['items'][0] ?? [];
+        $read = fn(string $key) => is_numeric($metrics[$key] ?? null) ? round((float) $metrics[$key], 1) : null;
+        return [
+            'ttfb' => self::observedTtfb($lighthouse, $audits, $requests),
+            'fcp' => $read('observedFirstContentfulPaint'),
+            'lcp' => $read('observedLargestContentfulPaint'),
+            'dcl' => $read('observedDomContentLoaded'),
+            'load' => $read('observedLoad'),
+        ];
+    }
+
+    private static function observedTtfb(array $lighthouse, array $audits, array $requests): ?float {
+        // `timeToFirstByte` de "metrics" es simulado; el desglose del LCP es medido.
+        foreach (self::rows($audits['lcp-breakdown-insight'] ?? []) as $row) {
+            if (($row['subpart'] ?? '') === 'timeToFirstByte' && is_numeric($row['duration'] ?? null)) return round((float) $row['duration'], 1);
+        }
+        // Si no viene: salida a la red del documento + respuesta del servidor.
+        $response = $audits['server-response-time']['numericValue'] ?? null;
+        $main = $lighthouse['mainDocumentUrl'] ?? $lighthouse['finalUrl'] ?? '';
+        if (!is_numeric($response)) return null;
+        foreach ($requests as $request) {
+            if ($request['url'] !== $main || $request['networkStart'] === null) continue;
+            return round(min($request['networkStart'] + (float) $response, $request['endTime']), 1);
+        }
+        return null;
+    }
+
+    /** Filas de una auditoría, venga como tabla o como lista de tablas. */
+    private static function rows(array $audit): array {
+        $rows = [];
+        foreach ($audit['details']['items'] ?? [] as $item) {
+            if (!is_array($item)) continue;
+            if (($item['type'] ?? '') === 'table') array_push($rows, ...array_values($item['items'] ?? []));
+            else $rows[] = $item;
+        }
+        return array_values(array_filter($rows, 'is_array'));
+    }
+
+    /** Elemento que marca el LCP, en Lighthouse 13 y anteriores. */
+    private static function lcpNode(array $audits): ?array {
+        foreach (['lcp-breakdown-insight', 'lcp-discovery-insight', 'largest-contentful-paint-element'] as $id) {
+            foreach (self::rows($audits[$id] ?? []) as $row) {
+                $node = ($row['type'] ?? '') === 'node' ? $row : ($row['node'] ?? null);
+                if (is_array($node) && ($node['selector'] ?? '') !== '') return $node;
+            }
+        }
+        return null;
+    }
+
+    /** Elementos que más se movieron al cargar (máximo 5, sin repetir). */
+    private static function shiftedElements(array $audits): array {
+        foreach (['cls-culprits-insight', 'layout-shifts', 'layout-shift-elements'] as $id) {
+            $elements = [];
+            foreach (self::rows($audits[$id] ?? []) as $row) {
+                $node = $row['node'] ?? null;
+                // La primera fila de la insight es el total, no un elemento.
+                if (!is_array($node) || ($node['selector'] ?? '') === '') continue;
+                $key = $node['path'] ?? $node['selector'];
+                $elements[$key] ??= self::describeNode($node) + ['score' => 0];
+                $elements[$key]['score'] += (float) ($row['score'] ?? 0);
+            }
+            if (!$elements) continue;
+            usort($elements, fn($a, $b) => $b['score'] <=> $a['score']);
+            return array_slice($elements, 0, 5);
+        }
+        return [];
+    }
+
+    private static function describeNode(array $node): array {
+        return [
+            'selector' => $node['selector'] ?? '',
+            'snippet' => $node['snippet'] ?? '',
+            'nodeLabel' => $node['nodeLabel'] ?? '',
+        ];
     }
 
     /**

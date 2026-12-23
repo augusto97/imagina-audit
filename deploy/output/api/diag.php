@@ -28,224 +28,130 @@ if (!function_exists('addCheck')) {
 
 try {
 
-// 1. PHP version
+$t = fn(string $key, array $vars = []): string => Translator::t("diagnostics.sys.$key", $vars);
+
+// 1. PHP
 $phpOk = version_compare(PHP_VERSION, '8.0.0', '>=');
-addCheck($checks, 'php_version', 'Versión de PHP',
-    $phpOk ? 'ok' : 'fail',
-    $phpOk ? 'PHP ' . PHP_VERSION : 'Se requiere PHP 8.0+, tienes ' . PHP_VERSION,
-    ['version' => PHP_VERSION, 'sapi' => PHP_SAPI]
-);
+addCheck($checks, 'php_version', $t('php'), $phpOk ? 'ok' : 'fail',
+    $phpOk ? 'PHP ' . PHP_VERSION : $t('php_old', ['version' => PHP_VERSION]),
+    ['version' => PHP_VERSION, 'sapi' => PHP_SAPI]);
 
-// 2. Extensiones requeridas
-$requiredExt = ['curl', 'dom', 'json', 'openssl', 'mbstring', 'pdo', 'pdo_sqlite'];
-$missing = array_filter($requiredExt, fn($e) => !extension_loaded($e));
-addCheck($checks, 'php_extensions', 'Extensiones PHP',
-    empty($missing) ? 'ok' : 'fail',
-    empty($missing) ? 'Todas presentes' : 'Faltan: ' . implode(', ', $missing),
-    ['required' => $requiredExt, 'missing' => array_values($missing)]
-);
+// 2. Extensiones. La de la base de datos depende de cuál se use.
+$isSqlite = Database::sqlitePath() !== null;
+$requiredExt = ['curl', 'dom', 'json', 'openssl', 'mbstring', 'pdo', $isSqlite ? 'pdo_sqlite' : 'pdo_mysql'];
+$missing = array_values(array_filter($requiredExt, fn($e) => !extension_loaded($e)));
+addCheck($checks, 'php_extensions', $t('ext'), $missing ? 'fail' : 'ok',
+    $missing ? $t('missing', ['list' => implode(', ', $missing)]) : $t('ext_ok'),
+    ['required' => $requiredExt, 'missing' => $missing]);
 
-// 3. fastcgi_finish_request (óptimo) o fallback
-$hasFastcgi = function_exists('fastcgi_finish_request');
-addCheck($checks, 'fastcgi_finish_request', 'Background processing',
-    $hasFastcgi ? 'ok' : 'warn',
-    $hasFastcgi ? 'fastcgi_finish_request disponible' : 'Modo fallback (ignore_user_abort). Funciona pero menos eficiente — considera cambiar a PHP-FPM',
-    ['sapi' => PHP_SAPI]
-);
+// 3. Responder y seguir trabajando
+$background = function_exists('fastcgi_finish_request') || function_exists('litespeed_finish_request');
+addCheck($checks, 'fastcgi_finish_request', $t('background'), $background ? 'ok' : 'warn',
+    $t($background ? 'background_ok' : 'background_warn'), ['sapi' => PHP_SAPI]);
 
-// 4. Carpetas writables críticas
+// 4. Carpetas en las que la app escribe
 $backendDir = dirname(__DIR__);
-$writables = [
-    'cache' => $backendDir . '/cache',
-    'logs' => $backendDir . '/logs',
-    'database' => $backendDir . '/database',
-];
+$writables = ['cache' => "$backendDir/cache", 'logs' => "$backendDir/logs", 'uploads' => "$backendDir/uploads", 'storage' => "$backendDir/storage"];
+if ($isSqlite) $writables['database'] = dirname((string) Database::sqlitePath());
 foreach ($writables as $key => $path) {
+    $label = $t('dir', ['dir' => $key]);
     if (!is_dir($path)) {
-        addCheck($checks, "dir_$key", "Carpeta $key/", 'fail',
-            'No existe: ' . basename($path) . '/',
-            ['path' => basename($path)]
-        );
+        addCheck($checks, "dir_$key", $label, 'fail', $t('dir_missing'), ['path' => basename($path)]);
         continue;
     }
-    $writable = is_writable($path);
-    // Test real: intentar escribir un archivo temporal
+    // is_writable puede equivocarse: se intenta escribir de verdad.
     $testFile = $path . '/.diag_test_' . uniqid();
-    $canWrite = $writable && @file_put_contents($testFile, 'x') !== false;
+    $canWrite = is_writable($path) && @file_put_contents($testFile, 'x') !== false;
     if ($canWrite) @unlink($testFile);
-
-    addCheck($checks, "dir_$key", "Carpeta $key/ escribible",
-        $canWrite ? 'ok' : 'fail',
-        $canWrite ? 'OK' : 'El proceso PHP no puede escribir. Ajustar permisos a 755.',
-        ['path' => basename($path), 'perms' => substr(sprintf('%o', @fileperms($path)), -4)]
-    );
+    addCheck($checks, "dir_$key", $label, $canWrite ? 'ok' : 'fail', $t($canWrite ? 'dir_ok' : 'dir_readonly'),
+        ['path' => basename($path), 'perms' => substr(sprintf('%o', @fileperms($path)), -4)]);
 }
 
-// 5. Base de datos accesible
+// 5. Base de datos
 try {
     $db = Database::getInstance();
     $db->initSchema();
     $driver = $db->driver();
-    $driverLabel = $driver === 'mysql' ? 'MySQL/MariaDB' : 'SQLite';
-
-    // Listado de tablas cross-driver: SHOW TABLES (MySQL) vs sqlite_master (SQLite).
     if ($driver === 'mysql') {
-        $rows = $db->query("SHOW TABLES");
-        $tableNames = array_map(fn($r) => reset($r), $rows);
+        $tableNames = array_map(fn($r) => reset($r), $db->query("SHOW TABLES"));
     } else {
-        $rows = $db->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'");
-        $tableNames = array_column($rows, 'name');
+        $tableNames = array_column($db->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"), 'name');
     }
-    $tableCount = count($tableNames);
-    addCheck($checks, 'db_connection', "Base de datos $driverLabel", 'ok',
-        "Operativa — $tableCount tablas",
-        ['driver' => $driver, 'tables' => $tableCount]
-    );
+    addCheck($checks, 'db_connection', $t('db'), 'ok',
+        $t('db_ok', ['driver' => $driver === 'mysql' ? 'MySQL/MariaDB' : 'SQLite', 'count' => count($tableNames)]),
+        ['driver' => $driver, 'tables' => count($tableNames)]);
 
-    // Check tablas críticas
     $requiredTables = ['audits', 'settings', 'audit_jobs', 'rate_limits', 'vulnerabilities'];
-    $missingTables = array_diff($requiredTables, $tableNames);
-    addCheck($checks, 'db_schema', 'Esquema de BD',
-        empty($missingTables) ? 'ok' : 'fail',
-        empty($missingTables) ? 'Todas las tablas presentes' : 'Faltan tablas: ' . implode(', ', $missingTables),
-        ['required' => $requiredTables, 'missing' => array_values($missingTables)]
-    );
+    $missingTables = array_values(array_diff($requiredTables, $tableNames));
+    addCheck($checks, 'db_schema', $t('schema'), $missingTables ? 'fail' : 'ok',
+        $missingTables ? $t('missing', ['list' => implode(', ', $missingTables)]) : $t('schema_ok'),
+        ['missing' => $missingTables]);
 
-    // Check is_pinned column — verifica que la migración 0001_initial corrió.
-    // PRAGMA table_info (SQLite) vs INFORMATION_SCHEMA.COLUMNS (MySQL).
-    $hasIsPinned = false;
-    if ($driver === 'mysql') {
-        $row = $db->queryOne(
-            "SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'audits' AND COLUMN_NAME = 'is_pinned'"
-        );
-        $hasIsPinned = $row !== null;
-    } else {
-        $cols = $db->query("PRAGMA table_info(audits)");
-        foreach ($cols as $c) {
-            if ($c['name'] === 'is_pinned') { $hasIsPinned = true; break; }
-        }
-    }
-    addCheck($checks, 'db_migration', 'Migraciones aplicadas',
-        $hasIsPinned ? 'ok' : 'warn',
-        $hasIsPinned ? 'Columna is_pinned presente' : 'Migración pendiente — corre `php database/migrate.php up`',
-        []
-    );
+    $pending = (new Migrator($db))->pending();
+    addCheck($checks, 'db_migration', $t('migrations'), $pending ? 'warn' : 'ok',
+        $pending ? $t('migrations_warn', ['count' => count($pending)]) : $t('migrations_ok'));
 } catch (Throwable $e) {
-    addCheck($checks, 'db_connection', 'Base de datos', 'fail',
-        'Error: ' . $e->getMessage(),
-        []
-    );
+    // Página pública: el mensaje del driver trae usuario, servidor y rutas.
+    // El código basta para saber qué pasa; el detalle queda en el registro.
+    Logger::error('diag: ' . $e->getMessage());
+    $code = preg_match('/\[(\d{4})\]/', $e->getMessage(), $m) ? $m[1] : (string) $e->getCode();
+    addCheck($checks, 'db_connection', $t('db'), 'fail', $t('db_fail', ['code' => $code]));
 }
 
-// 6. .env configurado
-$envKeys = [
-    'APP_ENV' => false,
-    'ADMIN_PASSWORD_HASH' => true,  // crítico
-    'ALLOWED_ORIGIN' => false,
-    'CRON_SECRET_TOKEN' => false,
-];
-$envProblems = [];
-$hasAdminHash = false;
-foreach ($envKeys as $key => $critical) {
-    $val = env($key, '');
-    if (empty($val)) {
-        if ($critical) $envProblems[] = "$key (crítico)";
-        else $envProblems[] = $key;
-    }
-    if ($key === 'ADMIN_PASSWORD_HASH' && !empty($val)) $hasAdminHash = true;
-}
-
-// Check también en DB (el setup wizard guarda ahí en vez de .env)
+// 6. Contraseña de administrador: en .env o en la base (la guarda el asistente)
+$hasAdminHash = !empty(env('ADMIN_PASSWORD_HASH', ''));
 if (!$hasAdminHash) {
     try {
-        $row = Database::getInstance()->queryOne("SELECT value FROM settings WHERE `key` = 'admin_password_hash'");
-        if ($row && !empty($row['value'])) $hasAdminHash = true;
+        $hasAdminHash = !empty(Database::getInstance()->scalar("SELECT value FROM settings WHERE `key` = 'admin_password_hash'"));
     } catch (Throwable $e) {}
 }
+addCheck($checks, 'env_admin_hash', $t('admin'), $hasAdminHash ? 'ok' : 'warn', $t($hasAdminHash ? 'admin_ok' : 'admin_warn'));
 
-addCheck($checks, 'env_admin_hash', 'Password admin configurada',
-    $hasAdminHash ? 'ok' : 'warn',
-    $hasAdminHash ? 'OK' : 'Primera instalación: ve a /admin para configurar la password',
-    []
-);
+// 7. Reescritura de direcciones (si llegamos vía /api/diag, funciona)
+$viaRewrite = str_contains($_SERVER['REQUEST_URI'] ?? '', '/api/diag');
+addCheck($checks, 'url_rewrite', $t('rewrite'), $viaRewrite ? 'ok' : 'warn', $t($viaRewrite ? 'rewrite_ok' : 'rewrite_warn'),
+    ['requestUri' => $_SERVER['REQUEST_URI'] ?? '']);
 
-// 7. URL Rewriting funcional (si llegamos aquí vía /api/diag, sí funciona)
-$viaRewrite = isset($_SERVER['REQUEST_URI']) && str_contains($_SERVER['REQUEST_URI'], '/api/diag');
-addCheck($checks, 'url_rewrite', 'URL rewriting del backend',
-    $viaRewrite ? 'ok' : 'warn',
-    $viaRewrite ? 'Apache rutea /api/* correctamente' : 'Respuesta vía path directo',
-    ['requestUri' => $_SERVER['REQUEST_URI'] ?? '']
-);
-
-// 8. Cron drain-queue activo (heurística: si hay jobs running > audit_stale, el cron no está corriendo)
+// 8. Cola: un trabajo "running" de hace rato es que nadie limpia
 try {
     $db = Database::getInstance();
-    $staleRunning = (int) $db->scalar(
-        "SELECT COUNT(*) FROM audit_jobs WHERE status = 'running' AND started_at < ?",
-        [$db->nowMinus(300)]
-    );
-    $totalJobs = (int) $db->scalar("SELECT COUNT(*) FROM audit_jobs");
-    if ($totalJobs === 0) {
-        addCheck($checks, 'cron_drain', 'Cron drain-queue', 'warn',
-            'Aún no hay jobs procesados — lanza un audit de prueba primero',
-            []
-        );
-    } elseif ($staleRunning > 0) {
-        addCheck($checks, 'cron_drain', 'Cron drain-queue', 'fail',
-            "Hay $staleRunning job(s) atascados en 'running' > 5 min. El cron */5 no está ejecutando drain-queue.php",
-            ['stuckJobs' => $staleRunning]
-        );
+    $stuck = (int) $db->scalar("SELECT COUNT(*) FROM audit_jobs WHERE status = 'running' AND started_at < ?", [$db->nowMinus(300)]);
+    if ($stuck > 0) {
+        addCheck($checks, 'cron_drain', $t('queue'), 'fail', $t('queue_stuck', ['count' => $stuck]), ['stuckJobs' => $stuck]);
+    } elseif ((int) $db->scalar("SELECT COUNT(*) FROM audit_jobs") === 0) {
+        addCheck($checks, 'cron_drain', $t('queue'), 'ok', $t('queue_empty'));
     } else {
-        addCheck($checks, 'cron_drain', 'Cron drain-queue', 'ok',
-            'Sin jobs atascados',
-            []
-        );
+        addCheck($checks, 'cron_drain', $t('queue'), 'ok', $t('queue_ok'));
     }
 } catch (Throwable $e) {
-    addCheck($checks, 'cron_drain', 'Cron drain-queue', 'warn', 'Check no disponible', []);
+    addCheck($checks, 'cron_drain', $t('queue'), 'warn', $t('unknown'));
 }
 
-// 9. Google PageSpeed conectable (check rápido, 3s timeout)
-try {
-    $ch = curl_init('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https://google.com&category=performance&strategy=mobile');
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 3,
-        CURLOPT_CONNECTTIMEOUT => 3,
-        CURLOPT_NOBODY => true,
-    ]);
+// 9. ¿Se llega a Google PageSpeed?
+$reachable = false;
+if (function_exists('curl_init')) {
+    $ch = curl_init('https://www.googleapis.com/discovery/v1/apis');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 3, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_NOBODY => true]);
     curl_exec($ch);
     $reachable = curl_errno($ch) === 0;
     curl_close($ch);
-    addCheck($checks, 'google_pagespeed', 'Google PageSpeed API',
-        $reachable ? 'ok' : 'warn',
-        $reachable ? 'Alcanzable (los audits podrán correr)' : 'No accesible — los audits fallarán en el paso performance',
-        []
-    );
-} catch (Throwable $e) {
-    addCheck($checks, 'google_pagespeed', 'Google PageSpeed API', 'warn', 'Check falló', []);
 }
+addCheck($checks, 'google_pagespeed', 'Google PageSpeed', $reachable ? 'ok' : 'warn', $t($reachable ? 'google_ok' : 'google_warn'));
 
-// 10. RAM del sistema (via SystemInfo si está disponible)
+// 10. Memoria del servidor
 try {
-    if (class_exists('SystemInfo')) {
-        $snap = SystemInfo::snapshot();
-        $ramLabel = $snap['totalRamMb'] !== null ? ($snap['totalRamMb'] . ' MB') : 'no detectable';
-        addCheck($checks, 'system_ram', 'Memoria RAM del servidor', 'ok',
-            "RAM: $ramLabel · Recomendado max_concurrent: " . ($snap['recommendedConcurrency'] ?? '?'),
-            $snap
-        );
-    }
+    $snap = SystemInfo::snapshot();
+    addCheck($checks, 'system_ram', $t('ram'), 'ok', $snap['totalRamMb'] !== null
+        ? $t('ram_ok', ['ram' => $snap['totalRamMb'], 'count' => $snap['recommendedConcurrency'] ?? '?'])
+        : $t('ram_unknown'));
 } catch (Throwable $e) {}
 
 } catch (Throwable $globalError) {
-    // Cualquier cosa que haya roto el flujo normal — la reportamos en el JSON
-    // en vez de dejar que PHP devuelva 500. El admin puede verlo en la UI.
-    addCheck($checks, 'diag_internal_error', 'Error interno del diagnóstico', 'fail',
-        'Diag abortó prematuramente: ' . $globalError->getMessage(),
-        ['file' => basename($globalError->getFile()), 'line' => $globalError->getLine()]
-    );
+    // Lo que haya roto el flujo normal va en el JSON, no en un 500.
+    Logger::error('diag: ' . $globalError->getMessage());
+    addCheck($checks, 'diag_internal_error', Translator::t('diagnostics.sys.internal'), 'fail',
+        Translator::t('diagnostics.sys.internal_msg', ['error' => get_class($globalError)]),
+        ['file' => basename($globalError->getFile()), 'line' => $globalError->getLine()]);
 }
 
 $summary = [

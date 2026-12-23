@@ -15,6 +15,7 @@ if ($domain === '') {
 
 try {
     $db = Database::getInstance();
+    ScoreSync::tick();
     // El alcance depende de la sesión:
     //   - admin → todos los análisis del dominio
     //   - usuario → solo los suyos

@@ -238,9 +238,6 @@ class AuditOrchestrator {
         $summary = Translator::has('modules.failed.summary')
             ? Translator::t('modules.failed.summary')
             : 'No fue posible analizar este módulo.';
-        $salesMessage = Translator::has("modules.sales.$id")
-            ? Translator::t("modules.sales.$id")
-            : ($defaults["sales_$id"] ?? '');
 
         return [
             'id' => $id,
@@ -251,7 +248,7 @@ class AuditOrchestrator {
             'weight' => $defaults[$weightKey] ?? 0.05,
             'metrics' => [],
             'summary' => $summary,
-            'salesMessage' => $salesMessage,
+            'salesMessage' => PublicTexts::get("sales_$id"),
         ];
     }
 

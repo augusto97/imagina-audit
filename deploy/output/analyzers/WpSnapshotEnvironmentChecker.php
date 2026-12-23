@@ -1,430 +1,189 @@
 <?php
 /**
- * Checks del snapshot sobre entorno servidor/PHP/WP: versiones, límites,
- * debug, auto-updates, caches.
+ * Checks del snapshot sobre el servidor y la configuración de WordPress:
+ * versiones, límites, depuración, caches y ajustes de seguridad.
  *
- * Sub-checker de WpSnapshotAnalyzer. Lee la estructura real del plugin
- * wp-snapshot (sections.environment.data, sections.performance.data,
- * sections.security.data.checks).
+ * Una opción de gusto o un valor de fábrica inofensivo (prefijo wp_, GD en vez
+ * de Imagick, editor de archivos) se informa sin nota: no es un problema.
  */
 
-class WpSnapshotEnvironmentChecker {
-    public function __construct(private array $snapshot) {}
+class WpSnapshotEnvironmentChecker extends WpSnapshotChecker {
+    /** Sin estas extensiones WordPress o sus plugins pierden funciones. */
+    private const NEEDED_EXTENSIONS = ['curl', 'mbstring', 'openssl', 'xml', 'zip', 'fileinfo'];
 
-    private function getSection(string $key): array {
-        return $this->snapshot['sections'][$key]['data'] ?? [];
-    }
+    /** Última rama antigua → [nota, clave] de cada motor de base de datos. */
+    private const DATABASE_AGE = [
+        'mysql' => [['5.7', 55, 'very_old'], ['8.0', 72, 'old']],
+        'mariadb' => [['10.3', 55, 'very_old'], ['10.6', 75, 'old']],
+    ];
 
-    /**
-     * Acceso al security.checks precalculado por el plugin. Cada check tiene
-     * { label, value, status: good|warning|critical|info, note }.
-     */
-    private function secCheck(string $key): ?array {
-        $checks = $this->getSection('security')['checks'] ?? [];
-        return $checks[$key] ?? null;
+    public function analyzeWpVersion(): ?array {
+        $version = (string) ($this->section('environment')['wp_version'] ?? '');
+        if ($version === '') return null;
+        ['state' => $state, 'score' => $score, 'latest' => $latest, 'patch' => $patch] = WpCoreVersion::assess($version);
+        $vars = ['version' => $version, 'latest' => $latest ?? '', 'patch' => $patch ?? $latest ?? ''];
+        return $this->metric('wp_version_internal', 'wpver', $version, $state, $score, $vars, ['current' => $version, 'latest' => $latest]);
     }
 
     public function analyzePhp(): array {
-        $env = $this->getSection('environment');
-        $phpVersion = $env['php_version'] ?? '';
-        $memLimit = $env['php_memory_limit'] ?? '';
-        $maxExec = (int) ($env['php_max_execution'] ?? 0);
-        $wpMemory = $env['wp_memory_limit'] ?? '';
-        $exts = $env['php_extensions'] ?? [];
+        $env = $this->section('environment');
+        $version = (string) ($env['php_version'] ?? '');
+        $memory = (string) ($env['php_memory_limit'] ?? '');
+        $wpMemory = (string) ($env['wp_memory_limit'] ?? '');
+        $seconds = (int) ($env['php_max_execution'] ?? 0);
+        $extensions = (array) ($env['php_extensions'] ?? []);
+        $details = ['phpVersion' => $version, 'memoryLimit' => $memory, 'wpMemoryLimit' => $wpMemory, 'maxExecution' => $seconds, 'extensions' => $extensions, 'missingExtensions' => []];
+        if ($version === '') return $this->metric('env_php', 'php', '', 'unknown', null, [], $details);
 
         $issues = [];
-        $score = 100;
+        $scores = [100];
+        $add = function (string $issue, int $score, array $vars = []) use (&$issues, &$scores): void {
+            $issues[] = self::text("php.issue.$issue", $vars);
+            $scores[] = $score;
+        };
 
-        if ($phpVersion === '') {
-            $score -= 20;
-        } elseif (version_compare($phpVersion, '8.0', '<')) {
-            $issues[] = Translator::t('wp_snapshot.php.issue.eol', ['version' => $phpVersion]);
-            $score -= 40;
-        } elseif (version_compare($phpVersion, '8.1', '<')) {
-            $issues[] = Translator::t('wp_snapshot.php.issue.outdated', ['version' => $phpVersion]);
-            $score -= 10;
+        $support = PhpSupport::status($version);
+        // Ubuntu, Debian y otros siguen corrigiendo versiones que PHP ya abandonó.
+        if ($support['state'] === 'ended' && !preg_match('/ubuntu|deb|\.el\d|\.remi/i', $version)) {
+            $add('eol', version_compare($support['branch'], '8.0', '<') ? 40 : 60, ['version' => $version, 'date' => $support['date'] ?? '—']);
         }
 
-        $memBytes = $this->parseSize($memLimit);
-        if ($memBytes > 0 && $memBytes < 256 * 1024 * 1024) {
-            $issues[] = Translator::t('wp_snapshot.php.issue.low_memory', ['value' => $memLimit]);
-            $score -= 15;
-        }
+        // WordPress solo sube la memoria de PHP, nunca la baja: vale la mayor.
+        $limits = array_filter([self::iniMegabytes($memory), self::iniMegabytes($wpMemory)], fn($mb) => $mb !== null);
+        $available = $limits ? max($limits) : null;
+        if ($available !== null && $available < 128) $add('low_memory', $available < 64 ? 55 : 75, ['value' => round($available) . 'M']);
+        if ($seconds > 0 && $seconds < 30) $add('low_exec', 75, ['value' => $seconds]);
 
-        $wpMemBytes = $this->parseSize($wpMemory);
-        if ($wpMemBytes > 0 && $wpMemBytes < 64 * 1024 * 1024) {
-            $issues[] = Translator::t('wp_snapshot.php.issue.low_wpmem', ['value' => $wpMemory]);
-            $score -= 10;
-        }
+        $missing = array_values(array_filter(self::NEEDED_EXTENSIONS, fn($name) => ($extensions[$name] ?? true) === false));
+        // Con GD o con Imagick alcanza para procesar imágenes.
+        if (($extensions['gd'] ?? true) === false && ($extensions['imagick'] ?? true) === false) $missing[] = 'gd';
+        if ($missing) $add('missing_ext', 65, ['list' => implode(', ', $missing)]);
 
-        if ($maxExec > 0 && $maxExec < 60) {
-            $issues[] = Translator::t('wp_snapshot.php.issue.low_exec', ['value' => $maxExec]);
-            $score -= 5;
-        }
-
-        $requiredExts = ['curl', 'gd', 'mbstring', 'openssl', 'xml', 'zip', 'intl', 'imagick', 'fileinfo'];
-        $missing = array_values(array_filter($requiredExts, fn($e) => isset($exts[$e]) && !$exts[$e]));
-        if (!empty($missing)) {
-            $issues[] = Translator::t('wp_snapshot.php.issue.missing_ext', ['list' => implode(', ', $missing)]);
-            $score -= count($missing) * 4;
-        }
-
-        return Scoring::createMetric(
-            'env_php',
-            Translator::t('wp_snapshot.php.name'),
-            $phpVersion,
-            $phpVersion
-                ? Translator::t('wp_snapshot.php.display.ok', ['version' => $phpVersion, 'memory' => $memLimit, 'exec' => $maxExec])
-                : Translator::t('wp_snapshot.php.display.none'),
-            Scoring::clamp($score),
-            empty($issues)
-                ? Translator::t('wp_snapshot.php.desc.ok', ['version' => $phpVersion, 'memory' => $memLimit, 'exec' => $maxExec])
-                : Translator::t('wp_snapshot.php.desc.bad', ['issues' => implode('; ', $issues)]),
-            !empty($issues) ? Translator::t('wp_snapshot.php.recommend') : '',
-            Translator::t('wp_snapshot.php.solution'),
-            ['phpVersion' => $phpVersion, 'memoryLimit' => $memLimit, 'wpMemoryLimit' => $wpMemory, 'maxExecution' => $maxExec, 'extensions' => $exts, 'missingExtensions' => $missing]
-        );
+        $vars = ['version' => $version, 'memory' => $memory ?: '—', 'exec' => $seconds, 'issues' => implode('; ', $issues)];
+        return $this->metric('env_php', 'php', $version, $issues ? 'bad' : 'ok', min($scores), $vars, ['missingExtensions' => $missing] + $details);
     }
 
     public function analyzeDatabase(): ?array {
-        $env = $this->getSection('environment');
-        $dbVersion = $env['db_version'] ?? '';
-        $dbType = $env['db_type'] ?? '';
-        if ($dbVersion === '') return null;
+        $env = $this->section('environment');
+        $raw = (string) ($env['db_version'] ?? '');
+        if ($raw === '') return null;
+        $type = (string) ($env['db_type'] ?? '');
+        $isMaria = stripos($type . $raw, 'maria') !== false;
+        // MariaDB puede anunciarse como "5.5.5-10.11.6-MariaDB": cuenta la segunda.
+        if (!preg_match('/(\d+\.\d+(?:\.\d+)?)-maria/i', $raw, $m) && !preg_match('/\d+\.\d+(?:\.\d+)?/', $raw, $m)) return null;
+        $version = $m[1] ?? $m[0];
 
-        // CUIDADO: (float) '10.11' = 10.11 y (float) '10.3' = 10.3, así que
-        // 10.11 < 10.3 como float es TRUE. Usamos version_compare para evitar
-        // ese false positive (MariaDB 10.11 es más nueva que 10.3).
-        $cleanVer = preg_replace('/[^0-9.]/', '', $dbVersion);
-        $isMaria = stripos($dbType, 'maria') !== false || stripos($dbVersion, 'maria') !== false;
-
-        $score = 100;
-        $recommend = '';
-        if ($isMaria) {
-            if (version_compare($cleanVer, '10.3', '<'))       { $score = 30; $recommend = Translator::t('wp_snapshot.envdb.recommend.maria_eol'); }
-            elseif (version_compare($cleanVer, '10.6', '<'))   { $score = 70; $recommend = Translator::t('wp_snapshot.envdb.recommend.maria_old'); }
-        } else {
-            if (version_compare($cleanVer, '5.7', '<'))        { $score = 20; $recommend = Translator::t('wp_snapshot.envdb.recommend.mysql_eol'); }
-            elseif (version_compare($cleanVer, '8.0', '<'))    { $score = 60; $recommend = Translator::t('wp_snapshot.envdb.recommend.mysql_old'); }
+        [$score, $state] = [100, 'ok'];
+        foreach (self::DATABASE_AGE[$isMaria ? 'mariadb' : 'mysql'] as [$limit, $limitScore, $limitState]) {
+            if (version_compare($version, $limit, '<')) {
+                [$score, $state] = [$limitScore, $limitState];
+                break;
+            }
         }
-
-        return Scoring::createMetric(
-            'env_database',
-            Translator::t('wp_snapshot.envdb.name'),
-            $dbVersion,
-            Translator::t('wp_snapshot.envdb.display', ['type' => $dbType, 'version' => $dbVersion]),
-            $score,
-            $score >= 100
-                ? Translator::t('wp_snapshot.envdb.desc.ok', ['type' => $dbType, 'version' => $dbVersion])
-                : Translator::t('wp_snapshot.envdb.desc.bad', ['type' => $dbType, 'version' => $dbVersion, 'recommend' => $recommend]),
-            $recommend,
-            Translator::t('wp_snapshot.envdb.solution'),
-            ['dbType' => $dbType, 'dbVersion' => $dbVersion, 'isMariaDB' => $isMaria]
-        );
-    }
-
-    public function analyzeWpVersion(): ?array {
-        $env = $this->getSection('environment');
-        $wpVersion = $env['wp_version'] ?? '';
-        if ($wpVersion === '') return null;
-
-        $defaults = require dirname(__DIR__) . '/config/defaults.php';
-        $latest = $defaults['latest_wp_version'] ?? '6.7.2';
-
-        $cmp = version_compare($wpVersion, $latest);
-        $score = $cmp >= 0 ? 100 : (version_compare($wpVersion, $latest, '<') && $this->majorDiff($wpVersion, $latest) >= 1 ? 50 : 80);
-
-        return Scoring::createMetric(
-            'wp_version_internal',
-            Translator::t('wp_snapshot.wpver.name'),
-            $wpVersion,
-            $cmp >= 0
-                ? Translator::t('wp_snapshot.wpver.display.current', ['version' => $wpVersion])
-                : Translator::t('wp_snapshot.wpver.display.old', ['version' => $wpVersion, 'latest' => $latest]),
-            $score,
-            $cmp >= 0
-                ? Translator::t('wp_snapshot.wpver.desc.current', ['version' => $wpVersion])
-                : Translator::t('wp_snapshot.wpver.desc.old', ['version' => $wpVersion, 'latest' => $latest]),
-            $cmp < 0 ? Translator::t('wp_snapshot.wpver.recommend', ['latest' => $latest]) : '',
-            Translator::t('wp_snapshot.wpver.solution'),
-            ['current' => $wpVersion, 'latest' => $latest]
-        );
+        $vars = ['type' => $isMaria ? 'MariaDB' : ($type ?: 'MySQL'), 'version' => $version, 'target' => $isMaria ? '10.11' : '8.4'];
+        return $this->metric('env_database', 'envdb', $raw, $state, $score, $vars, ['dbType' => $type, 'dbVersion' => $raw, 'isMariaDB' => $isMaria]);
     }
 
     public function analyzeUploadLimits(): ?array {
-        $env = $this->getSection('environment');
-        $upload = $env['php_max_upload'] ?? '';
-        $post = $env['php_post_max_size'] ?? '';
-        if ($upload === '' && $post === '') return null;
-
-        $uploadBytes = $this->parseSize($upload);
-        $mb = $uploadBytes / (1024 * 1024);
-        $score = $mb >= 64 ? 100 : ($mb >= 32 ? 85 : ($mb >= 8 ? 60 : 30));
-
-        return Scoring::createMetric(
-            'env_upload',
-            Translator::t('wp_snapshot.upload.name'),
-            $upload,
-            Translator::t('wp_snapshot.upload.display', ['upload' => $upload, 'post' => $post]),
-            $score,
-            $mb < 32
-                ? Translator::t('wp_snapshot.upload.desc.bad', ['upload' => $upload, 'post' => $post])
-                : Translator::t('wp_snapshot.upload.desc.ok', ['upload' => $upload, 'post' => $post]),
-            $mb < 32 ? Translator::t('wp_snapshot.upload.recommend') : '',
-            Translator::t('wp_snapshot.upload.solution'),
-            ['maxUpload' => $upload, 'postMax' => $post]
-        );
+        $env = $this->section('environment');
+        $upload = (string) ($env['php_max_upload'] ?? '');
+        $post = (string) ($env['php_post_max_size'] ?? '');
+        // Un archivo tiene que caber en los dos límites. En PHP, 0 es "sin límite".
+        $limits = array_filter([self::iniMegabytes($upload), self::iniMegabytes($post)]);
+        if (!$limits) return null;
+        $mb = min($limits);
+        [$state, $score] = $mb >= 32 ? ['ok', 100] : ($mb >= 8 ? ['small', null] : ['bad', 65]);
+        return $this->metric('env_upload', 'upload', $upload, $state, $score, ['upload' => $upload ?: '—', 'post' => $post ?: '—'], ['maxUpload' => $upload, 'postMax' => $post]);
     }
 
     public function analyzeWpDebug(): ?array {
-        // Prefer security.checks si está (el plugin ya hizo el scoring)
-        $check = $this->secCheck('wp_debug');
-        $displayCheck = $this->secCheck('wp_debug_display');
-
-        $env = $this->getSection('environment');
-        $debug = $check['value'] ?? ($env['wp_debug'] ?? false);
-        $display = $displayCheck['value'] ?? ($env['wp_debug_display'] ?? false);
-        $log = $env['wp_debug_log'] ?? false;
-
-        $isCritical = $debug && $display;
-        $isWarning = $debug && !$display;
-
-        return Scoring::createMetric(
-            'wp_debug',
-            Translator::t('wp_snapshot.wpdebug.name'),
-            $debug,
-            $isCritical
-                ? Translator::t('wp_snapshot.wpdebug.display.critical')
-                : ($debug ? Translator::t('wp_snapshot.wpdebug.display.warning') : Translator::t('wp_snapshot.wpdebug.display.off')),
-            $isCritical ? 10 : ($isWarning ? 70 : 100),
-            $isCritical
-                ? Translator::t('wp_snapshot.wpdebug.desc.critical')
-                : ($isWarning
-                    ? Translator::t('wp_snapshot.wpdebug.desc.warning')
-                    : Translator::t('wp_snapshot.wpdebug.desc.off')),
-            $isCritical
-                ? Translator::t('wp_snapshot.wpdebug.recommend.critical')
-                : ($isWarning ? Translator::t('wp_snapshot.wpdebug.recommend.warning') : ''),
-            Translator::t('wp_snapshot.wpdebug.solution'),
-            ['debug' => $debug, 'display' => $display, 'log' => $log]
-        );
+        $env = $this->section('environment');
+        $debug = $this->securityCheck('wp_debug')['value'] ?? $env['wp_debug'] ?? null;
+        if ($debug === null) return null;
+        $debug = (bool) $debug;
+        $display = (bool) ($this->securityCheck('wp_debug_display')['value'] ?? $env['wp_debug_display'] ?? false);
+        [$state, $score] = !$debug ? ['off', 100] : ($display ? ['visible', 55] : ['log', null]);
+        return $this->metric('wp_debug', 'wpdebug', $debug, $state, $score, [], ['debug' => $debug, 'display' => $display, 'log' => $env['wp_debug_log'] ?? false]);
     }
 
     public function analyzeFileEditing(): ?array {
-        $check = $this->secCheck('file_editing');
-        $disallow = $check['value'] ?? false;
-
-        return Scoring::createMetric(
-            'file_editing',
-            Translator::t('wp_snapshot.fileedit.name'),
-            $disallow,
-            $disallow ? Translator::t('wp_snapshot.fileedit.display.blocked') : Translator::t('wp_snapshot.fileedit.display.enabled'),
-            $disallow ? 100 : 60,
-            $disallow ? Translator::t('wp_snapshot.fileedit.desc.blocked') : Translator::t('wp_snapshot.fileedit.desc.enabled'),
-            !$disallow ? Translator::t('wp_snapshot.fileedit.recommend') : '',
-            Translator::t('wp_snapshot.fileedit.solution'),
-            ['disallow_file_edit' => $disallow]
-        );
+        $check = $this->securityCheck('file_editing');
+        if ($check === null) return null;
+        $blocked = (bool) ($check['value'] ?? false);
+        return $this->metric('file_editing', 'fileedit', $blocked, $blocked ? 'blocked' : 'enabled', $blocked ? 100 : null, [], ['disallow_file_edit' => $blocked]);
     }
 
     public function analyzeXmlRpc(): ?array {
-        $check = $this->secCheck('xmlrpc');
+        $check = $this->securityCheck('xmlrpc');
         if ($check === null) return null;
-
-        $xmlEnabled = $check['value'] ?? false;
-        return Scoring::createMetric(
-            'xmlrpc_status',
-            Translator::t('wp_snapshot.xmlrpc.name'),
-            $xmlEnabled,
-            $xmlEnabled ? Translator::t('wp_snapshot.xmlrpc.display.active') : Translator::t('wp_snapshot.xmlrpc.display.inactive'),
-            $xmlEnabled ? 50 : 100,
-            $xmlEnabled ? Translator::t('wp_snapshot.xmlrpc.desc.active') : Translator::t('wp_snapshot.xmlrpc.desc.inactive'),
-            $xmlEnabled ? Translator::t('wp_snapshot.xmlrpc.recommend') : '',
-            Translator::t('wp_snapshot.xmlrpc.solution'),
-            ['enabled' => $xmlEnabled]
-        );
+        $enabled = (bool) ($check['value'] ?? false);
+        return $this->metric('xmlrpc_status', 'xmlrpc', $enabled, $enabled ? 'active' : 'inactive', $enabled ? 75 : 100, [], ['enabled' => $enabled]);
     }
 
     public function analyzeAutoUpdates(): ?array {
-        $check = $this->secCheck('auto_updates_core');
+        $check = $this->securityCheck('auto_updates_core');
         if ($check === null) return null;
-
-        $enabled = $check['value'] ?? false;
-        return Scoring::createMetric(
-            'core_auto_updates',
-            Translator::t('wp_snapshot.autoupd.name'),
-            $enabled,
-            $enabled ? Translator::t('wp_snapshot.autoupd.display.enabled') : Translator::t('wp_snapshot.autoupd.display.manual'),
-            $enabled ? 100 : 70,
-            $enabled ? Translator::t('wp_snapshot.autoupd.desc.enabled') : Translator::t('wp_snapshot.autoupd.desc.manual'),
-            !$enabled ? Translator::t('wp_snapshot.autoupd.recommend') : '',
-            Translator::t('wp_snapshot.autoupd.solution'),
-            ['enabled' => $enabled]
-        );
+        $enabled = (bool) ($check['value'] ?? false);
+        // Actualizar a mano también es válido: se sugiere, no resta.
+        return $this->metric('core_auto_updates', 'autoupd', $enabled, $enabled ? 'enabled' : 'manual', $enabled ? 100 : null, [], ['enabled' => $enabled]);
     }
 
+    /** Cambiar el prefijo wp_ no protege de una inyección SQL: solo se informa. */
     public function analyzeDbPrefix(): ?array {
-        $check = $this->secCheck('db_prefix');
+        $check = $this->securityCheck('db_prefix');
         if ($check === null) return null;
-
-        $isCustom = $check['value'] ?? false;
-        $note = $check['note'] ?? '';
-
-        return Scoring::createMetric(
-            'db_prefix_status',
-            Translator::t('wp_snapshot.dbprefix.name'),
-            $isCustom,
-            $isCustom ? Translator::t('wp_snapshot.dbprefix.display.custom') : Translator::t('wp_snapshot.dbprefix.display.default'),
-            $isCustom ? 100 : 70,
-            $isCustom
-                ? Translator::t('wp_snapshot.dbprefix.desc.custom', ['note' => $note])
-                : Translator::t('wp_snapshot.dbprefix.desc.default'),
-            !$isCustom ? Translator::t('wp_snapshot.dbprefix.recommend') : '',
-            Translator::t('wp_snapshot.dbprefix.solution'),
-            ['isCustom' => $isCustom]
-        );
+        $custom = (bool) ($check['value'] ?? false);
+        return $this->metric('db_prefix_status', 'dbprefix', $custom, $custom ? 'custom' : 'default', null, [], ['isCustom' => $custom]);
     }
 
     public function analyzeSsl(): ?array {
-        $check = $this->secCheck('ssl');
-        if ($check === null) return null;
+        $check = $this->securityCheck('ssl');
+        $scheme = strtolower((string) parse_url((string) ($this->snapshot['site_url'] ?? ''), PHP_URL_SCHEME));
+        if ($check === null && $scheme === '') return null;
+        // Detrás de un proxy, PHP puede no ver el HTTPS: manda la dirección del sitio.
+        $active = $scheme === 'https' || ($scheme === '' && (bool) ($check['value'] ?? false));
+        return $this->metric('ssl_internal', 'sslint', $active, $active ? 'on' : 'off', $active ? 100 : 40, [], ['active' => $active]);
+    }
 
-        $active = $check['value'] ?? false;
-        return Scoring::createMetric(
-            'ssl_internal',
-            Translator::t('wp_snapshot.sslint.name'),
-            $active,
-            $active ? Translator::t('wp_snapshot.sslint.display.on') : Translator::t('wp_snapshot.sslint.display.off'),
-            $active ? 100 : 20,
-            $active ? Translator::t('wp_snapshot.sslint.desc.on') : Translator::t('wp_snapshot.sslint.desc.off'),
-            !$active ? Translator::t('wp_snapshot.sslint.recommend') : '',
-            Translator::t('wp_snapshot.sslint.solution'),
-            ['active' => $active]
+    public function analyzeObjectCache(): ?array {
+        $perf = $this->section('performance');
+        if (!isset($perf['object_cache_active'])) return null;
+        $active = (bool) $perf['object_cache_active'];
+        $type = (string) ($perf['object_cache_type'] ?? '');
+        return $this->metric(
+            'object_cache', 'objcache', $active, $active ? 'on' : 'off', $active ? 100 : null, ['type' => $type],
+            ['active' => $active, 'type' => $type, 'dropin' => $perf['object_cache_dropin'] ?? false]
         );
     }
 
-    public function analyzeObjectCache(): array {
-        $perf = $this->getSection('performance');
-        $active = $perf['object_cache_active'] ?? false;
-        $type = $perf['object_cache_type'] ?? 'None (default transient/DB cache)';
-        $dropin = $perf['object_cache_dropin'] ?? false;
-
-        $score = $active ? 100 : 40;
-
-        return Scoring::createMetric(
-            'object_cache',
-            Translator::t('wp_snapshot.objcache.name'),
-            $active,
-            $active ? Translator::t('wp_snapshot.objcache.display.on', ['type' => $type]) : Translator::t('wp_snapshot.objcache.display.off'),
-            $score,
-            $active
-                ? Translator::t('wp_snapshot.objcache.desc.on', ['type' => $type])
-                : Translator::t('wp_snapshot.objcache.desc.off'),
-            !$active ? Translator::t('wp_snapshot.objcache.recommend') : '',
-            Translator::t('wp_snapshot.objcache.solution'),
-            ['active' => $active, 'type' => $type, 'dropin' => $dropin]
-        );
+    /** El plugin solo ve otros plugins: el cache del servidor o del CDN no aparece aquí. */
+    public function analyzePageCache(): ?array {
+        $perf = $this->section('performance');
+        if (!isset($perf['page_cache_likely'])) return null;
+        $detected = (bool) $perf['page_cache_likely'];
+        return $this->metric('page_cache', 'pagecache', $detected, $detected ? 'on' : 'off', $detected ? 100 : null, [], ['detected' => $detected]);
     }
 
-    public function analyzePageCache(): array {
-        $perf = $this->getSection('performance');
-        $pageCache = $perf['page_cache_likely'] ?? false;
-
-        return Scoring::createMetric(
-            'page_cache',
-            Translator::t('wp_snapshot.pagecache.name'),
-            $pageCache,
-            $pageCache ? Translator::t('wp_snapshot.pagecache.display.on') : Translator::t('wp_snapshot.pagecache.display.off'),
-            $pageCache ? 100 : 50,
-            $pageCache ? Translator::t('wp_snapshot.pagecache.desc.on') : Translator::t('wp_snapshot.pagecache.desc.off'),
-            !$pageCache ? Translator::t('wp_snapshot.pagecache.recommend') : '',
-            Translator::t('wp_snapshot.pagecache.solution'),
-            ['detected' => $pageCache]
-        );
+    public function analyzeOpcache(): ?array {
+        $enabled = $this->section('performance')['opcache_enabled'] ?? $this->section('environment')['opcache_enabled'] ?? null;
+        if ($enabled === null) return null;
+        $enabled = (bool) $enabled;
+        return $this->metric('opcache', 'opcache', $enabled, $enabled ? 'on' : 'off', $enabled ? 100 : 60, [], ['enabled' => $enabled]);
     }
 
-    public function analyzeOpcache(): array {
-        $perf = $this->getSection('performance');
-        $env = $this->getSection('environment');
-        $enabled = $perf['opcache_enabled'] ?? ($env['opcache_enabled'] ?? false);
-
-        return Scoring::createMetric(
-            'opcache',
-            Translator::t('wp_snapshot.opcache.name'),
-            $enabled,
-            $enabled ? Translator::t('wp_snapshot.opcache.display.on') : Translator::t('wp_snapshot.opcache.display.off'),
-            $enabled ? 100 : 40,
-            $enabled ? Translator::t('wp_snapshot.opcache.desc.on') : Translator::t('wp_snapshot.opcache.desc.off'),
-            !$enabled ? Translator::t('wp_snapshot.opcache.recommend') : '',
-            Translator::t('wp_snapshot.opcache.solution'),
-            ['enabled' => $enabled]
-        );
-    }
-
-    public function analyzeImageEditor(): array {
-        $perf = $this->getSection('performance');
-        $editor = $perf['image_editor'] ?? 'default';
-
-        $isImagick = stripos($editor, 'imagick') !== false;
-        $score = $isImagick ? 100 : 70;
-
-        return Scoring::createMetric(
-            'image_editor',
-            Translator::t('wp_snapshot.imgedit.name'),
-            $editor,
-            Translator::t('wp_snapshot.imgedit.display', ['editor' => $editor]),
-            $score,
-            $isImagick
-                ? Translator::t('wp_snapshot.imgedit.desc.imagick', ['editor' => $editor])
-                : Translator::t('wp_snapshot.imgedit.desc.gd', ['editor' => $editor]),
-            !$isImagick ? Translator::t('wp_snapshot.imgedit.recommend') : '',
-            Translator::t('wp_snapshot.imgedit.solution'),
-            ['editor' => $editor]
-        );
+    /** GD e Imagick sirven por igual, incluso para WebP: solo se informa. */
+    public function analyzeImageEditor(): ?array {
+        $editor = (string) ($this->section('performance')['image_editor'] ?? '');
+        if ($editor === '') return null;
+        return $this->metric('image_editor', 'imgedit', $editor, 'any', null, ['editor' => str_ireplace(['WP_Image_Editor_', '_'], ['', ' '], $editor)], ['editor' => $editor]);
     }
 
     public function analyzePermalinks(): ?array {
-        $perf = $this->getSection('performance');
-        $permalink = $perf['permalink_structure'] ?? '';
-        if ($permalink === '') return null;
-
-        // /?p=123 o vacío = default (malo para SEO)
-        $isDefault = $permalink === '' || str_starts_with($permalink, '/?');
-
-        return Scoring::createMetric(
-            'permalinks',
-            Translator::t('wp_snapshot.perm.name'),
-            $permalink,
-            $isDefault ? Translator::t('wp_snapshot.perm.display.default') : Translator::t('wp_snapshot.perm.display.custom', ['structure' => $permalink]),
-            $isDefault ? 40 : 100,
-            $isDefault
-                ? Translator::t('wp_snapshot.perm.desc.default')
-                : Translator::t('wp_snapshot.perm.desc.custom', ['structure' => $permalink]),
-            $isDefault ? Translator::t('wp_snapshot.perm.recommend') : '',
-            Translator::t('wp_snapshot.perm.solution'),
-            ['structure' => $permalink]
-        );
-    }
-
-    private function majorDiff(string $v1, string $v2): int {
-        $p1 = (int) explode('.', $v1)[0];
-        $p2 = (int) explode('.', $v2)[0];
-        return abs($p1 - $p2);
-    }
-
-    private function parseSize(string $val): int {
-        if (empty($val)) return 0;
-        $val = trim($val);
-        if (preg_match('/^(\d+)\s*(\w+)?/', $val, $m)) {
-            $num = (int) $m[1];
-            $unit = strtolower($m[2] ?? '');
-            switch ($unit) {
-                case 'g': case 'gb': return $num * 1024 * 1024 * 1024;
-                case 'm': case 'mb': return $num * 1024 * 1024;
-                case 'k': case 'kb': return $num * 1024;
-                default: return $num;
-            }
-        }
-        return 0;
+        $perf = $this->section('performance');
+        if (!isset($perf['permalink_structure'])) return null;
+        $structure = trim((string) $perf['permalink_structure']);
+        // WordPress guarda vacía la estructura simple (?p=123).
+        $plain = $structure === '' || str_starts_with($structure, '/?');
+        return $this->metric('permalinks', 'perm', $structure, $plain ? 'default' : 'custom', $plain ? 65 : 100, ['structure' => $structure], ['structure' => $structure]);
     }
 }

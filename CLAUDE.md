@@ -3,7 +3,7 @@
 
 ---
 
-## 0. SESSION HANDOFF — Estado actual del proyecto (2026-11-19, v2.7.1)
+## 0. SESSION HANDOFF — Estado actual del proyecto (2026-12-23, v2.8.0)
 
 > Esta sección la mantiene Claude al final de cada conversación larga para
 > que la siguiente sesión retome sin reconstruir contexto. Reemplazar
@@ -11,67 +11,73 @@
 
 ### Versión y ramas
 
-- **v2.7.1** (v2.7.0 = primera versión con **actualizador automático desde GitHub Releases**).
-- Versión: fuente única en el archivo **`VERSION`** (raíz del repo). `deploy/build.sh` la copia al paquete
-  y genera `lib/BuildInfo.php`; `AppVersion::current()` la lee. Notas de cada versión en **`CHANGELOG.md`**
-  (sección `## vX.Y.Z`).
-- **Publicar una versión:** subir `VERSION` + añadir su sección en `CHANGELOG.md` en la rama de trabajo →
-  fusionar a `main` → el workflow `.github/workflows/release.yml` corre PHPUnit + build y crea el release
-  `vX.Y.Z` con `imagina-audit-X.Y.Z.zip`, `.sha256`, `manifest.json` e `installer.php`. Si el tag ya
-  existe no hace nada. `ci.yml` corre pruebas + typecheck en ramas de trabajo y PRs.
-- Rama de trabajo: `claude/analyze-wordpress-audit-app-D9hQR`. `main` se actualiza cuando el usuario lo pide.
-- **Rama `release`** (orphan, zip + README) se mantiene durante la transición (1–2 versiones) y luego se retira.
-  ¡Ojo! al hacer checkout de `release`, `git add -A` arrastra `node_modules`/`vendor` (no tiene .gitignore):
-  usar un `git worktree` aparte y añadir solo el zip y el README.
-- El usuario NO tiene terminal (GitHub web + panel ServerAvatar). Nunca pedirle comandos locales.
-  Las migraciones se aplican solas en cada request (`bootstrap.php` → `initSchema()`).
+- **v2.8.0** terminada en la rama de trabajo. Comprobar con `git log origin/main` si ya se publicó: `main` solo
+  se actualiza cuando el usuario lo autoriza (publicar puede instalarse solo en su servidor).
+- Versión: fuente única en el archivo **`VERSION`** (raíz). `deploy/build.sh` la copia al paquete y genera
+  `lib/BuildInfo.php`; `AppVersion::current()` la lee. Notas en **`CHANGELOG.md`** (`## vX.Y.Z`) y avisos previos a
+  instalar en `deploy/release-notices.json`.
+- **Publicar:** subir `VERSION` + sección en `CHANGELOG.md` → fusionar a `main` → `.github/workflows/release.yml`
+  corre pruebas + build y crea el release (`zip`, `.sha256`, `manifest.json`, `installer.php`). Si el tag existe no
+  hace nada. `ci.yml` corre PHPUnit (SQLite), typecheck, vitest y PHPUnit con MariaDB en ramas de trabajo.
+- `deploy/output/` SÍ está en git: reconstruirlo y confirmarlo con cada entrega.
+- Rama de trabajo: `claude/analyze-wordpress-audit-app-D9hQR`.
+- **Rama `release`** (orphan, zip + README): en transición, luego se retira. Usar un `git worktree` aparte y añadir
+  solo el zip y el README (no tiene .gitignore).
+- El usuario NO tiene terminal (GitHub web + panel ServerAvatar). Nunca pedirle comandos locales. Las migraciones se
+  aplican solas en cada request (`bootstrap.php` → `initSchema()`). Su cron de la cola va cada 5 minutos.
 
 ### Verificación antes de entregar (obligatorio — el usuario sufrió releases rotos)
 
-1. `php -l` de cada PHP tocado.
-2. Typecheck REAL: `cd frontend && ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json`
-   (`tsc --noEmit` a secas NO revisa nada: tsconfig.json es de solución con `files: []`).
-   Instalar deps con `npm install --legacy-peer-deps`.
-3. Lógica de backend end-to-end contra SQLite y MariaDB reales (se puede `apt-get install mariadb-server`).
-4. UI en Chromium headless (Playwright preinstalado) contra `php -S` con un router que sirva `deploy/output`.
-   La cuota pública de PageSpeed desde el sandbox está agotada (429): simular PSI con un `Fetcher` stub
-   cargado vía `require_once` al inicio del router (no con `-d auto_prepend_file`, no se aplica a workers).
+1. `php -l` de cada PHP tocado. El código debe correr en PHP 8.0.
+2. Typecheck REAL: `cd frontend && ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json` (`tsc --noEmit` a secas NO
+   revisa nada). Deps con `npm install --legacy-peer-deps`. Pruebas: `npm test`.
+3. `cd backend && php vendor/bin/phpunit --testsuite Unit` y la suite `MySQL` contra MariaDB real
+   (`TEST_DB_HOST/PORT/USER/PASSWORD/NAME`; `apt-get install mariadb-server`).
+4. UI en Chromium headless (Playwright preinstalado) contra `php -S` con un router que sirva `deploy/output`, **en
+   español y en inglés**: el usuario se ha quejado varias veces de textos mezclados. Revisar también axe y 390 px.
+   La cuota pública de PageSpeed desde el sandbox está agotada (429): `Fetcher::setTransport()` permite simularla.
+5. Si se toca el actualizador, la cola o las migraciones: instalar la versión anterior en un Apache real y actualizar
+   desde el panel contra un servidor de releases falso (`UPDATE_API_BASE` en `.env`), con un análisis en curso.
 
 ### Arquitectura clave
 
-- **DB cross-driver** (SQLite/MySQL) vía `Database` + Dialects. `$db->setting($k,$v)` es SETTER (upsert);
-  leer con `$db->scalar(...)` sobre `settings` (columna key entre backticks). Placeholders de migración:
-  `{{AUTO_PK}} {{NOW}} {{INT}} {{BOOL}} {{JSON}} {{TEXT_LONG}} {{BLOB}} {{TABLE_OPTIONS}}`. Blobs gzip
-  (JsonStore) SIEMPRE en `{{BLOB}}`/LONGBLOB, nunca JSON. Migraciones 0001–0004 aplicadas.
-- **Cola queue-only**: `audit.php` encola y responde 202; `QueueManager::kickDrain()` + `cron/drain-queue.php`;
-  `scan-progress.php` re-kickea mientras hay jobs `queued`. Dequeue atómico.
+- **DB cross-driver** vía `Database` + Dialects. `$db->setting($k,$v)` es SETTER; leer con `$db->scalar(...)`.
+  Placeholders de migración: `{{AUTO_PK}} {{NOW}} {{INT}} {{BOOL}} {{JSON}} {{TEXT_LONG}} {{BLOB}} {{TABLE_OPTIONS}}`.
+  Blobs gzip (JsonStore) SIEMPRE en `{{BLOB}}`. Migraciones 0001–0007.
+- **Cola queue-only**: `audit.php` encola y responde 202; `QueueManager::kickDrain()` (llamada interna firmada,
+  `SelfCall`) + `cron/drain-queue.php`; `scan-progress.php` re-kickea. Si la app se actualiza a mitad de un análisis,
+  el proceso lo detecta (`appWasUpdated()`) y lo devuelve a la cola sin gastar intento; el instalador automático y el
+  Migrator esperan a los análisis en curso.
+- **Escaneo**: `PageLoader`/`ScanPrefetcher` descargan una vez y en paralelo; cada analyzer devuelve
+  `ModuleResult::build()`. Lo que no se pudo medir lleva nota `null`, nunca 0.
+- **Nota**: solo `Scoring` la calcula; `Scoring::recalculate()` al leer y `ScoreSync` pone al día las guardadas
+  (`audits.score_rev`). Todo endpoint que liste notas llama a `ScoreSync::tick()`. Configurable en `/admin/scoring`.
+- **Idioma**: un informe se guarda en el idioma en que se pidió y siempre se enseña en él
+  (`PublicReport::open()` → `lang`; `ReportSummary::langOf()/inLang()`; en la web, `showInLanguage()`). Los textos
+  públicos editables (portada, menú, pie, cierre, mensajes de venta) son **por idioma**: `PublicTexts`
+  (`public_texts_{idioma}` en settings; los de fábrica en `locales/*/public_texts.php` y `modules.php`).
+- **i18n**: `frontend/src/i18n/locales/{en,es}.json` idéntico a `backend/locales/{en,es}/frontend.json`. La app carga
+  los textos por partes (`frontend/locales-plugin.ts`: core, report, client, app). Plurales `_one/_other`.
+  Español con tuteo y sin palabras en inglés cuando hay equivalente.
+- **Privacidad**: `PublicReport::teaser()` recorta en el servidor el modo gated (solo visitantes sin sesión); cada
+  visitante tiene su propia fila aunque el resultado salga de la caché (`AuditCache`, `source_audit_id`); borrar un
+  lead borra sus copias; las IP caducan a los 30 días.
+- **Avisos**: todo envío pasa por `Outbox` (correo SMTP y webhook firmado, con reintentos, `/admin/notifications`).
+  `LeadNotifier` avisa al equipo y al prospecto en ambos modos.
+- **Vigilancia** (`Monitor`, `/admin/monitoring`, página del cliente `/progress/{token}`), **Sitio completo**
+  (`SiteAudit`, hasta 100 páginas, `/site/{token}`), **Propuesta** (`Proposal`, `/proposal/{token}`), **Guías**
+  (`Guides`, `/admin/guides`), **Solo waterfall** (`/admin/waterfall`, `PerfLab`), **Laboratorio** (`PerfLab`).
+  Los avanza `cron/drain-queue.php`.
+- **Vista previa al compartir**: `/results/{id}` lo sirve `api/report.php` con sus metadatos (en nginx hace falta el
+  rewrite opcional de `deploy/nginx.conf`); la imagen, `api/report-image.php` + `ShareImage`.
+- **Copias**: `Backup` + `SqliteBackup`/`MysqlBackup` (se verifican al crear; antes de restaurar se guarda lo actual).
+- **Actualizador** (`/admin/updates`): `UpdateManager` (preflight → download → extract → backup → migrate → env →
+  switch → finalize), `ReleaseSource`, `EnvFile` (nunca `source`), `api/admin/update.php`, `api/update-migrate.php`
+  (corre el Migrator del paquete NUEVO), `api/update-auto.php`, `update-rescue.php` (raíz, autónomo). Nunca toca la
+  configuración de nginx/Caddy. La poda la hace la versión nueva al arrancar. `ExposureCheck` comprueba por HTTP qué
+  se puede descargar.
+- **Widget embebible** (`frontend/public/widget/imagina-audit-widget.js`, `/admin/embed`).
 - `session_write_close()` justo después de `Auth::requireAuth()` en endpoints lentos.
-- **Scoring honesto** configurable en `/admin/scoring`; `Scoring::recalculate()` al leer.
-- **Captura de leads** upfront/gated (`/admin/settings`); gating solo para visitantes no logueados.
-- **Widget embebible** (`frontend/public/widget/imagina-audit-widget.js`, `/admin/embed`): modos floating/inline,
-  temas/estilos, conversiones GTM/gtag, snippet con `?v={hash}` para invalidar caché.
-- **/admin/diagnostics**: pipeline de escaneo paso a paso con JSON copiable para soporte.
-- **Laboratorio de rendimiento** (v2.6.0, `/admin/performance-lab`): mediciones solo-PSI repetidas
-  (1 o mediana de 3; móvil/escritorio/ambos), sin lead/informe/caché. `lib/PerfLab.php` + `api/admin/perf-lab.php`
-  + tabla `perf_runs`. Ejecución por rondas guiadas por el navegador (`action=step`, reclamo atómico,
-  `ignore_user_abort`, reintento de rondas muertas a los 150 s, corte tras `runs+2` intentos). Cliente PSI
-  compartido con el auditor en `lib/PageSpeed.php`. Vista de waterfall reutilizable en
-  `components/admin/waterfall/WaterfallView.tsx` (la usan WaterfallPage y el laboratorio).
-- **Actualizador** (v2.7.0, `/admin/updates`): `lib/UpdateManager.php` (máquina de estados por pasos:
-  preflight → download → extract → backup → migrate → env → switch → finalize), `lib/ReleaseSource.php`
-  (GitHub, solo HTTPS + hosts de GitHub), `lib/EnvFile.php` (dotenv, nunca `source`), `api/admin/update.php`,
-  `api/update-migrate.php` (corre el Migrator del paquete NUEVO en otra petición: no mezclar clases de dos
-  versiones), `api/update-auto.php` (instalación automática disparada por `cron/drain-queue.php` →
-  `UpdateManager::cronTick()`), `update-rescue.php` (raíz, autónomo, revierte el journal). Sin symlinks:
-  se renombran las carpetas de código de la raíz; carpeta de trabajo en `../imagina_audit_data/updates`
-  (o `storage/updates`). Conserva 3 versiones previas y 5 copias de la base; la poda la hace la versión
-  nueva al arrancar (`UpdateManager::boot()` en bootstrap/index). Health: `/api/health.php?ready=1&expect=X`.
-  `lib/ExposureCheck.php` (v2.7.1): comprueba por HTTP real si carpetas internas / .env se pueden descargar
-  (nunca incluir `cron/`: la cola se dispara por HTTP). `ReleaseSource` cae a la URL de descarga directa
-  si la API de GitHub está limitada (60/h por IP).
-  Pruebas: `tests/Unit/UpdateManagerTest.php`, `EnvFileTest.php`, `ExposureCheckTest.php`.
-- **i18n**: `frontend/src/i18n/locales/{en,es}.json` debe quedar idéntico a `backend/locales/{en,es}/frontend.json`
-  (el backend sirve overrides dinámicos desde ese espejo).
 
 ### Reglas críticas (no romper)
 
@@ -82,19 +88,13 @@
 4. FKs ON, PK/FK `BIGINT` signed. Transacciones explícitas en mutaciones multi-tabla.
 5. No usar `isset()` para detectar éxito si la función puede devolver null válido (sentinel).
 6. No añadir cleanup en unmount que cancele polling compartido entre componentes (bug v2.3.4).
+7. Los enlaces que salen de la app (correo, webhook) usan `app_url`, nunca la cabecera Host.
 
 ### Pendientes / ideas
 
-- Wiki/base de conocimiento de soluciones para el informe técnico (propuesta "fase 1", no iniciada).
-- CI contra MySQL real (tests actuales en `backend/tests/Unit` corren contra SQLite).
-- Validar `backend/data/metrics-catalog.json` contra las métricas que emiten los analyzers.
-- `deploy/DEPLOY.md`: sección "la cola se atasca" → `/admin/queue` + `/admin/diagnostics`.
-
-### Archivos clave
-
-`backend/lib/{Database,Migrator,QueueManager,Scoring,PageSpeed,PerfLab,AppVersion,UpdateManager,ReleaseSource,EnvFile}.php`,
-`backend/config/defaults.php`, `backend/api/bootstrap.php`, `frontend/src/pages/AdminPage.tsx`,
-`frontend/src/components/admin/AdminSidebar.tsx`, `deploy/build.sh`.
+- Seguimiento de leads (estados, notas, recordatorios, origen de campaña): el usuario lo descartó por ahora.
+- Firma ed25519 de las versiones: descartada por ahora.
+- Probar PageSpeed en vivo con la clave del usuario (en el sandbox solo se probó con respuestas simuladas).
 
 ---
 

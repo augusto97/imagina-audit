@@ -9,10 +9,10 @@ return [
     'create_error'      => 'Error al crear el proyecto.',
     'update_error'      => 'Error al actualizar el proyecto.',
     'delete_error'      => 'Error al eliminar el proyecto.',
-    'url_duplicate'     => 'Ya tenés un proyecto para esta URL.',
+    'url_duplicate'     => 'Ya tienes un proyecto para esta dirección.',
     'quota_projects'    => 'Alcanzaste el límite de proyectos de tu plan ({{used}}/{{limit}}). Actualizá tu plan o eliminá un proyecto.',
     'no_plan'           => 'Tu cuenta no tiene plan asignado. Los proyectos no están disponibles.',
-    'not_owner'         => 'No tenés acceso a este proyecto.',
+    'not_owner'         => 'No tienes acceso a este proyecto.',
 
     // ——— Checklist ————————————————————————————————————————————————
     'checklist.fetch_error'      => 'Error al cargar el checklist.',
