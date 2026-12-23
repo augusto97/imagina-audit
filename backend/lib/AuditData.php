@@ -6,7 +6,7 @@
 final class AuditData {
 
     /** Tablas que guardan algo de un informe por `audit_id`. */
-    private const CHILDREN = ['audit_jobs', 'wp_snapshots', 'checklist_items'];
+    private const CHILDREN = ['audit_jobs', 'wp_snapshots', 'checklist_items', 'outbox', 'proposals'];
 
     /** Días que se conserva la IP de quien pidió un análisis. */
     public const IP_DAYS = 30;

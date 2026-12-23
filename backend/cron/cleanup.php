@@ -97,7 +97,8 @@ try {
             $stats['audits_retention'] = $db->execute(
                 "DELETE FROM audits
                  WHERE created_at < ?
-                 AND is_pinned = 0",
+                 AND is_pinned = 0
+                 AND NOT EXISTS (SELECT 1 FROM proposals p WHERE p.audit_id = audits.id)",
                 [$db->nowMinus($days * 86400)]
             );
             if ($stats['audits_retention'] > 0) {
@@ -112,6 +113,7 @@ try {
     try {
         $stats['orphans'] = AuditData::sweepOrphans($db);
         $stats['ips'] = AuditData::forgetIps($db);
+        $stats['outbox'] = Outbox::prune();
     } catch (Throwable $e) {
         $stats['errors'][] = 'datos personales: ' . $e->getMessage();
     }

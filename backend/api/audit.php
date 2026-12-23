@@ -142,7 +142,7 @@ if ($cached && is_array($result)) {
             }
         }
 
-        $contact = $db->queryOne("SELECT lead_name, lead_email, lead_whatsapp, global_score, global_level FROM audits WHERE id = ?", [$auditId]) ?? [];
+        $contact = $db->queryOne("SELECT lead_name, lead_email, lead_whatsapp FROM audits WHERE id = ?", [$auditId]) ?? [];
         $result['id'] = $auditId;
         Response::sendAndContinue([
             'cached' => true,
@@ -158,14 +158,7 @@ if ($cached && is_array($result)) {
         Response::error(Translator::t('api.audit.fetch_error'), 500);
     }
 
-    if ($newLead) {
-        QueueManager::notifyLead([
-            'domain' => $cached['domain'],
-            'url' => $cached['url'],
-            'globalScore' => $contact['global_score'] ?? $cached['global_score'],
-            'globalLevel' => $contact['global_level'] ?? $cached['global_level'],
-        ], $lead);
-    }
+    if ($newLead) LeadNotifier::captured($auditId, $lead, $isAdmin ? 'admin' : ($userId !== null ? 'user' : 'public'));
     exit;
 }
 
@@ -218,6 +211,7 @@ $leadData = [
     // salen en DEFAULT_LANG y el resumen acaba en inglés aunque el user
     // pidió el audit en español.
     'lang' => $lang,
+    'origin' => $isAdmin ? 'admin' : ($authUser ? 'user' : 'public'),
 ];
 
 // Arquitectura queue-only: SIEMPRE encolamos, nunca corremos el scan

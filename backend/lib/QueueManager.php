@@ -628,18 +628,11 @@ class QueueManager {
             return;
         }
 
-        // Notificar email si hay lead (solo aplica en modo 'upfront' — en
-        // 'gated' el lead se captura después vía capture-lead.php, que
-        // dispara su propia notificación).
-        self::notifyLead([
-            'domain' => $result['domain'],
-            'url' => $result['url'],
-            'globalScore' => $result['globalScore'],
-            'globalLevel' => $result['globalLevel'],
-        ], $leadData);
-
         self::markCompleted($auditId);
         AuditProgress::completed($auditId, 12);
+
+        // Al final: quien espera el informe no espera también al SMTP o al CRM.
+        LeadNotifier::captured($auditId, $leadData, (string) ($leadData['origin'] ?? 'public'));
     }
 
     /**
@@ -669,7 +662,7 @@ class QueueManager {
         $lead = LeadCapture::clean($leadData);
 
         $db->execute(
-            "INSERT INTO audits (id, url, domain, lead_name, lead_email, lead_whatsapp, lead_company, global_score, global_level, is_wordpress, scan_duration_ms, result_json, waterfall_json, lang, ip_address, user_id, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO audits (id, url, domain, lead_name, lead_email, lead_whatsapp, lead_company, global_score, global_level, is_wordpress, scan_duration_ms, result_json, waterfall_json, lang, ip_address, user_id, project_id, monitor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 $result['id'], $result['url'], $result['domain'],
                 LeadCapture::orNull($lead['leadName']), LeadCapture::orNull($lead['leadEmail']),
@@ -677,7 +670,7 @@ class QueueManager {
                 $result['globalScore'], $result['globalLevel'],
                 $result['isWordPress'] ? 1 : 0, $result['scanDurationMs'],
                 JsonStore::encode($result), JsonStore::encode($perfData), $lang, $ip,
-                $leadData['userId'] ?? null, $leadData['projectId'] ?? null,
+                $leadData['userId'] ?? null, $leadData['projectId'] ?? null, $leadData['monitorId'] ?? null,
             ]
         );
 
@@ -689,84 +682,5 @@ class QueueManager {
             }
         }
         return $result;
-    }
-
-    /**
-     * Envía al prospecto un email con el link a su informe completo.
-     * Lo usa el modo gated del bloque embed y el modo gated en general:
-     * tras dejar su email, recibe en su correo el acceso directo al audit.
-     * Refuerza el funnel (necesita poner un email real) y le da una razón
-     * para abrir el correo en la bandeja de entrada.
-     *
-     * Lee la URL base de settings.app_url; si no, falla en silencio sin
-     * bloquear el flujo (la notificación al admin ya se hizo).
-     */
-    public static function sendLeadAuditEmail(string $auditId, string $toEmail, array $audit): void {
-        if ($toEmail === '' || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) return;
-
-        try {
-            $db = Database::getInstance();
-
-            $base = (string) $db->scalar("SELECT value FROM settings WHERE `key` = 'app_url'");
-            $base = trim($base);
-            if ($base === '' || !preg_match('#^https?://#i', $base)) {
-                // Sin URL base no podemos armar un link absoluto que el
-                // cliente de email pueda hacer clickable. Mejor abortar
-                // que mandar un link relativo inservible.
-                Logger::warning('sendLeadAuditEmail saltado: settings.app_url vacío o inválido');
-                return;
-            }
-            $base = rtrim($base, '/');
-            $link = "$base/results/" . $auditId;
-
-            $domain = $audit['domain'] ?? '';
-            $score = $audit['globalScore'] ?? '?';
-            $companyName = (string) $db->scalar("SELECT value FROM settings WHERE `key` = 'company_name'") ?: 'Imagina Audit';
-
-            $subject = "Tu informe de $domain está listo (Score: $score/100)";
-            $body = "Hola,\n\n"
-                . "Gracias por usar $companyName. El informe completo de $domain ya está listo.\n\n"
-                . "Score global: $score/100\n\n"
-                . "Puedes ver el informe completo aquí:\n$link\n\n"
-                . "El informe incluye: análisis de seguridad, rendimiento, SEO, WordPress, móvil, infraestructura y conversión, con el plan de soluciones recomendado.\n\n"
-                . "Saludos,\nEl equipo de $companyName\n";
-
-            Mailer::send($toEmail, $subject, $body);
-        } catch (Throwable $e) {
-            Logger::warning('sendLeadAuditEmail error: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * Envía la notificación de "nuevo lead" al email del admin configurado
-     * en settings. No-op si no hay email/WhatsApp en el lead o si no hay
-     * destino configurado. Reutilizado por processJob (modo upfront) y
-     * capture-lead.php (modo gated / widget inline).
-     */
-    public static function notifyLead(array $audit, array $leadData): void {
-        try {
-            $leadEmail = trim($leadData['leadEmail'] ?? '');
-            $leadWhatsapp = trim($leadData['leadWhatsapp'] ?? '');
-            if (!$leadEmail && !$leadWhatsapp) return;
-
-            $db = Database::getInstance();
-            $notifRow = $db->queryOne("SELECT value FROM settings WHERE `key` = 'lead_notification_email'");
-            $notifEmail = $notifRow['value'] ?? '';
-            if (empty($notifEmail) || !filter_var($notifEmail, FILTER_VALIDATE_EMAIL)) return;
-
-            $score = $audit['globalScore'] ?? '?';
-            $leadName = trim($leadData['leadName'] ?? '') ?: 'No proporcionado';
-            $leadCompany = trim($leadData['leadCompany'] ?? '') ?: 'No proporcionado';
-            $subject = "Nuevo lead: {$audit['domain']} (Score: $score/100)";
-            $body = "Nuevo lead capturado en Imagina Audit\n\n"
-                . "Sitio: {$audit['url']}\n"
-                . "Score: $score/100 ({$audit['globalLevel']})\n\n"
-                . "Nombre: $leadName\nEmail: " . ($leadEmail ?: 'No proporcionado') . "\n"
-                . "WhatsApp: " . ($leadWhatsapp ?: 'No proporcionado') . "\n"
-                . "Empresa: $leadCompany\nFecha: " . date('d/m/Y H:i') . "\n";
-            Mailer::send($notifEmail, $subject, $body);
-        } catch (Throwable $e) {
-            Logger::warning('Error enviando notificación de lead: ' . $e->getMessage());
-        }
     }
 }

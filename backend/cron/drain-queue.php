@@ -89,6 +89,10 @@ try {
     // 1. Matar jobs huérfanos ('running' que llevan mucho tiempo)
     $reaped = QueueManager::reapStaleRunning();
 
+    // Sitios vigilados a los que les toca revisión: entran en la misma cola.
+    $monitor = new Monitor();
+    $monitor->enqueueDue();
+
     // 2. Drenar la cola si hay jobs 'queued' y slots libres
     $queued = QueueManager::queuedCount();
     $running = QueueManager::runningCount();
@@ -121,6 +125,11 @@ try {
         ]);
     }
     CronHealth::markRun('drain-queue', null, "processed=$processed");
+
+    // Resultados de la vigilancia, prospectos sin informe y avisos pendientes.
+    $monitor->collect();
+    LeadNotifier::sweepFailed();
+    Outbox::flush();
 
     // Actualizaciones: consulta GitHub como mucho 1 vez por hora y, si el
     // admin activó la instalación automática, la dispara por HTTP.

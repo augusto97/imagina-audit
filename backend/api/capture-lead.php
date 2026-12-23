@@ -58,7 +58,7 @@ try {
 
     $db = Database::getInstance();
     $audit = $db->queryOne(
-        "SELECT id, url, domain, global_score, global_level FROM audits WHERE id = ? AND is_deleted = 0",
+        "SELECT id FROM audits WHERE id = ? AND is_deleted = 0",
         [$auditId]
     );
     if (!$audit) {
@@ -75,11 +75,4 @@ try {
 
 Response::sendAndContinue(['unlocked' => true]);
 
-$auditMeta = [
-    'domain' => $audit['domain'],
-    'url' => $audit['url'],
-    'globalScore' => $audit['global_score'],
-    'globalLevel' => $audit['global_level'],
-];
-QueueManager::notifyLead($auditMeta, $lead);
-QueueManager::sendLeadAuditEmail($auditId, $lead['leadEmail'], $auditMeta);
+LeadNotifier::captured($auditId, $lead);

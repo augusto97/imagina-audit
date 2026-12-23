@@ -11,7 +11,7 @@ session_write_close();
 $filter = $_GET['filter'] ?? 'all';
 $search = is_string($_GET['search'] ?? null) ? trim($_GET['search']) : '';
 
-$where = '1=1';
+$where = 'monitor_id IS NULL';
 $params = [];
 
 switch ($filter) {
@@ -72,14 +72,15 @@ try {
 
     $out = fopen('php://output', 'w');
     $write = fn(array $cells) => fputcsv($out, array_map('csvCell', $cells), ',', '"', '');
-    $write(['Fecha', 'URL', 'Dominio', 'Nombre', 'Email', 'WhatsApp', 'Empresa', 'Score', 'Nivel', 'WordPress']);
+    $write(array_map(fn($c) => Translator::t("admin_api.export.$c"), ['date', 'url', 'domain', 'name', 'email', 'whatsapp', 'company', 'score', 'level', 'wordpress']));
 
     while ($rows) {
         foreach ($rows as $row) {
             $write([
                 $row['created_at'], $row['url'], $row['domain'],
                 $row['lead_name'], $row['lead_email'], $row['lead_whatsapp'], $row['lead_company'],
-                $row['global_score'], $row['global_level'], $row['is_wordpress'] ? 'Sí' : 'No',
+                $row['global_score'], Translator::t('email.level.' . ($row['global_level'] ?: 'unknown')),
+                Translator::t($row['is_wordpress'] ? 'admin_api.export.yes' : 'admin_api.export.no'),
             ]);
         }
         flush();

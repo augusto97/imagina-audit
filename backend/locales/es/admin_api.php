@@ -167,4 +167,27 @@ return [
     // ——— /admin/update.php (actualizaciones) ——————————————————————
     'update.invalid_repo'   => 'Repositorio inválido. Usa el formato propietario/repositorio.',
     'update.invalid_action' => 'Acción no válida.',
+
+    // ——— Exportación CSV de leads ————————————————————————————————
+    'export.date' => 'Fecha', 'export.url' => 'URL', 'export.domain' => 'Dominio', 'export.name' => 'Nombre',
+    'export.email' => 'Email', 'export.whatsapp' => 'WhatsApp', 'export.company' => 'Empresa',
+    'export.score' => 'Nota', 'export.level' => 'Nivel', 'export.wordpress' => 'WordPress',
+    'export.yes' => 'Sí', 'export.no' => 'No',
+
+    // ——— Configuración: avisos e impacto ——————————————————————————
+    'settings.invalid_appUrl'         => 'La dirección pública no es válida. Ejemplo: https://audit.tudominio.com',
+    'settings.invalid_leadWebhookUrl' => 'La dirección del webhook no es válida. Debe empezar por https://',
+    'settings.invalid_currency'       => 'La moneda debe ser un código de tres letras, como COP o USD.',
+
+    // ——— Bandeja de salida (correos y webhooks) ———————————————————
+    'outbox.mail_failed'  => 'El servidor de correo no aceptó el envío. Revisa la configuración SMTP.',
+    'outbox.not_found'    => 'Ese envío ya no está pendiente.',
+    'outbox.no_app_url'   => 'Falta la dirección pública de la app en Configuración general.',
+    'outbox.no_email'     => 'Este lead no tiene un email válido.',
+    'outbox.webhook_required' => 'Escribe primero la dirección del webhook.',
+
+    // ——— Vigilancia ————————————————————————————————————————————————
+    'monitor.lost'           => 'El análisis no llegó a ejecutarse. Comprueba el cron en Diagnóstico.',
+    'monitor.not_found'      => 'Sitio vigilado no encontrado.',
+    'monitor.invalid_action' => 'Acción no válida.',
 ];

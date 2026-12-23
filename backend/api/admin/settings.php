@@ -109,6 +109,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             'anthropicModel'         => $dbSettings['anthropic_model']           ?? 'claude-sonnet-4-5',
             'googleTranslateApiKey'  => !empty($dbSettings['google_translate_api_key']) ? '••••••••' : '',
             'leadNotificationEmail' => $dbSettings['lead_notification_email'] ?? '',
+            'appUrl' => $dbSettings['app_url'] ?? '',
+            'leadWebhookUrl' => $dbSettings['lead_webhook_url'] ?? '',
+            'leadWebhookSecret' => Outbox::secret(),
+            'prospectEmailEnabled' => settingsParseBool($dbSettings['prospect_email_enabled'] ?? null, true),
+            'prospectEmailNote' => $dbSettings['prospect_email_note'] ?? '',
+            'impactEnabled' => settingsParseBool($dbSettings['impact_enabled'] ?? null, $defaults['impact_enabled']),
+            'impactMonthlyVisits' => (int) ($dbSettings['impact_monthly_visits'] ?? $defaults['impact_monthly_visits']),
+            'impactConversionRate' => (float) ($dbSettings['impact_conversion_rate'] ?? $defaults['impact_conversion_rate']),
+            'impactAvgTicket' => (float) ($dbSettings['impact_avg_ticket'] ?? $defaults['impact_avg_ticket']),
+            'impactCurrency' => $dbSettings['impact_currency'] ?? $defaults['impact_currency'],
             'leadCaptureMode' => $dbSettings['lead_capture_mode'] ?? $defaults['lead_capture_mode'],
             'leadGateRequireEmail'    => isset($dbSettings['lead_gate_require_email'])    ? ($dbSettings['lead_gate_require_email'] === '1')    : $defaults['lead_gate_require_email'],
             'leadGateRequireName'     => isset($dbSettings['lead_gate_require_name'])     ? ($dbSettings['lead_gate_require_name'] === '1')     : $defaults['lead_gate_require_name'],
@@ -128,7 +138,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 'excellent' => (int) ($dbSettings['threshold_excellent'] ?? $defaults['threshold_excellent']),
                 'good' => (int) ($dbSettings['threshold_good'] ?? $defaults['threshold_good']),
                 'warning' => (int) ($dbSettings['threshold_warning'] ?? $defaults['threshold_warning']),
-                'critical' => (int) ($dbSettings['threshold_critical'] ?? $defaults['threshold_critical']),
             ],
             'salesMessages' => $salesMessages,
             'ctaTitle' => $dbSettings['cta_title'] ?? $defaults['cta_title'],
@@ -182,6 +191,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
                 $seconds = max(0, (int) $value) * 3600;
                 $db->setting('cache_ttl_seconds', (string) $seconds);
                 continue;
+            }
+
+            // Direcciones que la app usa para enviar datos o enlaces: mejor
+            // avisar ahora que descubrirlo cuando un aviso no llega.
+            if (in_array($key, ['appUrl', 'leadWebhookUrl'], true)) {
+                $value = trim((string) $value);
+                if ($value !== '' && (!preg_match('#^https?://[^/\s]+#i', $value) || !filter_var($value, FILTER_VALIDATE_URL))) {
+                    Response::error(Translator::t("admin_api.settings.invalid_$key"), 400);
+                }
+                if ($key === 'appUrl') $value = rtrim($value, '/');
+            }
+            // La clave la genera la app y solo se muestra.
+            if ($key === 'leadWebhookSecret') continue;
+            if (in_array($key, ['impactMonthlyVisits', 'impactConversionRate', 'impactAvgTicket'], true)) {
+                $value = max(0, (float) str_replace(',', '.', (string) $value));
+                if ($key === 'impactConversionRate') $value = min(100, $value);
+            }
+            if ($key === 'impactCurrency') {
+                $value = strtoupper(trim((string) $value));
+                if (!preg_match('/^[A-Z]{3}$/', $value)) Response::error(Translator::t('admin_api.settings.invalid_currency'), 400);
             }
 
             // Convertir camelCase a snake_case para la DB

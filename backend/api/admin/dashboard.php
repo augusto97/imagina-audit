@@ -15,6 +15,7 @@ Auth::requireAuth();
 
 try {
     $db = Database::getInstance();
+    ReportSummary::rememberContext();
     ScoreSync::tick();
 
     // ─── Audits: totales y segmentación ──────────────────────────────
@@ -23,19 +24,19 @@ try {
     $monthAgo = $db->nowMinus(30 * 86400);
     $hourAgo = $db->nowMinus(3600);
 
-    $totalAudits    = (int) $db->scalar("SELECT COUNT(*) FROM audits");
-    $auditsToday    = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE created_at >= ?", ["$today 00:00:00"]);
-    $auditsThisWeek = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE created_at >= ?", [$weekAgo]);
-    $auditsThisMonth = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE created_at >= ?", [$monthAgo]);
-    $averageScore   = round((float) ($db->scalar("SELECT AVG(global_score) FROM audits") ?? 0), 1);
-    $averageScore7d = round((float) ($db->scalar("SELECT AVG(global_score) FROM audits WHERE created_at >= ?", [$weekAgo]) ?? 0), 1);
+    $totalAudits    = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL");
+    $auditsToday    = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL AND created_at >= ?", ["$today 00:00:00"]);
+    $auditsThisWeek = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL AND created_at >= ?", [$weekAgo]);
+    $auditsThisMonth = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL AND created_at >= ?", [$monthAgo]);
+    $averageScore   = round((float) ($db->scalar("SELECT AVG(global_score) FROM audits WHERE monitor_id IS NULL") ?? 0), 1);
+    $averageScore7d = round((float) ($db->scalar("SELECT AVG(global_score) FROM audits WHERE monitor_id IS NULL AND created_at >= ?", [$weekAgo]) ?? 0), 1);
 
     $totalLeads = (int) $db->scalar(
-        "SELECT COUNT(*) FROM audits WHERE (lead_email IS NOT NULL AND lead_email != '') OR (lead_whatsapp IS NOT NULL AND lead_whatsapp != '')"
+        "SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL AND ((lead_email IS NOT NULL AND lead_email != '') OR (lead_whatsapp IS NOT NULL AND lead_whatsapp != ''))"
     );
     $conversionRate = $totalAudits > 0 ? round(($totalLeads / $totalAudits) * 100, 1) : 0;
 
-    $wpCount    = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE is_wordpress = 1");
+    $wpCount    = (int) $db->scalar("SELECT COUNT(*) FROM audits WHERE monitor_id IS NULL AND is_wordpress = 1");
     $nonWpCount = $totalAudits - $wpCount;
     $wpRate     = $totalAudits > 0 ? round(($wpCount / $totalAudits) * 100, 1) : 0;
 
@@ -48,7 +49,7 @@ try {
     // ─── Distribución de scores ──────────────────────────────────────
     // Mismos niveles (y umbrales) que el semáforo del informe.
     $dist = ['critical' => 0, 'warning' => 0, 'good' => 0, 'excellent' => 0];
-    foreach ($db->query("SELECT global_level, COUNT(*) AS c FROM audits GROUP BY global_level") as $r) {
+    foreach ($db->query("SELECT global_level, COUNT(*) AS c FROM audits WHERE monitor_id IS NULL GROUP BY global_level") as $r) {
         if (isset($dist[$r['global_level']])) $dist[$r['global_level']] = (int) $r['c'];
     }
 
@@ -59,7 +60,7 @@ try {
     $rawTrend = $db->query(
         "SELECT DATE(created_at) AS d, COUNT(*) AS c, ROUND(AVG(global_score), 1) AS avg_score
          FROM audits
-         WHERE created_at >= ?
+         WHERE monitor_id IS NULL AND created_at >= ?
          GROUP BY DATE(created_at)
          ORDER BY d ASC",
         [$monthAgo]
@@ -82,7 +83,7 @@ try {
     $recent = $db->query(
         "SELECT id, url, domain, lead_name, lead_email, lead_whatsapp, lead_company,
                 global_score, global_level, is_wordpress, is_pinned, created_at
-         FROM audits ORDER BY created_at DESC LIMIT 10"
+         FROM audits WHERE monitor_id IS NULL ORDER BY created_at DESC LIMIT 10"
     );
     $recentAudits = array_map(fn($r) => [
         'id'             => $r['id'],
@@ -103,7 +104,7 @@ try {
     // ─── Dominios recurrentes con tendencia ──────────────────────────
     $recurring = $db->query(
         "SELECT domain, COUNT(*) as total, MAX(global_score) as best_score, MIN(global_score) as worst_score
-         FROM audits
+         FROM audits WHERE monitor_id IS NULL
          GROUP BY domain HAVING COUNT(*) > 1
          ORDER BY COUNT(*) DESC LIMIT 10"
     );
@@ -120,7 +121,7 @@ try {
         // filas, despreciable).
         $allScores = $db->query(
             "SELECT id, domain, global_score, global_level, created_at
-             FROM audits WHERE domain IN ($placeholders)
+             FROM audits WHERE monitor_id IS NULL AND domain IN ($placeholders)
              ORDER BY domain, created_at DESC",
             $domains
         );
