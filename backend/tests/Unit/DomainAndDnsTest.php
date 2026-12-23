@@ -45,6 +45,14 @@ final class DomainAndDnsTest extends ScanTestCase
     }
 
     #[Test]
+    public function a_second_dns_service_answers_when_the_first_fails(): void
+    {
+        $this->serve('https://dns.google/resolve?name=sitio.com&type=MX', '<html>Error 502</html>', 502);
+        $this->serveJson('https://cloudflare-dns.com/dns-query?name=sitio.com&type=MX', ['Status' => 0, 'Answer' => [['type' => 15, 'data' => '10 mx.sitio.com.']]]);
+        $this->assertSame(['10 mx.sitio.com.'], DnsLookup::records('sitio.com', 'MX'));
+    }
+
+    #[Test]
     public function dnssec_reads_the_ds_record(): void
     {
         $this->serveDns('firmado.com', 'DS', ['2371 13 2 ABCD']);

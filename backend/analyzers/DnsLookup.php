@@ -29,7 +29,7 @@ class DnsLookup {
         if ($records !== null) return $records;
 
         $backup = self::spec($name, $type);
-        $backup['url'] = 'https://cloudflare-dns.com/dns-query?ct=application/dns-json&name=' . rawurlencode($name) . "&type=$type";
+        $backup['url'] = 'https://cloudflare-dns.com/dns-query?name=' . rawurlencode($name) . "&type=$type";
         return self::parse(RemoteJson::one($backup, 5)['data'], $type);
     }
 

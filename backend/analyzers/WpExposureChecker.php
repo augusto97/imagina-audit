@@ -84,6 +84,16 @@ class WpExposureChecker {
         $response = Fetcher::get("{$this->urls->wpSite}/xmlrpc.php", 6, false, 0);
         // El propio WordPress lo dice con esta frase; un 200 o 405 a secas no prueba nada.
         $active = stripos($response['body'], 'XML-RPC server accepts POST requests only') !== false;
+        // Algunos servidores rechazan la visita normal y sí atienden las órdenes,
+        // que es lo que usa un atacante. Se pide solo la lista de funciones.
+        if (!$active && $response['statusCode'] === 405) {
+            $response = Fetcher::post(
+                "{$this->urls->wpSite}/xmlrpc.php",
+                '<?xml version="1.0"?><methodCall><methodName>system.listMethods</methodName></methodCall>',
+                6
+            );
+            $active = str_contains($response['body'], '<string>wp.getUsersBlogs</string>');
+        }
         if (!$active && !Fetcher::conclusive($response)) return $this->metric('xmlrpc_active', 'xmlrpc', null, null, 'unknown');
         return $this->metric('xmlrpc_active', 'xmlrpc', $active, $active ? 75 : 100, $active ? 'active' : 'inactive');
     }

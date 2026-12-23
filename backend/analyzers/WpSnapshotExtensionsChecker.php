@@ -2,253 +2,136 @@
 /**
  * Checks del snapshot sobre plugins y temas.
  *
- * Sub-checker de WpSnapshotAnalyzer. Lee la estructura real del plugin
- * wp-snapshot: cada plugin tiene { file, name, version, is_active,
- * has_update, update_version, auto_update, requires_wp, requires_php,
- * network_active, ... }.
+ * Cada plugin trae { file, name, version, is_active, has_update,
+ * update_version, auto_update, ... }.
  */
 
-class WpSnapshotExtensionsChecker {
-    public function __construct(private array $snapshot) {}
+class WpSnapshotExtensionsChecker extends WpSnapshotChecker {
+    /** Con menos plugins ni se menciona la cantidad. */
+    private const MANY_PLUGINS = 30;
 
-    private function getSection(string $key): array {
-        return $this->snapshot['sections'][$key]['data'] ?? [];
+    /** Lista de plugins, o null si el snapshot no la trae. */
+    private function plugins(): ?array {
+        $list = $this->section('plugins')['plugins'] ?? null;
+        return is_array($list) && $list ? array_values(array_filter($list, 'is_array')) : null;
+    }
+
+    private static function describe(array $plugin): array {
+        return [
+            'name' => $plugin['name'] ?? $plugin['file'] ?? '?',
+            'slug' => explode('/', (string) ($plugin['file'] ?? ''))[0],
+            'author' => $plugin['author'] ?? '',
+        ];
     }
 
     public function analyzePluginsOutdated(): ?array {
-        $plugins = $this->getSection('plugins');
-        if (empty($plugins)) return null;
-
-        $total = $plugins['total_plugins'] ?? 0;
-        $updateAvailable = $plugins['update_available'] ?? 0;
-        $list = $plugins['plugins'] ?? [];
+        $plugins = $this->plugins();
+        if ($plugins === null) return null;
 
         $outdated = [];
-        foreach ($list as $p) {
+        $penalty = 0;
+        foreach ($plugins as $p) {
             if (!($p['has_update'] ?? false)) continue;
-            $outdated[] = [
-                'name' => $p['name'] ?? $p['file'] ?? '?',
-                'slug' => $this->slugFromFile($p['file'] ?? ''),
-                'current' => $p['version'] ?? '?',
-                'update' => $p['update_version'] ?? '?',
-                'active' => (bool) ($p['is_active'] ?? false),
-                'autoUpdate' => (bool) ($p['auto_update'] ?? false),
-                'author' => $p['author'] ?? '',
-            ];
+            $current = (string) ($p['version'] ?? '?');
+            $update = (string) ($p['update_version'] ?? '?');
+            $active = (bool) ($p['is_active'] ?? false);
+            $outdated[] = self::describe($p) + ['current' => $current, 'update' => $update, 'active' => $active, 'autoUpdate' => (bool) ($p['auto_update'] ?? false)];
+            // Lo mismo que en el módulo de WordPress: pesa más un cambio de versión mayor.
+            $penalty += $active ? ((int) $current < (int) $update ? 15 : 8) : 4;
         }
-
-        // Score: cada plugin pendiente resta. Los activos pesan más que inactivos.
-        $activeOutdated = count(array_filter($outdated, fn($p) => $p['active']));
-        $score = Scoring::clamp(100 - ($activeOutdated * 10) - ((count($outdated) - $activeOutdated) * 4));
-
-        $outdatedCount = count($outdated);
-        return Scoring::createMetric(
-            'plugins_outdated',
-            Translator::t('wp_snapshot.pluginsout.name'),
-            $outdatedCount,
-            $outdatedCount === 0
-                ? Translator::t('wp_snapshot.pluginsout.display.ok', ['total' => $total])
-                : Translator::t('wp_snapshot.pluginsout.display.bad', ['outdated' => $outdatedCount, 'total' => $total]),
-            $score,
-            $outdatedCount === 0
-                ? Translator::t('wp_snapshot.pluginsout.desc.ok', ['total' => $total])
-                : Translator::t('wp_snapshot.pluginsout.desc.bad', ['outdated' => $outdatedCount, 'active' => $activeOutdated]),
-            $outdatedCount > 0 ? Translator::t('wp_snapshot.pluginsout.recommend') : '',
-            Translator::t('wp_snapshot.pluginsout.solution'),
-            ['total' => $total, 'updateAvailable' => $updateAvailable, 'outdated' => $outdated]
+        $total = count($plugins);
+        $vars = ['total' => $total, 'outdated' => count($outdated), 'active' => count(array_filter($outdated, fn($p) => $p['active']))];
+        return $this->metric(
+            'plugins_outdated', 'pluginsout', count($outdated), $outdated ? 'bad' : 'ok', max(50, 100 - $penalty), $vars,
+            ['total' => $total, 'updateAvailable' => count($outdated), 'outdated' => $outdated]
         );
     }
 
     public function analyzePluginsInactive(): ?array {
-        $plugins = $this->getSection('plugins');
-        if (empty($plugins)) return null;
-
-        $list = $plugins['plugins'] ?? [];
-        $inactive = array_values(array_filter($list, fn($p) => !($p['is_active'] ?? false)));
+        $plugins = $this->plugins();
+        if ($plugins === null) return null;
+        $inactive = array_values(array_filter($plugins, fn($p) => !($p['is_active'] ?? false)));
         $count = count($inactive);
-
-        $inactiveDetails = array_map(fn($p) => [
-            'name' => $p['name'] ?? $p['file'] ?? '?',
-            'slug' => $this->slugFromFile($p['file'] ?? ''),
-            'version' => $p['version'] ?? '?',
-            'author' => $p['author'] ?? '',
-            'hasUpdate' => (bool) ($p['has_update'] ?? false),
-        ], $inactive);
-
-        $score = $count === 0 ? 100 : ($count <= 2 ? 85 : ($count <= 5 ? 60 : 30));
-
-        return Scoring::createMetric(
-            'plugins_inactive',
-            Translator::t('wp_snapshot.pluginsinact.name'),
-            $count,
-            $count === 0 ? Translator::t('wp_snapshot.pluginsinact.display.ok') : Translator::t('wp_snapshot.pluginsinact.display.bad', ['count' => $count]),
-            $score,
-            $count === 0
-                ? Translator::t('wp_snapshot.pluginsinact.desc.ok')
-                : Translator::t('wp_snapshot.pluginsinact.desc.bad', ['count' => $count]),
-            $count > 0 ? Translator::t('wp_snapshot.pluginsinact.recommend') : '',
-            Translator::t('wp_snapshot.pluginsinact.solution'),
-            ['count' => $count, 'list' => $inactiveDetails]
-        );
+        $list = array_map(fn($p) => self::describe($p) + ['version' => $p['version'] ?? '?', 'hasUpdate' => (bool) ($p['has_update'] ?? false)], $inactive);
+        $score = match (true) {
+            $count === 0 => 100,
+            $count <= 2 => 85,
+            $count <= 5 => 75,
+            default => 65,
+        };
+        return $this->metric('plugins_inactive', 'pluginsinact', $count, $count ? 'bad' : 'ok', $score, ['count' => $count], ['count' => $count, 'list' => $list]);
     }
 
+    /** La cantidad no dice si el sitio es lento: importa qué hace cada plugin. */
     public function analyzePluginOverload(): ?array {
-        $plugins = $this->getSection('plugins');
-        if (empty($plugins)) return null;
-
-        $active = $plugins['active_count'] ?? 0;
-        if ($active < 15) return null;
-
-        $score = $active <= 20 ? 80 : ($active <= 30 ? 60 : ($active <= 40 ? 40 : 20));
-
-        return Scoring::createMetric(
-            'plugin_overload',
-            Translator::t('wp_snapshot.overload.name'),
-            $active,
-            Translator::t('wp_snapshot.overload.display', ['count' => $active]),
-            $score,
-            Translator::t('wp_snapshot.overload.desc', ['count' => $active]),
-            $active > 30
-                ? Translator::t('wp_snapshot.overload.recommend.heavy')
-                : Translator::t('wp_snapshot.overload.recommend.normal'),
-            Translator::t('wp_snapshot.overload.solution'),
-            ['activeCount' => $active, 'total' => $plugins['total_plugins'] ?? 0]
-        );
+        $plugins = $this->plugins();
+        $active = count(array_filter($plugins ?? [], fn($p) => $p['is_active'] ?? false));
+        if ($active < self::MANY_PLUGINS) return null;
+        return $this->metric('plugin_overload', 'overload', $active, 'many', null, ['count' => $active], ['activeCount' => $active, 'total' => count($plugins)]);
     }
 
+    /** Actualizar a mano y probando antes también es correcto: solo se informa. */
     public function analyzeAutoUpdatePlugins(): ?array {
-        $plugins = $this->getSection('plugins');
-        if (empty($plugins)) return null;
-
-        $list = $plugins['plugins'] ?? [];
-        $activeList = array_values(array_filter($list, fn($p) => $p['is_active'] ?? false));
-        $total = count($activeList);
-        if ($total === 0) return null;
-
-        $withAutoUpdate = count(array_filter($activeList, fn($p) => $p['auto_update'] ?? false));
-        $pct = $total > 0 ? ($withAutoUpdate / $total) * 100 : 0;
-
-        $score = $pct >= 80 ? 100 : ($pct >= 50 ? 75 : ($pct >= 20 ? 55 : 35));
-
-        $withoutAutoUpdate = array_values(array_filter($activeList, fn($p) => !($p['auto_update'] ?? false)));
-        $withoutAutoUpdateList = array_map(fn($p) => $p['name'] ?? '?', $withoutAutoUpdate);
-
-        $params = ['withAuto' => $withAutoUpdate, 'total' => $total, 'pct' => round($pct)];
-        return Scoring::createMetric(
-            'plugins_auto_update',
-            Translator::t('wp_snapshot.pluginsauto.name'),
-            $withAutoUpdate,
-            Translator::t('wp_snapshot.pluginsauto.display', $params),
-            $score,
-            Translator::t('wp_snapshot.pluginsauto.desc.prefix', $params)
-                . ($pct >= 80 ? Translator::t('wp_snapshot.pluginsauto.desc.good') : Translator::t('wp_snapshot.pluginsauto.desc.bad')),
-            $pct < 80 ? Translator::t('wp_snapshot.pluginsauto.recommend') : '',
-            Translator::t('wp_snapshot.pluginsauto.solution'),
-            ['withAutoUpdate' => $withAutoUpdate, 'total' => $total, 'withoutAutoUpdate' => array_slice($withoutAutoUpdateList, 0, 15)]
+        $active = array_filter($this->plugins() ?? [], fn($p) => $p['is_active'] ?? false);
+        if (!$active) return null;
+        $manual = array_filter($active, fn($p) => !($p['auto_update'] ?? false));
+        $withAuto = count($active) - count($manual);
+        return $this->metric(
+            'plugins_auto_update', 'pluginsauto', $withAuto, $manual ? 'some' : 'all', null,
+            ['withAuto' => $withAuto, 'total' => count($active)],
+            ['withAutoUpdate' => $withAuto, 'total' => count($active), 'withoutAutoUpdate' => array_slice(array_map(fn($p) => $p['name'] ?? '?', array_values($manual)), 0, 15)]
         );
     }
 
     public function analyzeMuPluginsDropins(): ?array {
-        $plugins = $this->getSection('plugins');
-        if (empty($plugins)) return null;
-
-        $mu = $plugins['mu_plugins'] ?? [];
-        $dropins = $plugins['dropins'] ?? [];
-        $total = count($mu) + count($dropins);
-        if ($total === 0) return null;
-
-        // Los mu-plugins son interesantes para el admin pero no afectan score
+        $plugins = $this->section('plugins');
+        $groups = ['mu-plugin' => (array) ($plugins['mu_plugins'] ?? []), 'dropin' => (array) ($plugins['dropins'] ?? [])];
         $items = [];
-        foreach ($mu as $m) $items[] = ['type' => 'mu-plugin', 'name' => $m['name'] ?? $m['file'] ?? '?', 'version' => $m['version'] ?? '', 'author' => $m['author'] ?? ''];
-        foreach ($dropins as $d) $items[] = ['type' => 'dropin', 'name' => $d['name'] ?? $d['file'] ?? '?', 'version' => $d['version'] ?? '', 'author' => $d['author'] ?? ''];
-
-        return Scoring::createMetric(
-            'mu_plugins_dropins',
-            Translator::t('wp_snapshot.mudrop.name'),
-            $total,
-            Translator::t('wp_snapshot.mudrop.display', ['mu' => count($mu), 'drop' => count($dropins)]),
-            null,
-            Translator::t('wp_snapshot.mudrop.desc', ['total' => $total]),
-            Translator::t('wp_snapshot.mudrop.recommend'),
-            Translator::t('wp_snapshot.mudrop.solution'),
-            ['mu' => $mu, 'dropins' => $dropins, 'items' => $items]
+        foreach ($groups as $type => $list) {
+            foreach ($list as $p) $items[] = ['type' => $type, 'name' => $p['name'] ?? $p['file'] ?? '?', 'version' => $p['version'] ?? '', 'author' => $p['author'] ?? ''];
+        }
+        if (!$items) return null;
+        return $this->metric(
+            'mu_plugins_dropins', 'mudrop', count($items), 'found', null,
+            ['mu' => count($groups['mu-plugin']), 'drop' => count($groups['dropin']), 'total' => count($items)],
+            ['mu' => $groups['mu-plugin'], 'dropins' => $groups['dropin'], 'items' => $items]
         );
     }
 
+    /** No tener tema hijo no es un fallo: solo hace falta para modificar el código. */
     public function analyzeTheme(): ?array {
-        $themes = $this->getSection('themes');
-        if (empty($themes)) return null;
-
-        $active = $themes['active_theme'] ?? [];
-        if (empty($active)) return null;
-
-        $name = $active['name'] ?? Translator::t('wp_snapshot.theme.unknown');
-        $version = $active['version'] ?? '';
-        $hasUpdate = (bool) ($active['has_update'] ?? false);
-        $isChild = (bool) ($active['is_child_theme'] ?? false);
-        $isBlock = (bool) ($active['is_block_theme'] ?? false);
-        $author = $active['author'] ?? '';
-        $parent = $active['parent_theme'] ?? null;
-
-        $score = 100;
-        if ($hasUpdate) { $score -= 30; }
-        if (!$isChild)  { $score -= 20; }
-
-        $childSuffix = $isChild ? Translator::t('wp_snapshot.theme.display.child') : '';
-        $updateNote = $hasUpdate ? Translator::t('wp_snapshot.theme.desc.update_note') : '';
-
-        return Scoring::createMetric(
-            'theme_active',
-            Translator::t('wp_snapshot.theme.name'),
-            $name,
-            Translator::t('wp_snapshot.theme.display', ['name' => $name, 'version' => $version, 'childSuffix' => $childSuffix]),
-            Scoring::clamp($score),
-            $isChild
-                ? Translator::t('wp_snapshot.theme.desc.child', ['parent' => $parent])
-                : Translator::t('wp_snapshot.theme.desc.no_child', ['name' => $name, 'updateNote' => $updateNote]),
-            !$isChild
-                ? Translator::t('wp_snapshot.theme.recommend.no_child', ['slug' => strtolower($name)])
-                : ($hasUpdate ? Translator::t('wp_snapshot.theme.recommend.update') : ''),
-            Translator::t('wp_snapshot.theme.solution'),
-            ['name' => $name, 'version' => $version, 'author' => $author, 'isChild' => $isChild, 'parent' => $parent, 'isBlockTheme' => $isBlock, 'hasUpdate' => $hasUpdate]
+        $theme = $this->section('themes')['active_theme'] ?? [];
+        if (!is_array($theme) || !$theme) return null;
+        $hasUpdate = (bool) ($theme['has_update'] ?? false);
+        $isChild = (bool) ($theme['is_child_theme'] ?? false);
+        $name = (string) ($theme['name'] ?? '') ?: self::text('theme.unknown');
+        $parent = $theme['parent_theme'] ?? null;
+        if (is_array($parent)) $parent = $parent['name'] ?? null;
+        $vars = [
+            'name' => $name, 'version' => $theme['version'] ?? '', 'parent' => $parent ?? '—',
+            'childSuffix' => $isChild ? self::text('theme.child_suffix') : '',
+        ];
+        return $this->metric(
+            'theme_active', 'theme', $name, $hasUpdate ? 'update' : ($isChild ? 'child' : 'ok'), $hasUpdate ? 75 : 100, $vars,
+            [
+                'name' => $name, 'version' => $theme['version'] ?? '', 'author' => $theme['author'] ?? '', 'isChild' => $isChild,
+                'parent' => $parent, 'isBlockTheme' => (bool) ($theme['is_block_theme'] ?? false), 'hasUpdate' => $hasUpdate,
+            ]
         );
     }
 
     public function analyzeInactiveThemes(): ?array {
-        $themes = $this->getSection('themes');
-        if (empty($themes)) return null;
-
-        $total = $themes['total_themes'] ?? 0;
-        $installed = $themes['installed'] ?? [];
-        $inactiveList = array_values(array_filter($installed, fn($t) => empty($t['is_active'])));
-        $count = count($inactiveList);
-
-        if ($count <= 1) return null; // 1 inactivo como fallback está bien
-
-        $score = $count <= 2 ? 80 : ($count <= 4 ? 60 : 30);
-
-        $inactiveNames = array_map(fn($t) => [
-            'name' => $t['name'] ?? '?',
-            'version' => $t['version'] ?? '',
-            'hasUpdate' => (bool) ($t['has_update'] ?? false),
-        ], $inactiveList);
-
-        return Scoring::createMetric(
-            'themes_inactive',
-            Translator::t('wp_snapshot.themesinact.name'),
-            $count,
-            Translator::t('wp_snapshot.themesinact.display', ['count' => $count, 'total' => $total]),
-            $score,
-            Translator::t('wp_snapshot.themesinact.desc', ['count' => $count]),
-            Translator::t('wp_snapshot.themesinact.recommend'),
-            Translator::t('wp_snapshot.themesinact.solution'),
-            ['count' => $count, 'inactive' => $inactiveNames]
-        );
-    }
-
-    private function slugFromFile(string $file): string {
-        if ($file === '') return '';
-        $parts = explode('/', $file);
-        return $parts[0] ?? '';
+        $themes = $this->section('themes');
+        $inactive = array_values(array_filter((array) ($themes['installed'] ?? []), fn($t) => empty($t['is_active'])));
+        // El padre del tema activo está en uso aunque figure como inactivo.
+        $parent = $themes['active_theme']['parent_theme'] ?? null;
+        if (is_array($parent)) $parent = $parent['name'] ?? null;
+        $inactive = array_values(array_filter($inactive, fn($t) => $parent === null || !in_array($parent, [$t['name'] ?? '', $t['slug'] ?? ''], true)));
+        $count = count($inactive);
+        // Conviene dejar uno de WordPress como respaldo.
+        if ($count <= 1) return null;
+        $list = array_map(fn($t) => ['name' => $t['name'] ?? '?', 'version' => $t['version'] ?? '', 'hasUpdate' => (bool) ($t['has_update'] ?? false)], $inactive);
+        $total = (int) ($themes['total_themes'] ?? 0) ?: count((array) $themes['installed']);
+        return $this->metric('themes_inactive', 'themesinact', $count, 'found', $count <= 4 ? 82 : 72, ['count' => $count, 'total' => $total], ['count' => $count, 'inactive' => $list]);
     }
 }

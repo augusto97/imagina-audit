@@ -18,5 +18,4 @@ return [
 
     // Texts shared by several metrics
     'unverifiable'      => 'Not verifiable',
-    'soft404'           => 'The server answers "found" to any address, so this cannot be checked from outside.',
 ];

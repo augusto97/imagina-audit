@@ -30,6 +30,31 @@ class WpCoreVersion {
         return null;
     }
 
+    /**
+     * Estado de una versión instalada frente a las publicadas.
+     *
+     * @return array{state: string, score: ?int, latest: ?string, patch: ?string} state:
+     *   'unknown' (no se conoce la instalada), 'no_reference' (wordpress.org no
+     *   respondió), 'current', 'old_branch' (rama anterior con todos sus
+     *   parches) u 'outdated' (le faltan parches de seguridad)
+     */
+    public static function assess(?string $version): array {
+        $latest = self::latest();
+        $result = ['state' => 'unknown', 'score' => null, 'latest' => $latest, 'patch' => null];
+        if ($version === null || $version === '') return $result;
+        if ($latest === null) return ['state' => 'no_reference'] + $result;
+        if (version_compare($version, $latest, '>=')) return ['state' => 'current', 'score' => 100] + $result;
+
+        // Una rama anterior que recibe parches de seguridad no es lo mismo que
+        // una instalación sin parches.
+        $patch = self::latestInBranch($version);
+        $behind = (int) round(((float) self::branch($latest) - (float) self::branch($version)) * 10);
+        if ($patch !== null && version_compare($version, $patch, '>=')) {
+            return ['state' => 'old_branch', 'score' => $behind <= 1 ? 80 : ($behind <= 3 ? 72 : 60), 'patch' => $patch] + $result;
+        }
+        return ['state' => 'outdated', 'score' => $behind <= 0 ? 70 : ($behind <= 3 ? 60 : 50), 'patch' => $patch] + $result;
+    }
+
     /** Rama de una versión: "6.7.2" → "6.7". */
     public static function branch(string $version): string {
         return implode('.', array_slice(explode('.', $version . '.0'), 0, 2));
