@@ -14,13 +14,19 @@ class Mailer {
         // Obtener configuración SMTP de la DB
         $smtp = self::getSmtpConfig();
 
+        $to = trim($to);
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            Logger::warning('Email no enviado: destinatario no válido');
+            return false;
+        }
+
         // Si no hay SMTP configurado, intentar con mail()
         if (empty($smtp['host'])) {
-            $headers = "Content-Type: text/plain; charset=UTF-8\r\n";
-            if (!empty($smtp['from_email'])) {
-                $headers .= "From: {$smtp['from_name']} <{$smtp['from_email']}>\r\n";
+            $headers = "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+            if (filter_var($smtp['from_email'], FILTER_VALIDATE_EMAIL)) {
+                $headers .= 'From: ' . self::address($smtp['from_name'], $smtp['from_email']) . "\r\n";
             }
-            return @mail($to, $subject, $body, $headers);
+            return @mail($to, self::header($subject), self::crlf($body), $headers);
         }
 
         // Enviar por SMTP
@@ -134,14 +140,7 @@ class Mailer {
             }
         }
 
-        // Sanitizar headers: cualquier CR/LF en $to/$subject/$fromName
-        // permitiría inyectar headers o terminar DATA prematuramente.
-        // Lo limpiamos a nivel header antes de meterlo al stream.
-        $sanitizeHeader = static fn(string $s): string => str_replace(["\r", "\n"], '', $s);
-        $to = $sanitizeHeader($to);
-        $subject = $sanitizeHeader($subject);
-        $fromName = $sanitizeHeader($fromName);
-        $fromEmail = $sanitizeHeader($fromEmail);
+        $fromEmail = self::oneLine($fromEmail);
 
         // MAIL FROM
         self::smtpWrite($socket, "MAIL FROM:<$fromEmail>");
@@ -170,21 +169,17 @@ class Mailer {
             return false;
         }
 
-        // Dot-stuffing: cualquier línea del body que empiece con '.' debe
-        // doblarse a '..' — sin esto un body con una línea "." terminaría
-        // el comando DATA prematuramente.
-        $stuffedBody = preg_replace('/(^|\r\n)\./', '$1..', $body) ?? $body;
-
-        // Construir mensaje
-        $message = "From: $fromName <$fromEmail>\r\n"
-            . "To: $to\r\n"
-            . "Subject: $subject\r\n"
+        $message = 'From: ' . self::address($fromName, $fromEmail) . "\r\n"
+            . "To: <$to>\r\n"
+            . 'Subject: ' . self::header($subject) . "\r\n"
+            . 'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . (substr((string) strrchr($fromEmail, '@'), 1) ?: 'localhost') . ">\r\n"
             . "MIME-Version: 1.0\r\n"
             . "Content-Type: text/plain; charset=UTF-8\r\n"
-            . "Date: " . date('r') . "\r\n"
+            . "Content-Transfer-Encoding: 8bit\r\n"
+            . 'Date: ' . date('r') . "\r\n"
             . "\r\n"
-            . $stuffedBody . "\r\n"
-            . ".";
+            . self::dataBody($body) . "\r\n"
+            . '.';
 
         self::smtpWrite($socket, $message);
         $sendResponse = self::smtpRead($socket);
@@ -210,6 +205,45 @@ class Mailer {
             Translator::t('email.test.subject'),
             Translator::t('email.test.body', ['date' => date('d/m/Y H:i:s')])
         );
+    }
+
+    /**
+     * Cuerpo listo para el comando DATA.
+     *
+     * El mensaje termina en una línea con un solo punto. Los saltos sueltos (\n
+     * o \r) se convierten primero a CRLF: hay servidores que los aceptan como
+     * fin de línea, y así un nombre como "x\n.\nMAIL FROM:…" cerraba el correo
+     * y enviaba otro. Después se duplica el punto inicial de cada línea.
+     */
+    public static function dataBody(string $body): string {
+        return (string) preg_replace('/^\./m', '..', self::crlf($body));
+    }
+
+    private static function crlf(string $text): string {
+        return (string) preg_replace('/\r\n|\r|\n/', "\r\n", str_replace("\0", '', $text));
+    }
+
+    private static function oneLine(string $text): string {
+        return trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text));
+    }
+
+    /** Valor de cabecera en una línea; con acentos, codificado (RFC 2047). */
+    public static function header(string $value): string {
+        $value = mb_scrub(self::oneLine($value), 'UTF-8');
+        if (!preg_match('/[^\x20-\x7E]/', $value)) return $value;
+        // Cada palabra codificada admite 75 caracteres: 45 bytes de texto.
+        $words = [];
+        for ($rest = $value; $rest !== ''; $rest = substr($rest, strlen($chunk))) {
+            $chunk = mb_strcut($rest, 0, 45, 'UTF-8');
+            $words[] = '=?UTF-8?B?' . base64_encode($chunk) . '?=';
+        }
+        return implode("\r\n ", $words);
+    }
+
+    private static function address(string $name, string $email): string {
+        $name = self::oneLine($name);
+        $name = preg_match('/[^\x20-\x7E]/', $name) ? self::header($name) : '"' . addcslashes($name, '"\\') . '"';
+        return "$name <" . self::oneLine($email) . '>';
     }
 
     private static function smtpWrite($socket, string $data): void {
