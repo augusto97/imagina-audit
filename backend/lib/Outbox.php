@@ -17,6 +17,13 @@ final class Outbox {
     /** Días que se conservan los envíos terminados. */
     private const KEEP_DAYS = 7;
 
+    /** Envío simulado para las pruebas: recibe la fila y devuelve el error o null. */
+    private static ?Closure $transport = null;
+
+    public static function setTransport(?callable $fn): void {
+        self::$transport = $fn === null ? null : $fn(...);
+    }
+
     public static function email(string $to, string $subject, string $body, ?string $auditId = null): ?int {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return null;
         return self::push('email', $to, $subject, $body, $auditId);
@@ -101,6 +108,7 @@ final class Outbox {
     /** @return string|null Motivo del fallo, o null si salió. */
     private static function deliver(array $row): ?string {
         try {
+            if (self::$transport) return (self::$transport)($row);
             if ($row['kind'] === 'email') {
                 return Mailer::send((string) $row['target'], (string) $row['subject'], (string) $row['payload'])
                     ? null : Translator::t('admin_api.outbox.mail_failed');
