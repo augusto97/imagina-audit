@@ -27,6 +27,7 @@ const UserAccountPage = page(['app'], () => import('./pages/UserAccountPage'))
 const UserProjectsPage = page(['app'], () => import('./pages/UserProjectsPage'))
 const UserProjectDetailPage = page(['report', 'app'], () => import('./pages/UserProjectDetailPage'))
 const SharedProjectPage = page(['report', 'app'], () => import('./pages/SharedProjectPage'))
+const SharedWaterfallPage = page(['app'], () => import('./pages/SharedWaterfallPage'))
 const UserAuditViewPage = page(['report', 'app'], () => import('./pages/UserAuditViewPage'))
 
 function PageLoader() {
@@ -62,6 +63,7 @@ function App() {
             <Route path="/account/audits/:id/internal" element={<UserAuditViewPage view="internal" />} />
             <Route path="/account/audits/:id/waterfall" element={<UserAuditViewPage view="waterfall" />} />
             <Route path="/shared/:token" element={<SharedProjectPage />} />
+            <Route path="/waterfall/:token" element={<SharedWaterfallPage />} />
             <Route path="/setup" element={<SetupPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

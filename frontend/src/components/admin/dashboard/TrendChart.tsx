@@ -35,6 +35,11 @@ export function TrendChart({ data }: { data: DashboardData['trend30d'] }) {
             {t('dashboard.section_trend_empty')}
           </div>
         ) : (
+          <>
+          <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--accent-primary)]" /> {t('dashboard.trend_legend_count')}</span>
+            <span className="flex items-center gap-1.5"><span className="h-0.5 w-3.5 bg-[var(--color-good)]" /> {t('dashboard.trend_legend_score')}</span>
+          </p>
           <ResponsiveContainer width="100%" height={220}>
             <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" vertical={false} />
@@ -93,6 +98,7 @@ export function TrendChart({ data }: { data: DashboardData['trend30d'] }) {
               />
             </ComposedChart>
           </ResponsiveContainer>
+          </>
         )}
       </CardContent>
     </Card>

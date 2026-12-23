@@ -81,7 +81,8 @@ export default function AdminPage() {
         <Route path="leads/:id/report" element={<TechnicalReport />} />
         <Route path="leads/:id/internal" element={<SnapshotReport />} />
         <Route path="leads/:id/waterfall" element={<WaterfallPage />} />
-        <Route path="performance-lab" element={<PerfLab />} />
+        <Route path="performance-lab" element={<PerfLab key="full" />} />
+        <Route path="waterfall" element={<PerfLab key="waterfall" kind="waterfall" />} />
         <Route path="updates" element={<AdminUpdates />} />
         <Route path="settings" element={<SettingsGeneral />} />
         <Route path="branding" element={<SettingsBranding />} />

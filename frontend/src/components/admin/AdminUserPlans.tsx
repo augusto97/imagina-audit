@@ -230,24 +230,24 @@ function PlanModal({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>{t('admin_user_plans.field_name')}</Label>
-            <Input placeholder={t('admin_user_plans.field_name_placeholder')} {...register('name', { required: true })} />
+            <Label htmlFor="f-field-name">{t('admin_user_plans.field_name')}</Label>
+            <Input id="f-field-name" placeholder={t('admin_user_plans.field_name_placeholder')} {...register('name', { required: true })} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>{t('admin_user_plans.field_limit')}</Label>
-              <Input type="number" min={0} {...register('monthlyLimit', { valueAsNumber: true })} />
+              <Label htmlFor="f-field-limit">{t('admin_user_plans.field_limit')}</Label>
+              <Input id="f-field-limit" type="number" min={0} {...register('monthlyLimit', { valueAsNumber: true })} />
               <p className="text-[11px] text-[var(--text-tertiary)]">{t('admin_user_plans.field_limit_hint')}</p>
             </div>
             <div className="space-y-1.5">
-              <Label>{t('admin_user_plans.field_max_projects')}</Label>
-              <Input type="number" min={0} {...register('maxProjects', { valueAsNumber: true })} />
+              <Label htmlFor="f-field-max-projects">{t('admin_user_plans.field_max_projects')}</Label>
+              <Input id="f-field-max-projects" type="number" min={0} {...register('maxProjects', { valueAsNumber: true })} />
               <p className="text-[11px] text-[var(--text-tertiary)]">{t('admin_user_plans.field_max_projects_hint')}</p>
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label>{t('admin_user_plans.field_description')}</Label>
-            <Textarea rows={2} {...register('description')} />
+            <Label htmlFor="f-field-description">{t('admin_user_plans.field_description')}</Label>
+            <Textarea id="f-field-description" rows={2} {...register('description')} />
             <p className="text-[11px] text-[var(--text-tertiary)]">{t('admin_user_plans.field_description_hint')}</p>
           </div>
           <div className="flex items-center gap-2">

@@ -11,6 +11,10 @@ let pendingSessionCheck: Promise<void> | null = null
 
 export function useAuth() {
   const navigate = useNavigate()
+  // Si la sesión caducó en otra pantalla, se vuelve a esa misma pantalla.
+  const goAfterLogin = useCallback(() => {
+    if (/^\/admin\/?$/.test(window.location.pathname)) navigate('/admin/dashboard')
+  }, [navigate])
   const { isAuthenticated, isLoading, setAuthenticated, setLoading, setCsrfToken } = useAuthStore()
 
   const checkSession = useCallback(async () => {
@@ -46,10 +50,10 @@ export function useAuth() {
     if (data?.authenticated) {
       setAuthenticated(true)
       setCsrfToken(data?.csrfToken ?? null)
-      navigate('/admin/dashboard')
+      goAfterLogin()
     }
     return { needs2fa: false }
-  }, [setAuthenticated, setCsrfToken, navigate])
+  }, [setAuthenticated, setCsrfToken, goAfterLogin])
 
   /**
    * Paso 2 del login. El servidor exige que exista una sesión pending
@@ -61,10 +65,10 @@ export function useAuth() {
     if (data?.authenticated) {
       setAuthenticated(true)
       setCsrfToken(data?.csrfToken ?? null)
-      navigate('/admin/dashboard')
+      goAfterLogin()
     }
     return { usedRecovery: Boolean(data?.usedRecovery) }
-  }, [setAuthenticated, setCsrfToken, navigate])
+  }, [setAuthenticated, setCsrfToken, goAfterLogin])
 
   const logout = useCallback(async () => {
     try {

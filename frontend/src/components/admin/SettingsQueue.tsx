@@ -334,6 +334,7 @@ export default function SettingsQueue() {
             </Label>
             <div className="flex items-center gap-3 mt-1">
               <input
+                aria-label={t('settings.queue_max_concurrent')}
                 type="range" min={1} max={15} step={1}
                 value={maxConcurrent}
                 onChange={(e) => setMaxConcurrent(parseInt(e.target.value))}
@@ -347,8 +348,8 @@ export default function SettingsQueue() {
           </div>
 
           <div>
-            <Label>{t('settings.queue_stale')}</Label>
-            <Input
+            <Label htmlFor="f-queue-stale">{t('settings.queue_stale')}</Label>
+            <Input id="f-queue-stale"
               type="number" min={30} max={600}
               value={staleSeconds}
               onChange={(e) => setStaleSeconds(parseInt(e.target.value) || 180)}
@@ -360,8 +361,8 @@ export default function SettingsQueue() {
           </div>
 
           <div>
-            <Label>{t('settings.queue_failure_cache')}</Label>
-            <Input
+            <Label htmlFor="f-queue-failure-cache">{t('settings.queue_failure_cache')}</Label>
+            <Input id="f-queue-failure-cache"
               type="number" min={0} max={60}
               value={failureCacheMin}
               onChange={(e) => setFailureCacheMin(parseInt(e.target.value) || 0)}
@@ -373,8 +374,8 @@ export default function SettingsQueue() {
           </div>
 
           <div>
-            <Label>{t('settings.queue_max_attempts')}</Label>
-            <Input
+            <Label htmlFor="f-queue-max-attempts">{t('settings.queue_max_attempts')}</Label>
+            <Input id="f-queue-max-attempts"
               type="number" min={1} max={10}
               value={maxAttempts}
               onChange={(e) => setMaxAttempts(parseInt(e.target.value) || 3)}

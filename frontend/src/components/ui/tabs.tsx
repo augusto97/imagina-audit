@@ -11,7 +11,7 @@ function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimi
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "bg-[var(--bg-tertiary)] inline-flex h-9 w-fit items-center justify-center rounded-lg p-1 text-[var(--text-secondary)]",
+        "bg-[var(--bg-tertiary)] inline-flex h-9 w-fit max-w-full items-center justify-start overflow-x-auto rounded-lg p-1 text-[var(--text-secondary)]",
         className
       )}
       {...props}

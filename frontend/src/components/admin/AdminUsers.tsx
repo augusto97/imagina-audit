@@ -127,19 +127,20 @@ export default function AdminUsers() {
               <Input
                 className="pl-9 h-9 text-xs"
                 placeholder={t('admin_users.search_placeholder')}
+                aria-label={t('admin_users.search_placeholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
             <Select value={planFilter} onValueChange={setPlanFilter}>
-              <SelectTrigger className="w-[160px] h-9 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={t('admin_users.field_plan')} className="w-[160px] h-9 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="any">{t('admin_users.filter_plan_any')}</SelectItem>
                 {plans.map(p => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={activeFilter} onValueChange={(v) => setActiveFilter(v as 'any' | 'yes' | 'no')}>
-              <SelectTrigger className="w-[160px] h-9 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={t('admin_users.filter_active_any')} className="w-[160px] h-9 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="any">{t('admin_users.filter_active_any')}</SelectItem>
                 <SelectItem value="yes">{t('admin_users.filter_active_yes')}</SelectItem>
@@ -189,10 +190,10 @@ export default function AdminUsers() {
                       </td>
                       <td className="px-3 py-2 text-right">
                         <div className="flex justify-end gap-1">
-                          <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditing(u)}>
+                          <Button size="sm" variant="ghost" className="h-7 px-2" aria-label={`${t('common.edit')}: ${u.email}`} onClick={() => setEditing(u)}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-7 px-2 text-red-700 hover:text-red-700" onClick={() => setConfirmDelete(u)}>
+                          <Button size="sm" variant="ghost" className="h-7 px-2 text-red-700 hover:text-red-700" aria-label={`${t('common.delete')}: ${u.email}`} onClick={() => setConfirmDelete(u)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
@@ -293,20 +294,20 @@ function UserModal({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>{t('admin_users.field_email')}</Label>
-            <Input type="email" required {...register('email', { required: true })} />
+            <Label htmlFor="f-field-email">{t('admin_users.field_email')}</Label>
+            <Input id="f-field-email" type="email" required {...register('email', { required: true })} />
           </div>
 
           <div className="space-y-1.5">
-            <Label>{t('admin_users.field_name')}</Label>
-            <Input {...register('name')} />
+            <Label htmlFor="f-field-name">{t('admin_users.field_name')}</Label>
+            <Input id="f-field-name" {...register('name')} />
             <p className="text-[11px] text-[var(--text-tertiary)]">{t('admin_users.field_name_hint')}</p>
           </div>
 
           <div className="space-y-1.5">
-            <Label>{t('admin_users.field_plan')}</Label>
+            <Label htmlFor="f-user-plan">{t('admin_users.field_plan')}</Label>
             <Select value={planId} onValueChange={(v) => setValue('planId', v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="f-user-plan"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">{t('admin_users.no_plan_label')}</SelectItem>
                 {plans.map(p => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
@@ -315,8 +316,8 @@ function UserModal({
           </div>
 
           <div className="space-y-1.5">
-            <Label>{t('admin_users.field_password')}</Label>
-            <Input
+            <Label htmlFor="f-field-password">{t('admin_users.field_password')}</Label>
+            <Input id="f-field-password"
               type="password"
               autoComplete="new-password"
               required={!isEdit}

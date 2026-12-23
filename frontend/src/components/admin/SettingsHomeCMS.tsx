@@ -183,8 +183,8 @@ export default function SettingsHomeCMS() {
               </div>
 
               <div className="space-y-1.5">
-                <Label>{t('settings.home_seo_og_image')}</Label>
-                <Input
+                <Label htmlFor="f-home-seo-og-image">{t('settings.home_seo_og_image')}</Label>
+                <Input id="f-home-seo-og-image"
                   value={form.seoOgImage}
                   onChange={(e) => update('seoOgImage', e.target.value)}
                   placeholder={t('settings.home_seo_og_image_placeholder')}
@@ -228,35 +228,35 @@ export default function SettingsHomeCMS() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label>{t('settings.home_texts_hero_headline')}</Label>
-                <Input value={form.heroHeadline} onChange={(e) => update('heroHeadline', e.target.value)} />
+                <Label htmlFor="f-home-texts-hero-headline">{t('settings.home_texts_hero_headline')}</Label>
+                <Input id="f-home-texts-hero-headline" value={form.heroHeadline} onChange={(e) => update('heroHeadline', e.target.value)} />
                 <p className="text-xs text-[var(--text-tertiary)]">{t('settings.home_texts_hero_headline_hint')}</p>
               </div>
 
               <div className="space-y-1.5">
-                <Label>{t('settings.home_texts_hero_subheadline')}</Label>
-                <Textarea rows={2} value={form.heroSubheadline} onChange={(e) => update('heroSubheadline', e.target.value)} />
+                <Label htmlFor="f-home-texts-hero-subheadline">{t('settings.home_texts_hero_subheadline')}</Label>
+                <Textarea id="f-home-texts-hero-subheadline" rows={2} value={form.heroSubheadline} onChange={(e) => update('heroSubheadline', e.target.value)} />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_texts_form_btn')}</Label>
-                  <Input value={form.formButtonText} onChange={(e) => update('formButtonText', e.target.value)} />
+                  <Label htmlFor="f-home-texts-form-btn">{t('settings.home_texts_form_btn')}</Label>
+                  <Input id="f-home-texts-form-btn" value={form.formButtonText} onChange={(e) => update('formButtonText', e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_texts_form_microcopy')}</Label>
-                  <Input value={form.formMicrocopy} onChange={(e) => update('formMicrocopy', e.target.value)} />
+                  <Label htmlFor="f-home-texts-form-microcopy">{t('settings.home_texts_form_microcopy')}</Label>
+                  <Input id="f-home-texts-form-microcopy" value={form.formMicrocopy} onChange={(e) => update('formMicrocopy', e.target.value)} />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label>{t('settings.home_texts_features_title')}</Label>
-                <Input value={form.featuresTitle} onChange={(e) => update('featuresTitle', e.target.value)} />
+                <Label htmlFor="f-home-texts-features-title">{t('settings.home_texts_features_title')}</Label>
+                <Input id="f-home-texts-features-title" value={form.featuresTitle} onChange={(e) => update('featuresTitle', e.target.value)} />
               </div>
 
               <div className="space-y-1.5">
-                <Label>{t('settings.home_texts_trust')}</Label>
-                <Input value={form.trustText} onChange={(e) => update('trustText', e.target.value)} />
+                <Label htmlFor="f-home-texts-trust">{t('settings.home_texts_trust')}</Label>
+                <Input id="f-home-texts-trust" value={form.trustText} onChange={(e) => update('trustText', e.target.value)} />
               </div>
             </CardContent>
           </Card>
@@ -273,21 +273,21 @@ export default function SettingsHomeCMS() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label>{t('settings.home_form_url')}</Label>
-                <Input value={form.formPlaceholderUrl} onChange={(e) => update('formPlaceholderUrl', e.target.value)} />
+                <Label htmlFor="f-home-form-url">{t('settings.home_form_url')}</Label>
+                <Input id="f-home-form-url" value={form.formPlaceholderUrl} onChange={(e) => update('formPlaceholderUrl', e.target.value)} />
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_form_name')}</Label>
-                  <Input value={form.formPlaceholderName} onChange={(e) => update('formPlaceholderName', e.target.value)} />
+                  <Label htmlFor="f-home-form-name">{t('settings.home_form_name')}</Label>
+                  <Input id="f-home-form-name" value={form.formPlaceholderName} onChange={(e) => update('formPlaceholderName', e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_form_email')}</Label>
-                  <Input value={form.formPlaceholderEmail} onChange={(e) => update('formPlaceholderEmail', e.target.value)} />
+                  <Label htmlFor="f-home-form-email">{t('settings.home_form_email')}</Label>
+                  <Input id="f-home-form-email" value={form.formPlaceholderEmail} onChange={(e) => update('formPlaceholderEmail', e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_form_whatsapp')}</Label>
-                  <Input value={form.formPlaceholderWhatsapp} onChange={(e) => update('formPlaceholderWhatsapp', e.target.value)} />
+                  <Label htmlFor="f-home-form-whatsapp">{t('settings.home_form_whatsapp')}</Label>
+                  <Input id="f-home-form-whatsapp" value={form.formPlaceholderWhatsapp} onChange={(e) => update('formPlaceholderWhatsapp', e.target.value)} />
                 </div>
               </div>
             </CardContent>
@@ -301,17 +301,17 @@ export default function SettingsHomeCMS() {
               <CardHeader><CardTitle>{t('settings.home_nav_header_card')}</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_nav_compare')}</Label>
-                  <Input value={form.headerCompareText} onChange={(e) => update('headerCompareText', e.target.value)} />
+                  <Label htmlFor="f-home-nav-compare">{t('settings.home_nav_compare')}</Label>
+                  <Input id="f-home-nav-compare" value={form.headerCompareText} onChange={(e) => update('headerCompareText', e.target.value)} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label>{t('settings.home_nav_ext_text')}</Label>
-                    <Input value={form.headerExternalText} onChange={(e) => update('headerExternalText', e.target.value)} />
+                    <Label htmlFor="f-home-nav-ext-text">{t('settings.home_nav_ext_text')}</Label>
+                    <Input id="f-home-nav-ext-text" value={form.headerExternalText} onChange={(e) => update('headerExternalText', e.target.value)} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>{t('settings.home_nav_ext_url')}</Label>
-                    <Input value={form.headerExternalUrl} onChange={(e) => update('headerExternalUrl', e.target.value)} placeholder="https://..." />
+                    <Label htmlFor="f-home-nav-ext-url">{t('settings.home_nav_ext_url')}</Label>
+                    <Input id="f-home-nav-ext-url" value={form.headerExternalUrl} onChange={(e) => update('headerExternalUrl', e.target.value)} placeholder="https://..." />
                   </div>
                 </div>
               </CardContent>
@@ -321,23 +321,23 @@ export default function SettingsHomeCMS() {
               <CardHeader><CardTitle>{t('settings.home_nav_footer_card')}</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_nav_footer_tagline')}</Label>
-                  <Input value={form.footerTagline} onChange={(e) => update('footerTagline', e.target.value)} />
+                  <Label htmlFor="f-home-nav-footer-tagline">{t('settings.home_nav_footer_tagline')}</Label>
+                  <Input id="f-home-nav-footer-tagline" value={form.footerTagline} onChange={(e) => update('footerTagline', e.target.value)} />
                   <p className="text-xs text-[var(--text-tertiary)]">{t('settings.home_nav_footer_tagline_hint')}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t('settings.home_nav_footer_experience')}</Label>
-                  <Input value={form.footerExperienceText} onChange={(e) => update('footerExperienceText', e.target.value)} />
+                  <Label htmlFor="f-home-nav-footer-experience">{t('settings.home_nav_footer_experience')}</Label>
+                  <Input id="f-home-nav-footer-experience" value={form.footerExperienceText} onChange={(e) => update('footerExperienceText', e.target.value)} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label>{t('settings.home_nav_footer_privacy_text')}</Label>
-                    <Input value={form.footerPrivacyText} onChange={(e) => update('footerPrivacyText', e.target.value)} />
+                    <Label htmlFor="f-home-nav-footer-privacy-text">{t('settings.home_nav_footer_privacy_text')}</Label>
+                    <Input id="f-home-nav-footer-privacy-text" value={form.footerPrivacyText} onChange={(e) => update('footerPrivacyText', e.target.value)} />
                     <p className="text-xs text-[var(--text-tertiary)]">{t('settings.home_nav_footer_privacy_text_hint')}</p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label>{t('settings.home_nav_footer_privacy_url')}</Label>
-                    <Input value={form.footerPrivacyUrl} onChange={(e) => update('footerPrivacyUrl', e.target.value)} placeholder="https://..." />
+                    <Label htmlFor="f-home-nav-footer-privacy-url">{t('settings.home_nav_footer_privacy_url')}</Label>
+                    <Input id="f-home-nav-footer-privacy-url" value={form.footerPrivacyUrl} onChange={(e) => update('footerPrivacyUrl', e.target.value)} placeholder="https://..." />
                   </div>
                 </div>
               </CardContent>

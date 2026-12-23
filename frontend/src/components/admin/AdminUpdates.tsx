@@ -312,9 +312,9 @@ export default function AdminUpdates() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--text-primary)]">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-primary)]">
           <Download className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} /> {t('updates.title')}
-        </h2>
+        </h1>
         <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{t('updates.subtitle')}</p>
       </div>
 
@@ -507,12 +507,12 @@ export default function AdminUpdates() {
                 <p className="mt-1 text-xs text-amber-800">{t('updates.auto_install_app_url')}</p>
               )}
             </div>
-            <Switch checked={data.settings.autoInstall} onCheckedChange={(v) => saveSettings({ autoInstall: v })} />
+            <Switch aria-label={t('updates.auto_install')} checked={data.settings.autoInstall} onCheckedChange={(v) => saveSettings({ autoInstall: v })} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('updates.repo_label')}</label>
+            <label htmlFor="f-repo" className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('updates.repo_label')}</label>
             <div className="flex gap-2">
-              <Input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/repo" className="h-8 max-w-xs text-sm" />
+              <Input id="f-repo" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/repo" className="h-8 max-w-xs text-sm" />
               <Button variant="outline" size="sm" onClick={() => saveSettings({ repo })} disabled={repo === data.settings.repo}>{t('common.save')}</Button>
             </div>
             <p className="mt-1 text-xs text-[var(--text-tertiary)]">{t('updates.repo_hint')}</p>

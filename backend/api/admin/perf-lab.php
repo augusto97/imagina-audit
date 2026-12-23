@@ -2,11 +2,12 @@
 /**
  * /api/admin/perf-lab.php — Laboratorio de rendimiento (solo admin).
  *
- *   GET    ?action=list[&url=]      → { runs, urls, hasApiKey }
+ *   GET    ?action=list[&url=][&kind=full|waterfall] → { runs, urls, hasApiKey }
  *   GET    ?action=get&id=N         → detalle + resultado + prueba anterior
- *   POST   {action:'create', url, strategy, runs, note?}
+ *   POST   {action:'create', url, strategy, runs, note?, kind?}
  *   POST   {action:'step', id}      → ejecuta la siguiente ronda (≤ ~90s)
  *   POST   {action:'note', id, note}
+ *   POST   {action:'share', id, enabled} → enlace público (api/shared-waterfall.php)
  *   DELETE ?id=N
  *
  * No crea auditorías, leads ni emails, y no usa la caché de 24h: cada
@@ -30,9 +31,10 @@ if ($method === 'GET') {
         Response::success($run);
     }
     $url = trim((string) ($_GET['url'] ?? ''));
+    $kind = ($_GET['kind'] ?? '') === 'waterfall' ? 'waterfall' : 'full';
     Response::success([
-        'runs' => $lab->listRuns($url !== '' ? $url : null, (int) ($_GET['limit'] ?? 100)),
-        'urls' => $lab->recentUrls(),
+        'runs' => $lab->listRuns($url !== '' ? $url : null, (int) ($_GET['limit'] ?? 100), $kind),
+        'urls' => $lab->recentUrls(20, $kind),
         'hasApiKey' => PerfLab::hasApiKey(),
     ]);
 }
@@ -66,7 +68,7 @@ switch ($action) {
         }
         $runs = (int) ($body['runs'] ?? 1);
         if (!in_array($runs, [1, 3], true)) $runs = 1;
-        Response::success($lab->create($url, $strategy, $runs, (string) ($body['note'] ?? '')));
+        Response::success($lab->create($url, $strategy, $runs, (string) ($body['note'] ?? ''), (string) ($body['kind'] ?? 'full')));
         break;
 
     case 'step':
@@ -82,6 +84,12 @@ switch ($action) {
             Response::error(Translator::t('admin_api.perf_lab.not_found'), 404);
         }
         Response::success();
+        break;
+
+    case 'share':
+        $run = $lab->share((int) ($body['id'] ?? 0), !empty($body['enabled']));
+        if (!$run) Response::error(Translator::t('admin_api.perf_lab.not_found'), 404);
+        Response::success($run);
         break;
 
     default:

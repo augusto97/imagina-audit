@@ -174,8 +174,8 @@ export default function Settings2FA() {
 
               {regenOpen && (
                 <div className="rounded-lg border border-[var(--border-default)] p-3 space-y-2">
-                  <Label className="text-xs">{t('settings.twofa_regen_label')}</Label>
-                  <Input
+                  <Label htmlFor="f-twofa-regen-label" className="text-xs">{t('settings.twofa_regen_label')}</Label>
+                  <Input id="f-twofa-regen-label"
                     value={regenCode}
                     onChange={(e) => setRegenCode(e.target.value)}
                     placeholder="000000"
@@ -273,8 +273,8 @@ function SetupView({
               </div>
 
               <div>
-                <Label className="text-xs">{t('settings.twofa_setup_code_label')}</Label>
-                <Input
+                <Label htmlFor="f-twofa-setup-code-label" className="text-xs">{t('settings.twofa_setup_code_label')}</Label>
+                <Input id="f-twofa-setup-code-label"
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                   placeholder="000000"

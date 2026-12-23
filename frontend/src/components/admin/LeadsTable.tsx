@@ -254,11 +254,12 @@ export default function LeadsTable() {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t('leads.search_placeholder')}
+            aria-label={t('leads.search_placeholder')}
             className="pl-9"
           />
         </div>
         <Select value={sort} onValueChange={(v) => { setSort(v as Sort); setPage(1) }}>
-          <SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[170px]" aria-label={t('leads.sort_label')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="date_desc">{t('leads.sort_date_desc')}</SelectItem>
             <SelectItem value="date_asc">{t('leads.sort_date_asc')}</SelectItem>
@@ -321,7 +322,7 @@ export default function LeadsTable() {
                       checked={allOnPageSelected}
                       ref={(el) => { if (el) el.indeterminate = !allOnPageSelected && someOnPageSelected }}
                       onChange={toggleAllOnPage}
-                      aria-label="Seleccionar todos en la página"
+                      aria-label={t('leads.select_all')}
                       className="h-4 w-4 cursor-pointer accent-[var(--accent-primary)]"
                     />
                   </TableHead>

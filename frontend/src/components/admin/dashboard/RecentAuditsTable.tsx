@@ -47,7 +47,7 @@ export function RecentAuditsTable({ audits }: { audits: DashboardData['recentAud
         </div>
       </CardHeader>
       <CardContent>
-        <div className="-mx-6 overflow-x-auto">
+        <div className="relative -mx-6 overflow-x-auto">
           <table className="w-full min-w-[600px] text-sm">
             <thead>
               <tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">

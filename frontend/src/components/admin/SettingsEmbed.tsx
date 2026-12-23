@@ -241,21 +241,21 @@ export default function SettingsEmbed() {
           <div>
             <Label className="text-xs">{t('settings.embed_color')}</Label>
             <div className="mt-1 flex gap-2">
-              <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-10 w-12 rounded border border-[var(--border-default)] bg-white" />
-              <Input value={color} onChange={(e) => setColor(e.target.value)} className="flex-1 font-mono text-sm" />
+              <input type="color" aria-label={t('settings.embed_color')} value={color} onChange={(e) => setColor(e.target.value)} className="h-10 w-12 rounded border border-[var(--border-default)] bg-white" />
+              <Input aria-label={t('settings.embed_color')} value={color} onChange={(e) => setColor(e.target.value)} className="flex-1 font-mono text-sm" />
             </div>
           </div>
           <div>
-            <Label className="text-xs">{t('settings.embed_lang')}</Label>
-            <select value={lang} onChange={(e) => setLang(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm">
+            <Label htmlFor="f-embed-lang" className="text-xs">{t('settings.embed_lang')}</Label>
+            <select id="f-embed-lang" value={lang} onChange={(e) => setLang(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm">
               <option value="es">Español (es)</option>
               <option value="en">English (en)</option>
             </select>
           </div>
           {mode === 'floating' && (
             <div>
-              <Label className="text-xs">{t('settings.embed_position')}</Label>
-              <select value={position} onChange={(e) => setPosition(e.target.value as 'bottom-right' | 'bottom-left')} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm">
+              <Label htmlFor="f-embed-position" className="text-xs">{t('settings.embed_position')}</Label>
+              <select id="f-embed-position" value={position} onChange={(e) => setPosition(e.target.value as 'bottom-right' | 'bottom-left')} className="mt-1 h-10 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-sm">
                 <option value="bottom-right">{t('settings.embed_pos_br')}</option>
                 <option value="bottom-left">{t('settings.embed_pos_bl')}</option>
               </select>
@@ -263,14 +263,14 @@ export default function SettingsEmbed() {
           )}
           {mode === 'inline' && (
             <div>
-              <Label className="text-xs">{t('settings.embed_target_id')}</Label>
-              <Input value={targetId} onChange={(e) => setTargetId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))} className="mt-1 font-mono text-sm" />
+              <Label htmlFor="f-embed-target-id" className="text-xs">{t('settings.embed_target_id')}</Label>
+              <Input id="f-embed-target-id" value={targetId} onChange={(e) => setTargetId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))} className="mt-1 font-mono text-sm" />
               <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('settings.embed_target_id_hint')}</p>
             </div>
           )}
           <div className={mode === 'inline' ? '' : 'sm:col-span-2'}>
-            <Label className="text-xs">{t('settings.embed_whatsapp')}</Label>
-            <Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+573001234567" className="mt-1" />
+            <Label htmlFor="f-embed-whatsapp" className="text-xs">{t('settings.embed_whatsapp')}</Label>
+            <Input id="f-embed-whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+573001234567" className="mt-1" />
             <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('settings.embed_whatsapp_hint')}</p>
           </div>
           </div>
@@ -354,13 +354,13 @@ export default function SettingsEmbed() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label className="text-xs">{t('settings.embed_gtm_event')}</Label>
-              <Input value={gtmEvent} onChange={(e) => setGtmEvent(e.target.value)} className="mt-1 font-mono text-sm" placeholder="imagina_audit_lead" />
+              <Label htmlFor="f-embed-gtm-event" className="text-xs">{t('settings.embed_gtm_event')}</Label>
+              <Input id="f-embed-gtm-event" value={gtmEvent} onChange={(e) => setGtmEvent(e.target.value)} className="mt-1 font-mono text-sm" placeholder="imagina_audit_lead" />
               <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('settings.embed_gtm_event_hint')}</p>
             </div>
             <div>
-              <Label className="text-xs">{t('settings.embed_gtag_conv')}</Label>
-              <Input value={gtagConv} onChange={(e) => setGtagConv(e.target.value)} className="mt-1 font-mono text-sm" placeholder="AW-1234567890/AbC-D_efG" />
+              <Label htmlFor="f-embed-gtag-conv" className="text-xs">{t('settings.embed_gtag_conv')}</Label>
+              <Input id="f-embed-gtag-conv" value={gtagConv} onChange={(e) => setGtagConv(e.target.value)} className="mt-1 font-mono text-sm" placeholder="AW-1234567890/AbC-D_efG" />
               <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('settings.embed_gtag_conv_hint')}</p>
             </div>
           </div>

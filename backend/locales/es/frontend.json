@@ -84,7 +84,8 @@
     "open_menu": "Abrir menú",
     "close_menu": "Cerrar menú",
     "sidebar_expand": "Expandir menú",
-    "skip_to_content": "Saltar al contenido"
+    "skip_to_content": "Saltar al contenido",
+    "waterfall": "Solo waterfall"
   },
   "admin_backups": {
     "title": "Backups",
@@ -579,7 +580,9 @@
     "integrations_pinned_desc": "Nunca se borrarán por la retención automática",
     "integrations_pinned_empty": "Marca informes importantes con el pin para protegerlos",
     "error_title": "Error en el dashboard",
-    "score_level_warning": "Por mejorar"
+    "score_level_warning": "Por mejorar",
+    "trend_legend_count": "Auditorías por día",
+    "trend_legend_score": "Nota promedio (eje derecho)"
   },
   "leads": {
     "title": "Leads y Auditorías",
@@ -660,7 +663,9 @@
     "more_filters_score_critical": "Crítico",
     "more_filters_score_warning": "Por mejorar",
     "clear_all": "Limpiar todo",
-    "col_actions": "Acciones"
+    "col_actions": "Acciones",
+    "sort_label": "Ordenar por",
+    "select_all": "Seleccionar todos los de esta página"
   },
   "report": {
     "tab_summary": "Resumen",
@@ -1200,20 +1205,8 @@
     "general_password_mismatch": "Las contraseñas no coinciden",
     "general_password_too_short": "La contraseña debe tener al menos 8 caracteres",
     "general_saved": "Configuración guardada correctamente",
-    "widget_card": "Widget Embebible",
-    "widget_subtitle": "Pega este código en cualquier sitio web para ofrecer auditorías desde esa página. Aparece un botón flotante que abre un popup de auditoría.",
-    "widget_whatsapp_label": "WhatsApp",
-    "widget_whatsapp_hint": "Si se configura, aparece botón de WhatsApp en el resultado",
-    "widget_color_label": "Color del botón",
-    "widget_position_label": "Posición",
-    "widget_position_bottom_right": "Inferior derecha",
-    "widget_position_bottom_left": "Inferior izquierda",
-    "widget_lang_label": "Idioma",
-    "widget_lang_es": "Español",
-    "widget_lang_en": "Inglés",
-    "widget_copy": "Copiar",
-    "widget_copied": "Código copiado al portapapeles",
-    "widget_footer_note": "El widget es un archivo JavaScript de ~12KB, sin dependencias externas. Se carga de forma asíncrona y no afecta la velocidad del sitio donde se instale.",
+    "widget_card": "Widget para otros sitios",
+    "widget_subtitle": "Ofrece la auditoría en cualquier página: botón flotante o bloque dentro del contenido.",
     "home_title": "Home pública",
     "home_subtitle": "SEO y textos visibles en la landing pública ({{origin}}/).",
     "home_saved": "Home actualizado",
@@ -1571,16 +1564,14 @@
     "waterfall_requests": "{{count}} peticiones",
     "waterfall_search_placeholder": "Filtrar por URL…",
     "waterfall_origin_all": "Todos",
-    "waterfall_origin_local": "Local",
-    "waterfall_origin_external": "Externo",
+    "waterfall_origin_local": "Del sitio",
+    "waterfall_origin_external": "De terceros",
     "waterfall_col_status": "Estado",
     "waterfall_col_size": "Tamaño",
-    "waterfall_col_timeline": "Línea de tiempo",
     "waterfall_empty_title": "No hay datos de waterfall disponibles",
     "waterfall_empty_hint": "Los datos se generan con la API de Google PageSpeed al ejecutar la auditoría.",
     "waterfall_footer_requests": "{{count}} peticiones",
     "waterfall_detail_type": "Tipo",
-    "waterfall_detail_status": "Estado",
     "waterfall_detail_protocol": "Protocolo",
     "waterfall_detail_mime": "MIME",
     "waterfall_detail_size": "Tamaño",
@@ -1724,7 +1715,13 @@
     "scoring_metric_weight_aria": "Peso de {{name}}",
     "scoring_pending_one": "Recalculando la nota de 1 informe guardado.",
     "scoring_pending_other": "Recalculando la nota de {{count}} informes guardados.",
-    "scoring_pending_run": "Recalcular ahora"
+    "scoring_pending_run": "Recalcular ahora",
+    "waterfall_col_file": "Archivo",
+    "waterfall_origin_label": "Origen",
+    "waterfall_no_match": "Ninguna petición coincide con el filtro.",
+    "waterfall_detail_priority": "Prioridad",
+    "waterfall_detail_queued": "En cola",
+    "widget_open": "Configurar widget"
   },
   "public": {
     "header_compare": "Comparar",
@@ -1949,7 +1946,22 @@
     "metric_tti": "Tiempo hasta interactivo",
     "metric_requests": "Peticiones",
     "metric_bytes": "Peso total",
-    "url_placeholder": "https://tusitio.com"
+    "url_placeholder": "https://tusitio.com",
+    "wf_title": "Solo waterfall",
+    "wf_subtitle": "Escribe una URL y mira cómo carga, petición por petición. No crea una auditoría, un lead ni un informe.",
+    "wf_start": "Ver waterfall",
+    "wf_hint": "Tarda unos 30 segundos: mide Google PageSpeed.",
+    "wf_empty": "Aún no has medido ninguna página. Escribe una URL y pulsa Ver waterfall.",
+    "wf_history_hint": "Los waterfalls de más de 90 días se borran solos, también sus enlaces compartidos.",
+    "share": "Compartir",
+    "share_copy": "Copiar enlace",
+    "unshare": "Dejar de compartir",
+    "unshare_confirm": "¿Dejar de compartir? El enlace que ya enviaste dejará de funcionar.",
+    "shared_toast": "Enlace copiado. Quien lo tenga puede ver esta medición.",
+    "unshared_toast": "El enlace ya no funciona.",
+    "share_error": "No se pudo cambiar el enlace. Inténtalo de nuevo.",
+    "shared_title": "Cómo carga {{host}}",
+    "shared_not_found": "Este enlace ya no está disponible. Pide uno nuevo a quien te lo envió."
   },
   "updates": {
     "title": "Actualizaciones",

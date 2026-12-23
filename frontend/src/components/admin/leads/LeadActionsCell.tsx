@@ -57,7 +57,7 @@ export function LeadActionsCell({
     <div className="flex justify-end gap-0.5">
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-[var(--accent-strong)]" onClick={stop(() => onOpen(lead))}>
+          <Button variant="ghost" size="icon" aria-label={`${t('leads.action_open')}: ${lead.domain}`} className="h-8 w-8 text-[var(--accent-strong)]" onClick={stop(() => onOpen(lead))}>
             <FileText className="h-4 w-4" strokeWidth={1.5} />
           </Button>
         </TooltipTrigger>
@@ -69,6 +69,7 @@ export function LeadActionsCell({
           <TooltipTrigger asChild>
             <Button asChild variant="ghost" size="icon" className="h-8 w-8 text-emerald-700"><a
               href={`https://wa.me/${lead.leadWhatsapp.replace(/[^0-9]/g, '')}`}
+              aria-label={`${t('leads.action_whatsapp')}: ${lead.domain}`}
               target="_blank"
               rel="noreferrer"
               onClick={(e) => e.stopPropagation()}>
@@ -85,6 +86,7 @@ export function LeadActionsCell({
             variant="ghost"
             size="icon"
             className={`h-8 w-8 ${lead.isPinned ? 'text-amber-800 hover:text-amber-800' : 'text-[var(--text-tertiary)] hover:text-amber-800'}`}
+            aria-label={`${lead.isPinned ? t('leads.action_unpin') : t('leads.action_pin')}: ${lead.domain}`}
             disabled={pinBusy}
             onClick={togglePin}
           >
@@ -106,6 +108,7 @@ export function LeadActionsCell({
             variant="ghost"
             size="icon"
             className="h-8 w-8 text-red-700 hover:text-red-700 disabled:opacity-30"
+            aria-label={`${t('common.delete')}: ${lead.domain}`}
             disabled={lead.isPinned}
             onClick={stop(() => setConfirmingDelete(true))}
           >

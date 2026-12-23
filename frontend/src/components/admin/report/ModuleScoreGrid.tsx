@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Blocks, Shield, Gauge, Search, Smartphone, Server, BarChart3, Activity, Database, HelpCircle, ChevronRight, type LucideIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { getLevelColor, getLevelLabel } from '@/lib/utils'
+import { getLevelColor, getLevelLabel, getLevelTextColor } from '@/lib/utils'
 import type { ModuleResult } from '@/types/audit'
 
 /**
@@ -86,7 +86,7 @@ function ModuleGaugeTile({
         )}
       </div>
 
-      <div className="text-[10px] font-medium uppercase tracking-wider" style={{ color }}>
+      <div className="text-xs font-medium" style={{ color: getLevelTextColor(m.level) }}>
         {getLevelLabel(m.level)}
       </div>
     </button>

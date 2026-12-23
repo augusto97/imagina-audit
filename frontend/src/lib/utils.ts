@@ -86,3 +86,9 @@ export function getLevelLabel(level: string): string {
   }
   return i18n.t(keys[level] || keys.unknown)
 }
+
+/** Número con decimales fijos y el separador del idioma activo ("2,3" / "2.3"). */
+export function localNumber(value: number, digits = 0): string {
+  const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'en'
+  return value.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}

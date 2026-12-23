@@ -1,5 +1,5 @@
 /**
- * Imagina Audit — Widget Embebible v2.1
+ * Imagina Audit — Widget Embebible v2.2
  *
  * Dos modos (data-mode):
  *
@@ -148,39 +148,76 @@
   // ─── i18n ────────────────────────────────────────────────────────────
   var t = {
     es: {
-      title: 'Auditoría Web Gratuita', subtitle: 'Descubre el estado de tu sitio en 30 segundos',
+      title: 'Auditoría Web Gratuita', subtitle: 'Descubre el estado de tu sitio. El análisis tarda 1 o 2 minutos.',
       urlPh: 'https://ejemplo.com', emailPh: 'tu@email.com', namePh: 'Tu nombre', whatsappPh: '+57 300 000 0000',
       btnScan: 'Auditar gratis', btnUnlock: 'Desbloquear informe completo', btnNew: 'Escanear otro sitio',
       btnFull: 'Ver informe completo', btnContact: 'Hablar con un experto', retry: 'Reintentar',
       scanning: 'Analizando tu sitio…', queued: 'En cola — esperando turno',
       error: 'No pudimos analizar el sitio. Verifica la URL e inténtalo de nuevo.',
-      scoreLabels: { critical: 'Crítico', warning: 'Regular', good: 'Bueno', excellent: 'Excelente', info: 'Info', unknown: '—' },
+      urlLbl: 'Dirección de tu sitio web', close: 'Cerrar', open: 'Abrir auditoría web gratuita', errUrl: 'Escribe la dirección de tu sitio.', and: 'de 100',
+      scoreLabels: { critical: 'Crítico', warning: 'Por mejorar', good: 'Bueno', excellent: 'Excelente', info: 'Info', unknown: '—' },
       previewLeadIn: 'Problemas detectados', moreIssues: 'y {{n}} problemas más',
-      gateTitle: 'Tu informe completo está listo', gateSubtitle: 'Te enviamos por correo el link al informe detallado con el plan de soluciones.',
-      gatePrivacy: 'Solo usamos tus datos para enviarte el informe. Sin spam.',
+      gateTitle: 'Tu informe completo está listo', gateSubtitle: 'Déjanos tus datos para ver el informe detallado con el plan de soluciones.',
+      gatePrivacy: 'Solo usamos tus datos para contactarte sobre este informe. Sin spam.',
       optional: '(opcional)', required: 'obligatorio',
-      sentTitle: '¡Informe enviado!', sentSubtitle: 'Revisa tu bandeja en {{email}}. También puedes abrirlo ahora:',
+      sentTitle: '¡Listo! Tu informe está abierto', sentSubtitle: 'Lo verás completo en la página siguiente, con el plan de soluciones.',
       errEmail: 'Ingresa un email válido.', errName: 'Ingresa tu nombre.', errWhatsapp: 'Ingresa tu WhatsApp.',
       issuesGood: 'No encontramos problemas graves. ¡Buen trabajo!'
     },
     en: {
-      title: 'Free Website Audit', subtitle: 'Discover your site health in 30 seconds',
+      title: 'Free Website Audit', subtitle: 'See how healthy your site is. The scan takes 1 or 2 minutes.',
       urlPh: 'https://example.com', emailPh: 'you@email.com', namePh: 'Your name', whatsappPh: '+1 555 000 0000',
       btnScan: 'Audit free', btnUnlock: 'Unlock full report', btnNew: 'Scan another site',
       btnFull: 'View full report', btnContact: 'Talk to an expert', retry: 'Retry',
       scanning: 'Scanning your site…', queued: 'Queued — waiting your turn',
       error: "We couldn't scan the site. Check the URL and try again.",
-      scoreLabels: { critical: 'Critical', warning: 'Fair', good: 'Good', excellent: 'Excellent', info: 'Info', unknown: '—' },
+      urlLbl: 'Your website address', close: 'Close', open: 'Open free website audit', errUrl: 'Enter your website address.', and: 'out of 100',
+      scoreLabels: { critical: 'Critical', warning: 'Needs work', good: 'Good', excellent: 'Excellent', info: 'Info', unknown: '—' },
       previewLeadIn: 'Issues detected', moreIssues: 'and {{n}} more issues',
-      gateTitle: 'Your full report is ready', gateSubtitle: 'We will email you the link to the detailed report with the solutions plan.',
-      gatePrivacy: 'We only use your data to send you the report. No spam.',
+      gateTitle: 'Your full report is ready', gateSubtitle: 'Leave your details to see the full report with the solutions plan.',
+      gatePrivacy: 'We only use your details to contact you about this report. No spam.',
       optional: '(optional)', required: 'required',
-      sentTitle: 'Report sent!', sentSubtitle: 'Check your inbox at {{email}}. You can also open it now:',
+      sentTitle: 'Done! Your report is unlocked', sentSubtitle: 'See it in full on the next page, with the solutions plan.',
       errEmail: 'Enter a valid email.', errName: 'Enter your name.', errWhatsapp: 'Enter your WhatsApp.',
       issuesGood: 'No serious issues found. Nice work!'
     }
   };
   var L = t[LANG] || t.es;
+
+  // ─── Contraste: el color de marca puede ser claro (cian, amarillo) ───
+  // --ia-on: texto sobre el acento. --ia-ink: acento usado como texto.
+  function lum(hex) {
+    var h = String(hex).replace('#', '');
+    if (h.length === 3) h = h.replace(/./g, '$&$&');
+    if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+    var c = [0, 2, 4].map(function (i) {
+      var v = parseInt(h.substr(i, 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function ratio(a, b) { var x = Math.max(a, b), y = Math.min(a, b); return (x + 0.05) / (y + 0.05); }
+  function shade(hex, k) {
+    var h = String(hex).replace('#', '');
+    if (h.length === 3) h = h.replace(/./g, '$&$&');
+    return '#' + [0, 2, 4].map(function (i) {
+      var v = parseInt(h.substr(i, 2), 16);
+      v = Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k);
+      return ('0' + v.toString(16)).slice(-2);
+    }).join('');
+  }
+  var ON = '#ffffff', INK = COLOR, SOLID = COLOR;
+  (function () {
+    var l = lum(COLOR);
+    if (l === null) return; // color no hexadecimal: se deja como está
+    // Fondo con texto blanco: se oscurece hasta que se lea bien.
+    for (var k = 0; k < 0.8 && ratio(lum(SOLID), 1) < 4.5; k += 0.05) SOLID = shade(COLOR, -k);
+    var bg = THEME === 'dark' ? lum('#0f172a') : 1, dir = THEME === 'dark' ? 1 : -1;
+    for (k = 0; k < 0.8 && ratio(lum(INK), bg) < 4.5; k += 0.05) INK = shade(COLOR, dir * k);
+  })();
+  var SEV_TXT = THEME === 'dark'
+    ? { critical: '#FCA5A5', warning: '#FCD34D', good: '#6EE7B7', excellent: '#6EE7B7' }
+    : { critical: '#B91C1C', warning: '#92400E', good: '#047857', excellent: '#065F46' };
 
   var SEV = { critical: '#EF4444', warning: '#F59E0B', good: '#10B981', excellent: '#059669', info: '#6B7280', unknown: '#94A3B8' };
 
@@ -205,15 +242,15 @@
     var isRight = POS !== 'bottom-left';
     st.textContent = [
       // Variables base
-      '.ia-root{--ia-accent:' + COLOR + ';--ia-accent-2:color-mix(in srgb,' + COLOR + ' 65%,#000);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}',
+      '.ia-root{--ia-accent:' + SOLID + ';--ia-on:' + ON + ';--ia-ink:' + INK + ';--ia-accent-2:color-mix(in srgb,' + SOLID + ' 65%,#000);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}',
       '.ia-root *{box-sizing:border-box}',
       // Theme: solo afecta colores propios del widget (texto, bordes,
       // fondo del card). NO toca el fondo de la página.
-      '.ia-theme-light{--ia-card:#ffffff;--ia-fg:#0f172a;--ia-muted:#5a6776;--ia-faint:#94a3b8;--ia-border:#e5e9ee;--ia-soft:#f3f5f8;--ia-input-bg:#ffffff;--ia-input-bd:#dde2e8;--ia-track:#eef1f5;--ia-shadow:0 12px 36px -10px rgba(15,23,42,.18),0 4px 12px rgba(15,23,42,.06)}',
-      '.ia-theme-dark{--ia-card:#0f172a;--ia-fg:#f1f5f9;--ia-muted:#9aa6b8;--ia-faint:#5e6b80;--ia-border:#1e293b;--ia-soft:#162033;--ia-input-bg:#0b1322;--ia-input-bd:#27334a;--ia-track:#1e293b;--ia-shadow:0 18px 50px -10px rgba(0,0,0,.6),0 4px 16px rgba(0,0,0,.35)}',
+      '.ia-theme-light{--ia-card:#ffffff;--ia-fg:#0f172a;--ia-muted:#5a6776;--ia-faint:#5f6c7e;--ia-border:#e5e9ee;--ia-soft:#f3f5f8;--ia-input-bg:#ffffff;--ia-input-bd:#8a99ad;--ia-track:#eef1f5;--ia-shadow:0 12px 36px -10px rgba(15,23,42,.18),0 4px 12px rgba(15,23,42,.06)}',
+      '.ia-theme-dark{--ia-card:#0f172a;--ia-fg:#f1f5f9;--ia-muted:#9aa6b8;--ia-faint:#8f9cb0;--ia-border:#1e293b;--ia-soft:#162033;--ia-input-bg:#0b1322;--ia-input-bd:#5b6b85;--ia-track:#1e293b;--ia-shadow:0 18px 50px -10px rgba(0,0,0,.6),0 4px 16px rgba(0,0,0,.35)}',
 
       // Floating
-      '#ia-w-btn{position:fixed;bottom:22px;' + (isRight ? 'right' : 'left') + ':22px;width:58px;height:58px;border-radius:50%;background:' + COLOR + ';color:#fff;border:none;cursor:pointer;z-index:2147483000;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 22px rgba(0,0,0,.28);transition:transform .2s,box-shadow .2s}',
+      '#ia-w-btn{position:fixed;bottom:22px;' + (isRight ? 'right' : 'left') + ':22px;width:58px;height:58px;border-radius:50%;background:' + SOLID + ';color:' + ON + ';border:none;cursor:pointer;z-index:2147483000;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 22px rgba(0,0,0,.28);transition:transform .2s,box-shadow .2s}',
       '#ia-w-btn:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 10px 30px rgba(0,0,0,.34)}',
       '#ia-w-btn svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6}',
       '#ia-w-pop{position:fixed;bottom:92px;' + (isRight ? 'right' : 'left') + ':22px;width:384px;max-width:calc(100vw - 32px);max-height:min(620px,calc(100vh - 120px));overflow-y:auto;z-index:2147483000;display:none;animation:ia-in .28s cubic-bezier(.2,.8,.2,1)}',
@@ -253,7 +290,7 @@
       '.ia-card{color:var(--ia-fg)}',
       '.ia-hd h3{margin:0;font-size:14.5px;font-weight:700;letter-spacing:.2px;line-height:1.2}',
       '.ia-hd .ia-dom{font-size:12.5px;color:var(--ia-muted);font-weight:500;margin-top:3px}',
-      '.ia-x{background:none;border:none;cursor:pointer;color:var(--ia-faint);font-size:24px;line-height:1;padding:2px 8px;border-radius:8px}',
+      '.ia-x{background:none;border:none;cursor:pointer;color:var(--ia-faint);font-size:24px;line-height:1;min-width:36px;min-height:36px;margin:-6px -8px 0 0;border-radius:8px}',
       '.ia-x:hover{color:var(--ia-fg);background:var(--ia-soft)}',
       '.ia-bd{padding:22px 22px 24px}',
       '.ia-lead{margin:0 0 16px;font-size:13.5px;color:var(--ia-muted);line-height:1.55}',
@@ -263,22 +300,26 @@
       '.ia-lbl{display:block;font-size:11.5px;font-weight:600;color:var(--ia-muted);margin:0 0 6px;letter-spacing:.3px;text-transform:uppercase}',
       '.ia-lbl .ia-opt{color:var(--ia-faint);font-weight:500;text-transform:none;margin-left:4px}',
       '.ia-req-star{color:#EF4444;margin-left:3px}',
-      '.ia-in{width:100%;padding:12px 14px;border:1.5px solid var(--ia-input-bd);border-radius:11px;font-size:14.5px;color:var(--ia-fg);background:var(--ia-input-bg);outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit}',
+      '.ia-in{width:100%;padding:12px 14px;border:1.5px solid var(--ia-input-bd);border-radius:11px;font-size:16px;color:var(--ia-fg);background:var(--ia-input-bg);outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit}',
       '.ia-in::placeholder{color:var(--ia-faint)}',
       '.ia-in:focus{border-color:var(--ia-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ia-accent) 18%,transparent)}',
       '.ia-in.ia-bad{border-color:#EF4444}',
 
       // Botones
-      '.ia-bt{width:100%;padding:14px;border:none;border-radius:12px;background:var(--ia-accent);color:#fff;font-size:15px;font-weight:700;cursor:pointer;transition:filter .15s,transform .08s;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px}',
+      '.ia-bt{width:100%;padding:14px;border:none;border-radius:12px;background:var(--ia-accent);color:var(--ia-on);font-size:15px;font-weight:700;cursor:pointer;transition:filter .15s,transform .08s;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px}',
       '.ia-bt:hover{filter:brightness(1.06)}',
       '.ia-bt:active{transform:translateY(1px)}',
       '.ia-bt:disabled{opacity:.55;cursor:not-allowed}',
       '.ia-bt svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}',
       '.ia-bo{width:100%;padding:12px;border:1.5px solid var(--ia-border);border-radius:12px;background:transparent;color:var(--ia-muted);font-size:13.5px;font-weight:600;cursor:pointer;margin-top:9px;transition:all .15s;font-family:inherit;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:7px}',
-      '.ia-bo:hover{border-color:var(--ia-accent);color:var(--ia-accent)}',
+      '.ia-bo:hover{border-color:var(--ia-ink);color:var(--ia-ink)}',
       '.ia-bo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}',
-      '.ia-wa{background:#25D366;border-color:#25D366;color:#fff}',
-      '.ia-wa:hover{filter:brightness(1.05);color:#fff;border-color:#25D366}',
+      '.ia-wa{background:#0F7A3D;border-color:#0F7A3D;color:#fff}',
+      '.ia-wa:hover{filter:brightness(1.08);color:#fff;border-color:#0F7A3D}',
+      '.ia-root :focus-visible,#ia-w-btn:focus-visible{outline:3px solid var(--ia-ink,' + INK + ');outline-offset:2px}',
+      '.ia-style-gradient .ia-hd :focus-visible{outline-color:#fff}',
+      '.ia-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}',
+      '@media (prefers-reduced-motion:reduce){.ia-root,.ia-root *,#ia-w-pop,#ia-w-btn{animation-duration:.01ms!important;transition-duration:.01ms!important}}',
 
       // Progreso
       '.ia-pg{height:6px;background:var(--ia-track);border-radius:99px;margin:18px 0 12px;overflow:hidden}',
@@ -310,7 +351,7 @@
       '.ia-gate h4{margin:0 0 6px;font-size:17px;font-weight:700;text-align:center;color:var(--ia-fg)}',
       '.ia-gate-sub{margin:0 0 16px;font-size:13px;color:var(--ia-muted);text-align:center;line-height:1.5}',
       '.ia-priv{display:block;text-align:center;margin-top:11px;font-size:11px;color:var(--ia-faint)}',
-      '.ia-err{color:#EF4444;font-size:12.5px;margin:8px 0 0;text-align:center}',
+      '.ia-err{color:' + (THEME === 'dark' ? '#FCA5A5' : '#B91C1C') + ';font-size:12.5px;margin:8px 0 0;text-align:center}',
 
       // Enviado
       '.ia-sent{text-align:center;padding:6px 0 2px}',
@@ -328,12 +369,12 @@
   function rootClass() { return 'ia-root ia-theme-' + (THEME === 'dark' ? 'dark' : 'light') + ' ia-style-' + (['card', 'gradient', 'minimal'].indexOf(STYLE) >= 0 ? STYLE : 'card'); }
 
   var ICON = {
-    shield: '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
-    lock: '<svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-    arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
-    refresh: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>',
-    chat: '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
-    check: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'
+    shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
   };
 
   function fireConversion(domain, score) {
@@ -370,7 +411,7 @@
   // ─── App (renderer compartido floating/inline) ──────────────────────
   function makeApp(host, opts) {
     opts = opts || {};
-    var auditId = null, auditResult = null;
+    var auditId = null, auditResult = null, uid = 'ia-' + Math.random().toString(36).slice(2, 8);
 
     // host es el contenedor externo; dentro montamos una .ia-card.
     // Usamos classList.add (no host.className=) para NO pisar clases que
@@ -383,21 +424,20 @@
     host.appendChild(card);
 
     function head(title, dom, closable) {
-      var x = (closable && opts.onClose) ? '<button class="ia-x" data-act="close" aria-label="cerrar">&times;</button>' : '';
+      var x = (closable && opts.onClose) ? '<button class="ia-x" data-act="close" aria-label="' + esc(L.close) + '">&times;</button>' : '';
       var sub = dom ? '<div class="ia-dom">' + esc(dom) + '</div>' : '';
       return '<div class="ia-hd"><div><h3>' + esc(title) + '</h3>' + sub + '</div>' + x + '</div>';
     }
 
     function renderForm() {
-      var def = MODE === 'floating' ? location.origin : '';
       card.innerHTML =
         head(L.title, '', true) +
         '<div class="ia-bd">' +
           '<p class="ia-lead">' + esc(L.subtitle) + '</p>' +
-          '<div class="ia-fld"><input class="ia-in" data-act="url" inputmode="url" placeholder="' + esc(cfgPlaceholder('placeholderUrl', L.urlPh)) + '" value="' + esc(def) + '"></div>' +
+          '<div class="ia-fld"><label class="ia-lbl" for="' + uid + '-url">' + esc(L.urlLbl) + '</label>' +
+            '<input class="ia-in" id="' + uid + '-url" data-act="url" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="' + esc(cfgPlaceholder('placeholderUrl', L.urlPh)) + '"></div>' +
           '<button class="ia-bt" data-act="go">' + ICON.shield + esc(L.btnScan) + '</button>' +
         '</div>';
-      var inp = card.querySelector('[data-act="url"]'); if (inp && MODE === 'inline') inp.focus();
     }
 
     function renderScanning(p) {
@@ -408,19 +448,19 @@
       card.innerHTML =
         head(L.scanning, '', false) +
         '<div class="ia-bd">' +
-          '<div class="ia-pg"><div class="ia-pg-b" style="width:' + pct + '%"></div></div>' +
-          '<div class="ia-pg-lbl"><span class="ia-spin"></span>' + esc(lbl) + '</div>' +
+          '<div class="ia-pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(L.scanning) + '"><div class="ia-pg-b" style="width:' + pct + '%"></div></div>' +
+          '<div class="ia-pg-lbl" role="status"><span class="ia-spin" aria-hidden="true"></span>' + esc(lbl) + '</div>' +
         '</div>';
     }
 
-    function gauge(score, sev) {
+    function gauge(score, sev, txt) {
       var C = 327, off = C * (1 - Math.max(0, Math.min(100, score)) / 100);
       return '<div class="ia-gauge">' +
-        '<svg width="132" height="132" viewBox="0 0 120 120">' +
+        '<svg width="132" height="132" viewBox="0 0 120 120" aria-hidden="true">' +
           '<circle cx="60" cy="60" r="52" fill="none" stroke="var(--ia-track)" stroke-width="11"/>' +
           '<circle class="ia-gauge-ring" cx="60" cy="60" r="52" fill="none" stroke="' + sev + '" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '"/>' +
         '</svg>' +
-        '<div class="ia-gauge-ctr"><div class="ia-gauge-n" style="color:' + sev + '">' + score + '</div><div class="ia-gauge-d">/ 100</div></div>' +
+        '<div class="ia-gauge-ctr"><div class="ia-gauge-n" style="color:' + txt + '">' + score + '</div><div class="ia-gauge-d">/ 100</div></div>' +
       '</div>';
     }
 
@@ -428,6 +468,7 @@
       auditResult = data;
       var sev = SEV[data.globalLevel] || SEV.unknown;
       var lbl = L.scoreLabels[data.globalLevel] || data.globalLevel;
+      var sevTxt = STYLE === 'gradient' ? '#fff' : (SEV_TXT[data.globalLevel] || 'var(--ia-fg)');
 
       var bad = [];
       (data.modules || []).forEach(function (m) {
@@ -450,9 +491,9 @@
         issues = '<p class="ia-lead" style="margin-top:14px">' + esc(L.issuesGood) + '</p>';
       }
 
-      var scWrap = '<div class="ia-sc-wrap"' + (STYLE === 'gradient' ? ' style="background:linear-gradient(135deg,' + sev + ',color-mix(in srgb,' + sev + ' 60%,#000))"' : '') + '>' +
-        gauge(data.globalScore, STYLE === 'gradient' ? '#fff' : sev) +
-        '<span class="ia-sev" style="background:color-mix(in srgb,' + sev + ' 15%,transparent);color:' + sev + '">' + esc(lbl) + '</span>' +
+      var scWrap = '<div class="ia-sc-wrap"' + (STYLE === 'gradient' ? ' style="background:linear-gradient(135deg,color-mix(in srgb,' + sev + ' 62%,#000),color-mix(in srgb,' + sev + ' 42%,#000))"' : '') + '>' +
+        gauge(data.globalScore, STYLE === 'gradient' ? '#fff' : sev, sevTxt) +
+        '<span class="ia-sev" style="background:color-mix(in srgb,' + sev + ' 15%,transparent);color:' + sevTxt + '">' + esc(lbl) + '</span>' +
       '</div>';
 
       var r = gateReqs();
@@ -489,14 +530,14 @@
       var labelMap = { email: 'Email', name: L.namePh, whatsapp: 'WhatsApp' };
       var lbl = labelMap[key] || key;
       var mark = required
-        ? '<span class="ia-req-star">*</span>'
+        ? '<span class="ia-req-star" aria-hidden="true">*</span><span class="ia-sr"> (' + esc(L.required) + ')</span>'
         : ' <span class="ia-opt">' + esc(L.optional) + '</span>';
       var phr = key === 'name' ? cfgPlaceholder('placeholderName', ph)
         : key === 'email' ? cfgPlaceholder('placeholderEmail', ph)
         : key === 'whatsapp' ? cfgPlaceholder('placeholderWhatsapp', ph) : ph;
       return '<div class="ia-fld">' +
-        '<label class="ia-lbl">' + esc(lbl) + mark + '</label>' +
-        '<input class="ia-in" data-fld="' + key + '" type="' + type + '" placeholder="' + esc(phr) + '"' + (key === 'whatsapp' ? ' inputmode="tel"' : '') + '>' +
+        '<label class="ia-lbl" for="' + uid + '-' + key + '">' + esc(lbl) + mark + '</label>' +
+        '<input class="ia-in" id="' + uid + '-' + key + '" data-fld="' + key + '" type="' + type + '" autocomplete="' + ({ email: 'email', name: 'name', whatsapp: 'tel' })[key] + '"' + (required ? ' aria-required="true"' : '') + ' placeholder="' + esc(phr) + '"' + (key === 'whatsapp' ? ' inputmode="tel"' : '') + '>' +
       '</div>';
     }
 
@@ -525,7 +566,7 @@
     function renderError(msg) {
       card.innerHTML =
         head('Error', '', true) +
-        '<div class="ia-bd"><p class="ia-err" style="margin-bottom:14px">' + esc(msg) + '</p>' +
+        '<div class="ia-bd"><p class="ia-err" role="alert" style="margin-bottom:14px">' + esc(msg) + '</p>' +
         '<button class="ia-bt" data-act="retry">' + ICON.refresh + esc(L.retry) + '</button></div>';
     }
 
@@ -549,7 +590,11 @@
     function doScan() {
       var el = card.querySelector('[data-act="url"]');
       var url = el ? el.value.trim() : '';
-      if (!url) { el && el.focus(); return; }
+      if (!url) {
+        if (el) { el.classList.add('ia-bad'); el.setAttribute('aria-invalid', 'true'); el.focus(); }
+        if (!card.querySelector('.ia-err')) card.querySelector('.ia-bd').insertAdjacentHTML('beforeend', '<p class="ia-err" role="alert">' + esc(L.errUrl) + '</p>');
+        return;
+      }
       if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
       renderScanning(null);
       fetch(API + '/audit.php', {
@@ -560,8 +605,8 @@
         .then(function (json) {
           if (!json.success || !json.data) return renderError(json.error || L.error);
           var d = json.data;
+          auditId = d.auditId || (d.result && d.result.id);
           if (d.cached && d.result) return renderPreview(d.result);
-          auditId = d.auditId;
           pollProgress(auditId, renderScanning, renderPreview, renderError);
         })
         .catch(function () { renderError(L.error); });
@@ -571,9 +616,9 @@
     function showErr(msg, focusEl) {
       var old = card.querySelector('.ia-gate .ia-err'); if (old) old.remove();
       card.querySelectorAll('.ia-in.ia-bad').forEach(function (n) { n.classList.remove('ia-bad'); });
-      var p = document.createElement('p'); p.className = 'ia-err'; p.textContent = msg;
+      var p = document.createElement('p'); p.className = 'ia-err'; p.setAttribute('role', 'alert'); p.textContent = msg;
       var gate = card.querySelector('.ia-gate'); if (gate) gate.appendChild(p);
-      if (focusEl) { focusEl.classList.add('ia-bad'); focusEl.focus(); }
+      if (focusEl) { focusEl.classList.add('ia-bad'); focusEl.setAttribute('aria-invalid', 'true'); focusEl.focus(); }
     }
 
     function doCapture() {
@@ -627,21 +672,45 @@
 
   // ─── Floating ────────────────────────────────────────────────────────
   function initFloating() {
+    var parts = floatingShell();
+    var btn = parts.btn, pop = parts.pop;
+    var app = makeApp(pop, { onClose: parts.close });
+    onConfigReady = app.maybeRerenderGate;
+    var started = false;
+    btn.onclick = function () {
+      if (parts.isOpen()) return parts.close();
+      // Conserva el escaneo o el formulario a medias al cerrar y reabrir.
+      if (!started) { app.renderForm(); started = true; }
+      parts.open();
+      var first = pop.querySelector('input'); if (first) first.focus();
+    };
+  }
+
+  function floatingShell() {
     var btn = document.createElement('button');
     btn.id = 'ia-w-btn'; btn.type = 'button'; btn.title = L.title;
+    btn.setAttribute('aria-label', L.open);
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'ia-w-pop');
     btn.innerHTML = ICON.shield;
     document.body.appendChild(btn);
 
     var pop = document.createElement('div');
     pop.id = 'ia-w-pop';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', L.title);
     document.body.appendChild(pop);
 
-    var app = makeApp(pop, { onClose: function () { pop.classList.remove('ia-show'); } });
-    onConfigReady = app.maybeRerenderGate;
-    btn.onclick = function () {
-      if (pop.classList.contains('ia-show')) { pop.classList.remove('ia-show'); return; }
-      app.renderForm(); pop.classList.add('ia-show');
-    };
+    function isOpen() { return pop.classList.contains('ia-show'); }
+    function open() { pop.classList.add('ia-show'); btn.setAttribute('aria-expanded', 'true'); }
+    function close() {
+      var inside = pop.contains(document.activeElement);
+      pop.classList.remove('ia-show'); btn.setAttribute('aria-expanded', 'false');
+      if (inside) btn.focus();
+    }
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && isOpen()) close(); });
+    return { btn: btn, pop: pop, open: open, close: close, isOpen: isOpen };
   }
 
   // ─── Inline ──────────────────────────────────────────────────────────
@@ -697,14 +766,10 @@
   // Para floating + demo: crea el botón flotante Y el popup abierto, para
   // que el admin vea la experiencia completa de la burbuja.
   function initFloatingDemo(initialState) {
-    var btn = document.createElement('button');
-    btn.id = 'ia-w-btn'; btn.type = 'button'; btn.title = L.title; btn.innerHTML = ICON.shield;
-    document.body.appendChild(btn);
-    var pop = document.createElement('div');
-    pop.id = 'ia-w-pop'; pop.classList.add('ia-show');
-    document.body.appendChild(pop);
-    var app = makeApp(pop, { onClose: function () { pop.classList.remove('ia-show'); } });
-    btn.onclick = function () { pop.classList.toggle('ia-show'); };
+    var parts = floatingShell();
+    var app = makeApp(parts.pop, { onClose: parts.close });
+    parts.btn.onclick = function () { parts.isOpen() ? parts.close() : parts.open(); };
+    parts.open();
     if (initialState === 'form') app.renderForm(); else app.renderPreview(demoResult());
     onConfigReady = app.maybeRerenderGate;
   }

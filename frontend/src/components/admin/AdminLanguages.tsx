@@ -222,6 +222,7 @@ export default function AdminLanguages() {
                         {t('admin_languages.flag_active')}
                       </span>
                       <Switch
+                        aria-label={`${t('admin_languages.flag_active')}: ${lang.nativeName || lang.code}`}
                         checked={lang.isActive}
                         disabled={isDefault || busyCode === lang.code}
                         onCheckedChange={(v) => toggleFlag(lang, 'isActive', v)}
@@ -233,6 +234,7 @@ export default function AdminLanguages() {
                         {t('admin_languages.flag_public')}
                       </span>
                       <Switch
+                        aria-label={`${t('admin_languages.flag_public')}: ${lang.nativeName || lang.code}`}
                         checked={lang.isPublic}
                         disabled={isDefault || busyCode === lang.code}
                         onCheckedChange={(v) => toggleFlag(lang, 'isPublic', v)}
@@ -385,8 +387,8 @@ function CreateLanguageDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
           <div>
-            <Label>{t('admin_languages.field_code')}</Label>
-            <Input
+            <Label htmlFor="f-field-code">{t('admin_languages.field_code')}</Label>
+            <Input id="f-field-code"
               {...register('code', {
                 required: true,
                 pattern: /^[a-z]{2}$/i,
@@ -401,16 +403,17 @@ function CreateLanguageDialog({
             {errors.code && <p className="mt-1 text-[10px] text-red-700">{t('admin_languages.field_code_invalid')}</p>}
           </div>
           <div>
-            <Label>{t('admin_languages.field_name')}</Label>
-            <Input {...register('name')} placeholder="Portuguese" />
+            <Label htmlFor="f-field-name">{t('admin_languages.field_name')}</Label>
+            <Input id="f-field-name" {...register('name')} placeholder="Portuguese" />
           </div>
           <div>
-            <Label>{t('admin_languages.field_native_name')}</Label>
-            <Input {...register('nativeName')} placeholder="Português" />
+            <Label htmlFor="f-field-native-name">{t('admin_languages.field_native_name')}</Label>
+            <Input id="f-field-native-name" {...register('nativeName')} placeholder="Português" />
           </div>
           <div className="flex items-center justify-between pt-1">
             <span className="text-sm">{t('admin_languages.flag_active')}</span>
             <Switch
+              aria-label={t('admin_languages.flag_active')}
               checked={watch('isActive')}
               onCheckedChange={(v) => setValue('isActive', v)}
             />
@@ -418,6 +421,7 @@ function CreateLanguageDialog({
           <div className="flex items-center justify-between">
             <span className="text-sm">{t('admin_languages.flag_public')}</span>
             <Switch
+              aria-label={t('admin_languages.flag_public')}
               checked={watch('isPublic')}
               onCheckedChange={(v) => setValue('isPublic', v)}
             />

@@ -55,7 +55,7 @@ export default function DatabaseSection({ report }: { report: SnapshotReport }) 
       <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
         {t('report.snap_db_top_tables')}
       </h4>
-      <div className="mb-4 overflow-x-auto rounded-lg border border-[var(--border-default)]">
+      <div className="relative mb-4 overflow-x-auto rounded-lg border border-[var(--border-default)]">
         <table className="w-full text-xs">
           <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
             <tr>

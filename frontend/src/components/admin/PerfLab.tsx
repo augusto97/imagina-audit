@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
-  FlaskConical, Play, Loader2, Smartphone, Monitor, MonitorSmartphone, Zap, Target,
+  FlaskConical, ChartGantt, Share2, Link2Off, Play, Loader2, Smartphone, Monitor, MonitorSmartphone, Zap, Target,
   Trash2, RotateCw, GitCompareArrows, AlertTriangle, Square, RefreshCw,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
@@ -31,12 +31,16 @@ interface ListResponse {
 type ApiError = { response?: { status?: number; data?: { error?: string } }; code?: string }
 
 /**
+ * Con `kind="waterfall"` es la pantalla "Solo waterfall": escribir la URL,
+ * medir una vez y ver la cascada, con enlace para compartirla.
+ *
  * Laboratorio de rendimiento: mediciones repetidas SOLO de PageSpeed para
  * iterar optimizaciones. No crea auditorías ni leads y no usa la caché de
  * 24h. Cada prueba avanza por rondas (una petición por ronda) para que el
  * progreso sea real y no dependa de procesos en segundo plano.
  */
-export default function PerfLab() {
+export default function PerfLab({ kind = 'full' }: { kind?: PerfRun['kind'] }) {
+  const isWaterfall = kind === 'waterfall'
   const { t, i18n } = useTranslation()
 
   // Formulario
@@ -78,14 +82,14 @@ export default function PerfLab() {
 
   const loadList = useCallback(async () => {
     try {
-      const res = await api.get<{ data: ListResponse }>(ENDPOINT, { params: { action: 'list', url: filterUrl || undefined } })
+      const res = await api.get<{ data: ListResponse }>(ENDPOINT, { params: { action: 'list', kind, url: filterUrl || undefined } })
       if (mounted.current) setList(res.data.data)
       return res.data.data
     } catch {
       if (mounted.current) toast.error(t('perflab.load_error'))
       return null
     }
-  }, [filterUrl, t])
+  }, [filterUrl, kind, t])
 
   const openRun = useCallback(async (id: number) => {
     setLoadingDetail(true)
@@ -184,7 +188,7 @@ export default function PerfLab() {
     const u = url.trim()
     if (!u) { toast.error(t('perflab.url_required')); return }
     try {
-      const res = await api.post<{ data: PerfRun }>(ENDPOINT, { action: 'create', url: u, strategy, runs, note })
+      const res = await api.post<{ data: PerfRun }>(ENDPOINT, { action: 'create', url: u, strategy, runs: isWaterfall ? 1 : runs, note, kind })
       setNote('')
       setCompareIds([])
       runLoop(res.data.data)
@@ -223,6 +227,30 @@ export default function PerfLab() {
       loadList()
     } catch {
       toast.error(t('perflab.note_error'))
+    }
+  }
+
+  /** Crea (o retira) el enlace público y lo copia. */
+  const share = async (run: PerfRun, enabled: boolean) => {
+    if (!enabled && !confirm(t('perflab.unshare_confirm'))) return
+    try {
+      let token = run.shareToken
+      if (!enabled || !token) {
+        const res = await api.post<{ data: PerfRun }>(ENDPOINT, { action: 'share', id: run.id, enabled })
+        token = res.data.data.shareToken
+        setSelected((s) => (s && s.id === run.id ? { ...s, shareToken: token } : s))
+      }
+      if (!token) { toast.success(t('perflab.unshared_toast')); return }
+      const link = `${window.location.origin}/waterfall/${token}`
+      try {
+        await navigator.clipboard.writeText(link)
+        toast.success(t('perflab.shared_toast'))
+      } catch {
+        // Sin permiso de portapapeles: mostrarlo para copiarlo a mano.
+        window.prompt(t('perflab.share_copy'), link)
+      }
+    } catch {
+      toast.error(t('perflab.share_error'))
     }
   }
 
@@ -269,15 +297,18 @@ export default function PerfLab() {
   return (
     <div className="space-y-4" ref={topRef}>
       <div>
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--text-primary)]">
-          <FlaskConical className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} /> {t('perflab.title')}
-        </h2>
-        <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{t('perflab.subtitle')}</p>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-primary)]">
+          {isWaterfall
+            ? <ChartGantt className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} aria-hidden="true" />
+            : <FlaskConical className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} aria-hidden="true" />}
+          {t(isWaterfall ? 'perflab.wf_title' : 'perflab.title')}
+        </h1>
+        <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{t(isWaterfall ? 'perflab.wf_subtitle' : 'perflab.subtitle')}</p>
       </div>
 
       {list && !list.hasApiKey && (
-        <Card className="border-0 bg-amber-50 shadow-sm">
-          <CardContent className="flex gap-2 p-3 text-sm text-amber-800">
+        <Card className="bg-amber-50">
+          <CardContent className="flex gap-2 text-sm text-amber-800">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               {t('perflab.no_api_key')}{' '}
@@ -288,59 +319,61 @@ export default function PerfLab() {
       )}
 
       {/* Formulario */}
-      <Card className="border-0 shadow-sm">
-        <CardContent className="space-y-3 p-4">
+      <Card>
+        <CardContent className="space-y-3">
           <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('perflab.url_label')}</label>
-              <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={t('perflab.url_placeholder')} list="perflab-urls"
+              <label htmlFor="perflab-url" className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('perflab.url_label')}</label>
+              <Input id="perflab-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={t('perflab.url_placeholder')} list="perflab-urls"
                 disabled={busy} onKeyDown={(e) => { if (e.key === 'Enter' && !busy) start() }} />
               <datalist id="perflab-urls">
                 {(list?.urls ?? []).map((u) => <option key={u.url} value={u.url} />)}
               </datalist>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('perflab.device_label')}</label>
-              <div className="flex gap-1 rounded-lg border border-[var(--border-default)] bg-white p-0.5 lg:w-[330px]">
-                <button type="button" disabled={busy} className={segBtn(strategy === 'mobile')} onClick={() => setStrategy('mobile')}>
+              <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('perflab.device_label')}</span>
+              <div role="group" aria-label={t('perflab.device_label')} className="flex gap-1 rounded-lg border border-[var(--border-default)] bg-white p-0.5 lg:w-[330px]">
+                <button type="button" disabled={busy} aria-pressed={strategy === 'mobile'} className={segBtn(strategy === 'mobile')} onClick={() => setStrategy('mobile')}>
                   <Smartphone className="h-3.5 w-3.5" /> {t('perflab.device_mobile')}
                 </button>
-                <button type="button" disabled={busy} className={segBtn(strategy === 'desktop')} onClick={() => setStrategy('desktop')}>
+                <button type="button" disabled={busy} aria-pressed={strategy === 'desktop'} className={segBtn(strategy === 'desktop')} onClick={() => setStrategy('desktop')}>
                   <Monitor className="h-3.5 w-3.5" /> {t('perflab.device_desktop')}
                 </button>
-                <button type="button" disabled={busy} className={segBtn(strategy === 'both')} onClick={() => setStrategy('both')}>
+                <button type="button" disabled={busy} aria-pressed={strategy === 'both'} className={segBtn(strategy === 'both')} onClick={() => setStrategy('both')}>
                   <MonitorSmartphone className="h-3.5 w-3.5" /> {t('perflab.device_both')}
                 </button>
               </div>
             </div>
           </div>
 
+          {!isWaterfall && (
           <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('perflab.note_label')}</label>
-              <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} disabled={busy}
+              <label htmlFor="perflab-note" className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('perflab.note_label')}</label>
+              <Input id="perflab-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} disabled={busy}
                 placeholder={t('perflab.note_placeholder')} />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('perflab.mode_label')}</label>
-              <div className="flex gap-1 rounded-lg border border-[var(--border-default)] bg-white p-0.5 lg:w-[330px]">
-                <button type="button" disabled={busy} className={segBtn(runs === 1)} onClick={() => setRuns(1)}>
+              <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('perflab.mode_label')}</span>
+              <div role="group" aria-label={t('perflab.mode_label')} className="flex gap-1 rounded-lg border border-[var(--border-default)] bg-white p-0.5 lg:w-[330px]">
+                <button type="button" disabled={busy} aria-pressed={runs === 1} className={segBtn(runs === 1)} onClick={() => setRuns(1)}>
                   <Zap className="h-3.5 w-3.5" /> {t('perflab.mode_quick')}
                 </button>
-                <button type="button" disabled={busy} className={segBtn(runs === 3)} onClick={() => setRuns(3)}>
+                <button type="button" disabled={busy} aria-pressed={runs === 3} className={segBtn(runs === 3)} onClick={() => setRuns(3)}>
                   <Target className="h-3.5 w-3.5" /> {t('perflab.mode_precise')}
                 </button>
               </div>
             </div>
           </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={start} disabled={busy}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-              {t('perflab.start')}
+              {t(isWaterfall ? 'perflab.wf_start' : 'perflab.start')}
             </Button>
             <p className="text-xs text-[var(--text-tertiary)]">
-              {runs === 1 ? t('perflab.mode_quick_hint') : t('perflab.mode_precise_hint')}
+              {t(isWaterfall ? 'perflab.wf_hint' : runs === 1 ? 'perflab.mode_quick_hint' : 'perflab.mode_precise_hint')}
             </p>
           </div>
         </CardContent>
@@ -348,8 +381,8 @@ export default function PerfLab() {
 
       {/* Progreso */}
       {active && (
-        <Card className="border-0 shadow-sm">
-          <CardContent className="space-y-2 p-4">
+        <Card>
+          <CardContent className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
@@ -378,15 +411,25 @@ export default function PerfLab() {
       {selected && !loadingDetail && (
         <div className="space-y-2">
           <div className="flex flex-wrap justify-end gap-2">
+            {selected.status === 'completed' && (
+              <Button variant="outline" size="sm" onClick={() => share(selected, true)}>
+                <Share2 className="h-3.5 w-3.5" /> {t(selected.shareToken ? 'perflab.share_copy' : 'perflab.share')}
+              </Button>
+            )}
+            {selected.shareToken && (
+              <Button variant="outline" size="sm" onClick={() => share(selected, false)}>
+                <Link2Off className="h-3.5 w-3.5" /> {t('perflab.unshare')}
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={() => remeasure(selected)} disabled={busy}>
               <RotateCw className="h-3.5 w-3.5" /> {t('perflab.remeasure')}
             </Button>
           </div>
           {selected.status === 'completed' ? (
-            <RunResult run={selected} onSaveNote={(v) => saveNote(selected.id, v)} />
+            <RunResult run={selected} onSaveNote={isWaterfall ? undefined : (v) => saveNote(selected.id, v)} />
           ) : (
-            <Card className="border-0 bg-red-50 shadow-sm">
-              <CardContent className="flex gap-2 p-4 text-sm text-red-700">
+            <Card className="bg-red-50">
+              <CardContent className="flex gap-2 text-sm text-red-700">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {selected.error || t('perflab.step_error')}
               </CardContent>
             </Card>
@@ -395,19 +438,21 @@ export default function PerfLab() {
       )}
 
       {/* Historial */}
-      <Card className="border-0 shadow-sm">
-        <CardContent className="p-4">
+      <Card>
+        <CardContent>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <p className="mr-auto text-sm font-semibold text-[var(--text-primary)]">{t('perflab.history')}</p>
-            <select value={filterUrl} onChange={(e) => setFilterUrl(e.target.value)}
+            <select aria-label={t('perflab.col_url')} value={filterUrl} onChange={(e) => setFilterUrl(e.target.value)}
               className="h-8 max-w-[260px] rounded-md border border-[var(--border-default)] bg-white px-2 text-xs">
               <option value="">{t('perflab.all_urls')}</option>
               {(list?.urls ?? []).map((u) => <option key={u.url} value={u.url}>{u.url} ({u.total})</option>)}
             </select>
-            <Button variant="outline" size="sm" disabled={compareIds.length !== 2} onClick={runCompare}>
-              <GitCompareArrows className="h-3.5 w-3.5" /> {t('perflab.compare_btn', { n: compareIds.length })}
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => loadList()} title={t('common.reload')}>
+            {!isWaterfall && (
+              <Button variant="outline" size="sm" disabled={compareIds.length !== 2} onClick={runCompare}>
+                <GitCompareArrows className="h-3.5 w-3.5" /> {t('perflab.compare_btn', { n: compareIds.length })}
+              </Button>
+            )}
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => loadList()} title={t('common.reload')} aria-label={t('common.reload')}>
               <RefreshCw className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -415,19 +460,19 @@ export default function PerfLab() {
           {!list ? (
             <Skeleton className="h-32 rounded-lg" />
           ) : runsList.length === 0 ? (
-            <p className="py-8 text-center text-sm text-[var(--text-tertiary)]">{t('perflab.empty')}</p>
+            <p className="py-8 text-center text-sm text-[var(--text-tertiary)]">{t(isWaterfall ? 'perflab.wf_empty' : 'perflab.empty')}</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border-default)] text-left text-[11px] uppercase tracking-wide text-[var(--text-tertiary)]">
-                    <th className="w-8 py-2" title={t('perflab.compare_hint')} />
+                    {!isWaterfall && <th className="w-8 py-2"><span className="sr-only">{t('perflab.compare_hint')}</span></th>}
                     <th className="py-2 pr-2 font-medium">{t('perflab.col_date')}</th>
                     <th className="py-2 pr-2 font-medium">{t('perflab.col_url')}</th>
-                    <th className="py-2 pr-2 font-medium">{t('perflab.col_note')}</th>
-                    <th className="py-2 pr-2 text-center font-medium"><Smartphone className="inline h-3.5 w-3.5" /></th>
-                    <th className="py-2 pr-2 text-center font-medium"><Monitor className="inline h-3.5 w-3.5" /></th>
-                    <th className="py-2 font-medium" />
+                    {!isWaterfall && <th className="py-2 pr-2 font-medium">{t('perflab.col_note')}</th>}
+                    <th className="py-2 pr-2 text-center font-medium"><Smartphone className="inline h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only">{t('perflab.device_mobile')}</span></th>
+                    <th className="py-2 pr-2 text-center font-medium"><Monitor className="inline h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only">{t('perflab.device_desktop')}</span></th>
+                    <th className="py-2 font-medium"><span className="sr-only">{t('leads.col_actions')}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -438,18 +483,27 @@ export default function PerfLab() {
                       <tr key={r.id}
                         className={`border-b border-[var(--border-default)] last:border-0 ${isSel ? 'bg-blue-50' : 'hover:bg-[var(--bg-secondary)]'} ${r.status === 'completed' || r.status === 'failed' ? 'cursor-pointer' : ''}`}
                         onClick={() => { if (r.status === 'completed' || r.status === 'failed') openRun(r.id) }}>
-                        <td className="py-2" onClick={(e) => e.stopPropagation()}>
-                          {r.status === 'completed' && (
-                            <input type="checkbox" className="cursor-pointer" checked={compareIds.includes(r.id)}
-                              onChange={() => toggleCompare(r.id)} title={t('perflab.compare_hint')} />
-                          )}
-                        </td>
+                        {!isWaterfall && (
+                          <td className="py-2" onClick={(e) => e.stopPropagation()}>
+                            {r.status === 'completed' && (
+                              <input type="checkbox" className="h-4 w-4 cursor-pointer" checked={compareIds.includes(r.id)}
+                                onChange={() => toggleCompare(r.id)} aria-label={`${t('perflab.compare_hint')}: ${formatDateTime(r.createdAt, i18n.language)}`} />
+                            )}
+                          </td>
+                        )}
                         <td className="whitespace-nowrap py-2 pr-2 text-xs text-[var(--text-secondary)]">
                           {formatDateTime(r.createdAt, i18n.language)}
                           {r.runsRequested > 1 && <Badge variant="secondary" className="ml-1.5 px-1.5 py-0 text-[10px]">×3</Badge>}
                         </td>
-                        <td className="max-w-[200px] truncate py-2 pr-2 text-xs" title={r.url}>{r.url.replace(/^https?:\/\//, '')}</td>
-                        <td className="max-w-[220px] truncate py-2 pr-2 text-xs italic text-[var(--text-secondary)]" title={r.note ?? ''}>{r.note ?? ''}</td>
+                        <td className={`${isWaterfall ? 'max-w-[420px]' : 'max-w-[200px]'} py-2 pr-2 text-xs`} title={r.url}>
+                          {incomplete ? <span className="block truncate">{r.url.replace(/^https?:\/\//, '')}</span> : (
+                            <button type="button" onClick={(e) => { e.stopPropagation(); openRun(r.id) }}
+                              className="block max-w-full cursor-pointer truncate text-left font-medium text-[var(--accent-strong)] hover:underline">
+                              {r.url.replace(/^https?:\/\//, '')}
+                            </button>
+                          )}
+                        </td>
+                        {!isWaterfall && <td className="max-w-[220px] truncate py-2 pr-2 text-xs italic text-[var(--text-secondary)]" title={r.note ?? ''}>{r.note ?? ''}</td>}
                         {(['scoreMobile', 'scoreDesktop'] as const).map((k) => (
                           <td key={k} className="py-2 pr-2 text-center">
                             {r[k] !== null ? (
@@ -466,7 +520,7 @@ export default function PerfLab() {
                           )}
                           {incomplete && active?.id === r.id && <Loader2 className="mr-2 inline h-4 w-4 animate-spin text-[var(--accent-strong)]" />}
                           <Button variant="ghost" size="icon" className="h-7 w-7" disabled={active?.id === r.id}
-                            onClick={() => remove(r)} title={t('common.delete')}>
+                            onClick={() => remove(r)} title={t('common.delete')} aria-label={t('common.delete')}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </td>
@@ -477,7 +531,7 @@ export default function PerfLab() {
               </table>
             </div>
           )}
-          <p className="mt-3 text-xs text-[var(--text-tertiary)]">{t('perflab.history_hint')}</p>
+          <p className="mt-3 text-xs text-[var(--text-tertiary)]">{t(isWaterfall ? 'perflab.wf_history_hint' : 'perflab.history_hint')}</p>
         </CardContent>
       </Card>
 

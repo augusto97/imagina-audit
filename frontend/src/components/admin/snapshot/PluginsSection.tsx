@@ -67,7 +67,7 @@ export default function PluginsSection({ report }: { report: SnapshotReport }) {
       </div>
 
       {/* Tabla */}
-      <div className="overflow-x-auto rounded-lg border border-[var(--border-default)]">
+      <div className="relative overflow-x-auto rounded-lg border border-[var(--border-default)]">
         <table className="w-full text-xs">
           <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
             <tr>

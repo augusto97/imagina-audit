@@ -1,16 +1,11 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, Filter } from 'lucide-react'
+import { ExternalLink, Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import {
-  type NetworkRequest,
-  type CruxData,
-  type ResourceBreakdownItem,
-  type LighthouseAudit,
-  TYPE_COLORS,
-  TYPE_LABELS,
-  formatSize,
-  extractFilename,
+  type NetworkRequest, type CruxData, type ResourceBreakdownItem, type LighthouseAudit,
+  type ObservedTimings, type SortField,
+  TYPE_COLORS, TYPE_LABELS, formatSize, formatTime, extractFilename, timeScale,
 } from './helpers'
 import { SortHeader } from './SortHeader'
 import { PageDetailsSection } from './PageDetailsSection'
@@ -33,271 +28,245 @@ export interface WaterfallViewProps {
   mainThreadWork?: Array<{ group: string; duration: number }>
 }
 
-/** Construye los marcadores FCP/LCP/TBT/TTFB a partir de valores en ms. */
-export function buildMilestones(v: { fcp?: number | null; lcp?: number | null; tbt?: number | null; ttfb?: number | null }): WaterfallMilestone[] {
-  const marks: WaterfallMilestone[] = []
-  if (typeof v.fcp === 'number') marks.push({ label: 'FCP', time: v.fcp, color: '#10B981' })
-  if (typeof v.lcp === 'number') marks.push({ label: 'LCP', time: v.lcp, color: '#F59E0B' })
-  if (typeof v.tbt === 'number') marks.push({ label: 'TBT', time: v.tbt, color: '#EF4444' })
-  if (typeof v.ttfb === 'number') marks.push({ label: 'TTFB', time: v.ttfb, color: '#6366F1' })
-  return marks.filter(m => m.time > 0).sort((a, b) => a.time - b.time)
+/**
+ * Líneas verticales del waterfall. Prefiere los momentos observados, que
+ * están en la misma escala que las peticiones; los valores de la nota pueden
+ * venir simulados para una red más lenta.
+ */
+export function buildMilestones(v: ObservedTimings, observed?: ObservedTimings | null): WaterfallMilestone[] {
+  const src = observed && Object.values(observed).some(x => typeof x === 'number') ? observed : v
+  const defs: Array<[keyof ObservedTimings, string, string]> = [
+    ['ttfb', 'TTFB', '#4F46E5'], ['fcp', 'FCP', '#047857'], ['lcp', 'LCP', '#B45309'], ['load', 'Load', '#B91C1C'],
+  ]
+  return defs
+    .flatMap(([k, label, color]) => (typeof src[k] === 'number' && src[k]! > 0 ? [{ label, time: src[k]!, color }] : []))
+    .sort((a, b) => a.time - b.time)
 }
 
+const COLS = 'grid grid-cols-[1fr_auto_auto] md:grid-cols-[minmax(150px,1fr)_52px_66px_minmax(0,3fr)]'
+
 /**
- * Waterfall + Page Details + CWV + Structure audits, sin carga de datos.
- * Lo usan WaterfallPage (informe de un lead) y el Laboratorio de rendimiento.
+ * Waterfall con filtros, orden y detalle por petición, más los datos de
+ * apoyo (elemento LCP, usuarios reales, recursos, auditorías).
  */
 export default function WaterfallView({
   url, domain, requests, milestones,
   cruxData = null, resourceBreakdown = [], lighthouseAudits = [],
   lcpElement = null, clsElements = [], mainThreadWork = [],
 }: WaterfallViewProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const uid = useId()
   const [filterType, setFilterType] = useState('All')
   const [filterOrigin, setFilterOrigin] = useState<'all' | 'local' | 'external'>('all')
   const [search, setSearch] = useState('')
-  const [expandedRow, setExpandedRow] = useState<number | null>(null)
-  const [sortBy, setSortBy] = useState<'default' | 'url' | 'status' | 'size' | 'duration' | 'start'>('default')
+  const [expanded, setExpanded] = useState<NetworkRequest | null>(null)
+  const [sortBy, setSortBy] = useState<SortField>('default')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
 
-  const siteDomain = useMemo(() => { try { return new URL(url).hostname } catch { return domain } }, [url, domain])
+  const time = (ms: number) => formatTime(ms, i18n.language)
+  const siteDomain = useMemo(() => {
+    try { return new URL(url).hostname.replace(/^www\./, '') } catch { return domain }
+  }, [url, domain])
 
   const filtered = useMemo(() => {
-    let items = requests
-    if (filterType !== 'All') {
-      items = items.filter(r => (TYPE_LABELS[r.resourceType] || 'Other') === filterType)
+    const isLocal = (u: string) => {
+      try {
+        const h = new URL(u).hostname
+        return h === siteDomain || h.endsWith('.' + siteDomain)
+      } catch { return false }
     }
-    if (filterOrigin !== 'all') {
-      items = items.filter(r => {
-        try {
-          const h = new URL(r.url).hostname
-          const isLocal = h === siteDomain || h.endsWith('.' + siteDomain)
-          return filterOrigin === 'local' ? isLocal : !isLocal
-        } catch { return true }
-      })
-    }
-    if (search) {
-      const q = search.toLowerCase()
-      items = items.filter(r => r.url.toLowerCase().includes(q))
-    }
-    if (sortBy !== 'default') {
-      items = [...items].sort((a, b) => {
-        let va: number | string = 0, vb: number | string = 0
-        if (sortBy === 'url') { va = a.url.toLowerCase(); vb = b.url.toLowerCase() }
-        else if (sortBy === 'status') { va = a.statusCode; vb = b.statusCode }
-        else if (sortBy === 'size') { va = a.transferSize; vb = b.transferSize }
-        else if (sortBy === 'duration') { va = a.endTime - a.startTime; vb = b.endTime - b.startTime }
-        else if (sortBy === 'start') { va = a.startTime; vb = b.startTime }
-        if (va < vb) return sortDir === 'asc' ? -1 : 1
-        if (va > vb) return sortDir === 'asc' ? 1 : -1
-        return 0
-      })
-    }
-    return items
+    const q = search.trim().toLowerCase()
+    const items = requests.filter(r =>
+      (filterType === 'All' || (TYPE_LABELS[r.resourceType] || 'Other') === filterType) &&
+      (filterOrigin === 'all' || isLocal(r.url) === (filterOrigin === 'local')) &&
+      (!q || r.url.toLowerCase().includes(q)))
+    if (sortBy === 'default') return items
+    const value = (r: NetworkRequest): string | number => ({
+      url: extractFilename(r.url).toLowerCase(), status: r.statusCode, size: r.transferSize,
+      duration: r.endTime - r.startTime, start: r.startTime,
+    })[sortBy]
+    return [...items].sort((a, b) => {
+      const va = value(a), vb = value(b)
+      return (va < vb ? -1 : va > vb ? 1 : 0) * (sortDir === 'asc' ? 1 : -1)
+    })
   }, [requests, filterType, filterOrigin, search, siteDomain, sortBy, sortDir])
 
-  const maxTime = useMemo(() => {
-    if (requests.length === 0) return 1
-    // Usar p95 para que un outlier no aplaste todas las barras
-    const sorted = [...requests].sort((a, b) => a.endTime - b.endTime)
-    const p95Index = Math.floor(sorted.length * 0.95)
-    return Math.max(sorted[p95Index]?.endTime ?? 1, 1)
-  }, [requests])
-
-  const gridTicks = useMemo(() => {
-    if (maxTime <= 1) return []
-    const intervals = [50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000]
-    const targetCount = 8
-    let interval = intervals[0]
-    for (const iv of intervals) {
-      if (maxTime / iv <= targetCount) { interval = iv; break }
-    }
-    const ticks: number[] = []
-    for (let t = 0; t <= maxTime; t += interval) {
-      ticks.push(t)
-    }
-    return ticks
-  }, [maxTime])
-
-  const fmtTick = (ms: number) => ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`
-
-  const types = useMemo(() => {
-    const set = new Set(requests.map(r => TYPE_LABELS[r.resourceType] || 'Other'))
-    return ['All', ...Array.from(set)]
-  }, [requests])
-
+  const scale = useMemo(() => timeScale(requests), [requests])
+  const pct = (ms: number) => Math.min(100, Math.max(0, (ms / scale.max) * 100))
+  const types = useMemo(() => ['All', ...new Set(requests.map(r => TYPE_LABELS[r.resourceType] || 'Other'))], [requests])
   const totalSize = useMemo(() => filtered.reduce((s, r) => s + r.transferSize, 0), [filtered])
-  const totalDuration = useMemo(() => {
-    if (filtered.length === 0) return 0
-    const sorted = [...filtered].sort((a, b) => a.endTime - b.endTime)
-    const p95Index = Math.floor(sorted.length * 0.95)
-    const minStart = Math.min(...filtered.map(r => r.startTime))
-    return (sorted[p95Index]?.endTime ?? 0) - minStart
-  }, [filtered])
+  const lastEnd = useMemo(() => filtered.reduce((m, r) => Math.max(m, r.endTime), 0), [filtered])
+  const visibleMarks = milestones.filter(m => m.time <= scale.max)
+  // Etiquetas en dos filas; la que no quepa se lee en la leyenda.
+  const rowEnd = [-10, -10]
+  const markLabels = visibleMarks.flatMap(m => {
+    const at = pct(m.time)
+    const row = rowEnd.findIndex(end => at - end >= 0)
+    if (row < 0) return []
+    rowEnd[row] = at + 7
+    return [{ ...m, at, row }]
+  })
 
-  const handleSort = (field: typeof sortBy) => {
-    if (field === sortBy) {
-      if (sortDir === 'asc') setSortDir('desc')
-      else { setSortBy('default'); setSortDir('asc') } // tercer click resetea
-    } else {
+  const handleSort = (field: Exclude<SortField, 'default'>) => {
+    if (field !== sortBy) {
       setSortBy(field)
       setSortDir(field === 'size' || field === 'duration' ? 'desc' : 'asc')
+    } else if ((field === 'size') === (sortDir === 'desc')) {
+      setSortDir(d => (d === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortBy('default')
     }
-    setExpandedRow(null)
+    setExpanded(null)
   }
+
+  const chip = (on: boolean) =>
+    `rounded-md px-2.5 py-1.5 text-xs font-medium cursor-pointer ${on ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t('settings.waterfall_title')}</h2>
-        <div className="flex items-center gap-2 text-sm text-[var(--text-tertiary)] mt-0.5">
-          <a href={url} target="_blank" rel="noreferrer" className="text-[var(--accent-strong)] hover:underline flex items-center gap-1">
-            {domain} <ExternalLink className="h-3 w-3" />
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--text-secondary)]">
+          <a href={url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[var(--accent-strong)] hover:underline">
+            {domain} <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
-          <span>&middot;</span>
-          <span>{t('settings.waterfall_requests', { count: requests.length })}</span>
-          <span>&middot;</span>
-          <span>{formatSize(totalSize)}</span>
-          <span>&middot;</span>
-          <span>{(totalDuration / 1000).toFixed(2)}s</span>
-        </div>
+          <span className="tabular-nums">{t('settings.waterfall_requests', { count: requests.length })}</span>
+          <span className="tabular-nums">{formatSize(requests.reduce((s, r) => s + r.transferSize, 0))}</span>
+          <span className="tabular-nums">{time(scale.end)}</span>
+        </p>
       </div>
 
-      {/* Filters */}
+      {/* Filtros */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 max-w-xs">
-          <Filter className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-600" />
-          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('settings.waterfall_search_placeholder')} className="pl-8 h-8 text-xs" />
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-600" aria-hidden="true" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} aria-label={t('settings.waterfall_search_placeholder')}
+            placeholder={t('settings.waterfall_search_placeholder')} className="h-8 pl-8 text-xs" />
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t('settings.waterfall_detail_type')}>
           {types.map(type => (
-            <button key={type} onClick={() => setFilterType(type)}
-              className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${filterType === type ? 'text-white' : 'text-gray-600 bg-gray-100 hover:bg-gray-200'}`}
-              style={filterType === type ? { backgroundColor: type === 'All' ? '#404040' : (TYPE_COLORS[Object.keys(TYPE_LABELS).find(k => TYPE_LABELS[k] === type) || ''] || '#404040') } : {}}>
+            <button key={type} type="button" aria-pressed={filterType === type} onClick={() => setFilterType(type)} className={chip(filterType === type)}>
               {type === 'All' ? t('settings.waterfall_origin_all') : t(`settings.wf_type_${type.toLowerCase()}`, type)}
             </button>
           ))}
         </div>
-        <div className="flex gap-1 border-l border-gray-200 pl-2">
-          {([['all', t('settings.waterfall_origin_all')], ['local', t('settings.waterfall_origin_local')], ['external', t('settings.waterfall_origin_external')]] as const).map(([v, label]) => (
-            <button key={v} onClick={() => setFilterOrigin(v as 'all' | 'local' | 'external')}
-              className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer ${filterOrigin === v ? 'bg-gray-700 text-white' : 'text-gray-600 bg-gray-100 hover:bg-gray-200'}`}>
-              {label}
+        <div className="flex flex-wrap gap-1 sm:border-l sm:border-gray-200 sm:pl-2" role="group" aria-label={t('settings.waterfall_origin_label')}>
+          {(['all', 'local', 'external'] as const).map(v => (
+            <button key={v} type="button" aria-pressed={filterOrigin === v} onClick={() => setFilterOrigin(v)} className={chip(filterOrigin === v)}>
+              {t(`settings.waterfall_origin_${v}`)}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Escala de tiempo con marcadores de milestones */}
-      {gridTicks.length > 0 && (
-        <div className="flex items-end">
-          <div style={{ minWidth: '240px' }} className="shrink-0" />
-          <div className="flex-1 relative h-8">
-            {gridTicks.map(t => (
-              <span key={t} className="absolute bottom-0 -translate-x-1/2 text-[10px] text-gray-600 tabular-nums" style={{ left: `${(t / maxTime) * 100}%` }}>
-                {fmtTick(t)}
+      <div className="overflow-hidden rounded-lg border border-gray-200">
+        {/* Cabecera: columnas y eje de tiempo alineado con las barras */}
+        <div className={`${COLS} items-end border-b border-gray-200 bg-gray-50 text-xs font-medium text-gray-600`}>
+          <SortHeader label={t('settings.waterfall_col_file')} field="url" current={sortBy} dir={sortDir} onSort={handleSort} className="px-3 py-2" />
+          <SortHeader label={t('settings.waterfall_col_status')} field="status" current={sortBy} dir={sortDir} onSort={handleSort} className="px-1 py-2" />
+          <SortHeader label={t('settings.waterfall_col_size')} field="size" current={sortBy} dir={sortDir} onSort={handleSort} className="justify-end px-2 py-2" />
+          <div className="relative col-span-3 mx-3 h-6 md:col-span-1 md:mx-4 md:h-11" aria-hidden="true">
+            {scale.ticks.map(v => (
+              <span key={v} className="absolute bottom-1 -translate-x-1/2 text-[11px] font-normal tabular-nums" style={{ left: `${pct(v)}%` }}>
+                {v === 0 ? '0' : time(v)}
               </span>
             ))}
-            {milestones.map(m => (
-              <span key={m.label} className="absolute top-0 -translate-x-1/2 text-[9px] font-bold tabular-nums" style={{ left: `${Math.min((m.time / maxTime) * 100, 98)}%`, color: m.color }}>
-                {m.label} {fmtTick(m.time)}
+            {markLabels.map(m => (
+              <span key={m.label} className="absolute hidden text-[11px] font-bold leading-none md:block"
+                style={{ left: `${m.at}%`, top: m.row ? 16 : 4, color: m.color, transform: m.at > 90 ? 'translateX(-100%)' : 'translateX(3px)' }}>
+                {m.label}
               </span>
             ))}
           </div>
         </div>
-      )}
 
-      {/* Tabla */}
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <div className="grid grid-cols-[minmax(140px,1fr)_45px_55px_3fr] gap-0 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-600 uppercase tracking-wider select-none">
-          <SortHeader label="URL" field="url" current={sortBy} dir={sortDir} onSort={handleSort} className="px-3 py-2" />
-          <SortHeader label={t('settings.waterfall_col_status')} field="status" current={sortBy} dir={sortDir} onSort={handleSort} className="px-1 py-2" />
-          <SortHeader label={t('settings.waterfall_col_size')} field="size" current={sortBy} dir={sortDir} onSort={handleSort} className="px-1 py-2 text-right justify-end" />
-          <SortHeader label={t('settings.waterfall_col_timeline')} field="start" current={sortBy} dir={sortDir} onSort={handleSort} className="px-3 py-2" />
-        </div>
+        {filtered.length === 0 && (
+          <p className="px-3 py-8 text-center text-sm text-gray-600">{t('settings.waterfall_no_match')}</p>
+        )}
 
-        <div>
-          {filtered.map((req, i) => {
-            const barLeft = Math.min((req.startTime / maxTime) * 100, 99)
-            const barWidth = Math.min(Math.max(((req.endTime - req.startTime) / maxTime) * 100, 0.5), 100 - barLeft)
-            const color = TYPE_COLORS[req.resourceType] || TYPE_COLORS.Other
-            const duration = req.endTime - req.startTime
-            const isExpanded = expandedRow === i
-            const fmtTime = (ms: number) => ms < 1000 ? `${ms.toFixed(0)}ms` : `${(ms / 1000).toFixed(2)}s`
+        {filtered.map((req, i) => {
+          const left = Math.min(pct(req.startTime), 99.5)
+          const cut = req.endTime > scale.max
+          const width = Math.max(0.4, Math.min(pct(req.endTime), 100) - left)
+          const start = req.networkStart
+          const queued = typeof start === 'number' && start > req.startTime ? Math.min(width, pct(start) - left) : 0
+          const color = TYPE_COLORS[req.resourceType] || TYPE_COLORS.Other
+          const duration = req.endTime - req.startTime
+          const isOpen = expanded === req
+          const labelLeft = left + width > 86
+          return (
+            <div key={`${req.url}-${req.startTime}-${i}`} className="border-b border-gray-100 last:border-0">
+              <button type="button" aria-expanded={isOpen} aria-controls={`${uid}-${i}`} onClick={() => setExpanded(isOpen ? null : req)}
+                className={`${COLS} w-full cursor-pointer items-center text-left text-xs ${isOpen ? 'bg-blue-50' : 'hover:bg-gray-50'}`}>
+                <span className="flex min-w-0 items-center gap-1.5 px-3 pt-1.5 md:pb-1.5">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color }} />
+                  <span className="truncate text-gray-800" title={req.url}>{extractFilename(req.url) || '/'}</span>
+                </span>
+                <span className={`px-1 pt-1.5 tabular-nums md:pb-1.5 ${req.statusCode >= 400 ? 'font-semibold text-red-700' : 'text-gray-600'}`}>{req.statusCode || '—'}</span>
+                <span className="px-2 pt-1.5 text-right tabular-nums text-gray-600 md:pb-1.5">{formatSize(req.transferSize)}</span>
+                <span className="relative col-span-3 mx-3 my-1 block h-4 md:col-span-1 md:mx-4 md:h-5">
+                  {scale.ticks.map(v => <span key={v} className="absolute top-0 h-full w-px bg-gray-100" style={{ left: `${pct(v)}%` }} />)}
+                  {visibleMarks.map(m => <span key={m.label} className="absolute -top-1 bottom-[-4px] w-px opacity-40" style={{ left: `${pct(m.time)}%`, backgroundColor: m.color }} />)}
+                  <span className={`absolute z-[1] h-full overflow-hidden ${cut ? 'rounded-l-[3px]' : 'rounded-[3px]'}`} style={{ left: `${left}%`, width: `${width}%`, minWidth: 2, backgroundColor: color }}>
+                    {queued > 0 && <span className="absolute inset-y-0 left-0 bg-white/60" style={{ width: `${(queued / width) * 100}%` }} />}
+                  </span>
+                  <span className="absolute top-0 z-[2] whitespace-nowrap px-1 text-[11px] leading-4 tabular-nums text-gray-700 md:leading-5"
+                    style={labelLeft ? { right: `${100 - left}%` } : { left: `${left + width}%` }}>
+                    {time(duration)}{cut && ' ›'}
+                  </span>
+                </span>
+              </button>
 
-            return (
-              <div key={i}>
-                <div
-                  className={`grid grid-cols-[minmax(140px,1fr)_45px_55px_3fr] gap-0 border-b border-gray-100 text-xs cursor-pointer select-none ${isExpanded ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
-                  onClick={() => setExpandedRow(isExpanded ? null : i)}
-                >
-                  <div className="px-3 py-1.5 flex items-center gap-1.5 min-w-0">
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                    <span className="truncate text-gray-700">{extractFilename(req.url)}</span>
-                  </div>
-                  <div className="px-1 py-1.5">
-                    <span className={req.statusCode >= 400 ? 'text-red-700 font-medium' : 'text-gray-600'}>{req.statusCode || '—'}</span>
-                  </div>
-                  <div className="px-1 py-1.5 text-right text-gray-600 tabular-nums">{formatSize(req.transferSize)}</div>
-                  <div className="py-1 flex items-center">
-                    <div className="relative w-full h-5">
-                      {gridTicks.map(t => (
-                        <div key={t} className="absolute top-0 w-px h-full bg-gray-100" style={{ left: `${(t / maxTime) * 100}%` }} />
-                      ))}
-                      {milestones.map(m => (
-                        <div key={m.label} className="absolute top-0 w-px h-full opacity-30" style={{ left: `${Math.min((m.time / maxTime) * 100, 100)}%`, backgroundColor: m.color }} />
-                      ))}
-                      <div className="absolute h-full rounded-sm z-[1]" style={{ left: `${barLeft}%`, width: `${barWidth}%`, backgroundColor: color, minWidth: '2px', opacity: 0.85 }} />
-                      <span className="absolute text-[10px] font-medium top-0.5 whitespace-nowrap tabular-nums z-[2]" style={{ left: `${Math.min(barLeft + barWidth + 0.5, 88)}%`, color }}>
-                        {fmtTime(duration)}
-                      </span>
-                    </div>
-                  </div>
+              {isOpen && (
+                <div id={`${uid}-${i}`} className="border-t border-gray-200 bg-gray-50 px-4 py-3 text-xs">
+                  <a href={req.url} target="_blank" rel="noreferrer" className="break-all text-blue-700 hover:underline">{req.url}</a>
+                  <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-4">
+                    {([
+                      ['type', t(`settings.wf_type_${(TYPE_LABELS[req.resourceType] || 'Other').toLowerCase()}`)],
+                      ['protocol', req.protocol || '—'],
+                      ['mime', req.mimeType || '—'],
+                      ...(req.priority ? [['priority', req.priority]] : []),
+                      ['size', formatSize(req.transferSize)],
+                      ['uncompressed', formatSize(req.resourceSize)],
+                      ['start', time(req.startTime)],
+                      ...(typeof start === 'number' && start - req.startTime >= 1 ? [['queued', time(start - req.startTime)]] : []),
+                      ['end', time(req.endTime)],
+                      ['duration', time(duration)],
+                    ] as Array<[string, string]>).map(([k, v]) => (
+                      <div key={k} className="flex gap-1">
+                        <dt className="text-gray-600">{t(`settings.waterfall_detail_${k}`)}:</dt>
+                        <dd className="min-w-0 break-words font-medium tabular-nums text-gray-900">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
+              )}
+            </div>
+          )
+        })}
 
-                {isExpanded && (
-                  <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 text-xs">
-                    <div className="mb-2">
-                      <a href={req.url} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline break-all text-[11px]">{req.url}</a>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1.5 text-gray-600">
-                      <div><span className="text-gray-600">{t('settings.waterfall_detail_type')}:</span> <span className="font-medium">{req.resourceType}</span></div>
-                      <div><span className="text-gray-600">{t('settings.waterfall_detail_status')}:</span> <span className="font-medium">{req.statusCode}</span></div>
-                      <div><span className="text-gray-600">{t('settings.waterfall_detail_protocol')}:</span> <span className="font-medium">{req.protocol || '—'}</span></div>
-                      <div><span className="text-gray-600">{t('settings.waterfall_detail_mime')}:</span> <span className="font-medium">{req.mimeType || '—'}</span></div>
-                      <div><span className="text-gray-600">{t('settings.waterfall_detail_size')}:</span> <span className="font-medium">{formatSize(req.transferSize)}</span></div>
-                      <div><span className="text-gray-600">{t('settings.waterfall_detail_uncompressed')}:</span> <span className="font-medium">{formatSize(req.resourceSize)}</span></div>
-                      <div><span className="text-gray-600">{t('settings.waterfall_detail_start')}:</span> <span className="font-medium">{fmtTime(req.startTime)}</span></div>
-                      <div><span className="text-gray-600">{t('settings.waterfall_detail_end')}:</span> <span className="font-medium">{fmtTime(req.endTime)}</span></div>
-                      <div><span className="text-gray-600">{t('settings.waterfall_detail_duration')}:</span> <span className="font-medium text-gray-900">{fmtTime(duration)}</span></div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </div>
-
-        {/* Footer */}
-        <div className="grid grid-cols-[minmax(140px,1fr)_45px_55px_3fr] gap-0 bg-gray-50 border-t border-gray-200 text-xs font-medium text-gray-600">
-          <div className="px-3 py-2">{t('settings.waterfall_footer_requests', { count: filtered.length })}</div>
-          <div className="px-1 py-2"></div>
-          <div className="px-1 py-2 text-right">{formatSize(totalSize)}</div>
-          <div className="px-3 py-2">{(totalDuration / 1000).toFixed(2)}s</div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-gray-200 bg-gray-50 px-3 py-2 text-xs font-medium tabular-nums text-gray-700" role="status">
+          <span>{t('settings.waterfall_footer_requests', { count: filtered.length })}</span>
+          <span>{formatSize(totalSize)}</span>
+          <span>{time(lastEnd)}</span>
         </div>
       </div>
 
-      {/* Leyenda */}
-      <div className="flex flex-wrap gap-3 text-xs text-gray-600">
-        {Object.entries(TYPE_LABELS).filter(([, v], i, arr) => arr.findIndex(([, v2]) => v2 === v) === i).map(([key, label]) => (
-          <div key={key} className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: TYPE_COLORS[key] }} />
+      {/* Leyenda: solo lo que aparece en esta página */}
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-gray-700">
+        {types.filter(x => x !== 'All').map(label => (
+          <span key={label} className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: TYPE_COLORS[Object.keys(TYPE_LABELS).find(k => TYPE_LABELS[k] === label) || 'Other'] }} />
             {t(`settings.wf_type_${label.toLowerCase()}`, label)}
-          </div>
+          </span>
+        ))}
+        {milestones.map(m => (
+          <span key={m.label} className="flex items-center gap-1.5 tabular-nums">
+            <span className="h-3 w-0.5" style={{ backgroundColor: m.color }} /> {m.label} {time(m.time)}
+          </span>
         ))}
       </div>
 
-      {/* Sub-secciones */}
       {resourceBreakdown.length > 0 && <PageDetailsSection data={resourceBreakdown} />}
       <PerformanceDetails lcpElement={lcpElement} clsElements={clsElements} mainThreadWork={mainThreadWork} />
       {cruxData && cruxData.metrics.length > 0 && <CruxSection data={cruxData} />}

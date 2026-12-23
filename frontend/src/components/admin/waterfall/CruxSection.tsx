@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { CruxData } from './helpers'
 
-const CRUX_COLORS: Record<string, string> = { FAST: '#0CCE6B', AVERAGE: '#FFA400', SLOW: '#FF4E42' }
+const CRUX_COLORS: Record<string, string> = { FAST: '#047857', AVERAGE: '#92400E', SLOW: '#B91C1C' }
 
 /**
  * Core Web Vitals reales vía Chrome User Experience Report (ventana de 28 días).
@@ -9,7 +9,7 @@ const CRUX_COLORS: Record<string, string> = { FAST: '#0CCE6B', AVERAGE: '#FFA400
 export function CruxSection({ data }: { data: CruxData }) {
   const { t } = useTranslation()
   const catLabel = data.overallCategory === 'FAST' ? t('settings.wf_crux_passed') : data.overallCategory === 'AVERAGE' ? t('settings.wf_crux_needs_improvement') : t('settings.wf_crux_poor')
-  const catColor = CRUX_COLORS[data.overallCategory || ''] || '#999'
+  const catColor = CRUX_COLORS[data.overallCategory || ''] || '#4B5563'
 
   return (
     <div className="mt-8 space-y-4">
@@ -23,7 +23,7 @@ export function CruxSection({ data }: { data: CruxData }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {data.metrics.map(m => {
           const val = m.percentile
-          const color = CRUX_COLORS[m.category || ''] || '#999'
+          const color = CRUX_COLORS[m.category || ''] || '#4B5563'
           const fmtVal = m.label === 'CLS' ? (val !== null ? (val / 100).toFixed(2) : '—') : (val !== null ? (val < 1000 ? `${val}ms` : `${(val / 1000).toFixed(1)}s`) : '—')
           const catText = m.category === 'FAST' ? t('settings.wf_crux_good') : m.category === 'AVERAGE' ? t('settings.wf_crux_needs_improvement') : t('settings.wf_crux_poor')
 

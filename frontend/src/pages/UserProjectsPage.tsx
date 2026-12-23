@@ -298,12 +298,12 @@ function ProjectModal({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>{t('projects.field_name')}</Label>
-            <Input placeholder={t('projects.field_name_placeholder')} {...register('name', { required: true })} />
+            <Label htmlFor="f-field-name">{t('projects.field_name')}</Label>
+            <Input id="f-field-name" placeholder={t('projects.field_name_placeholder')} {...register('name', { required: true })} />
           </div>
           <div className="space-y-1.5">
-            <Label>{t('projects.field_url')}</Label>
-            <Input
+            <Label htmlFor="f-field-url">{t('projects.field_url')}</Label>
+            <Input id="f-field-url"
               type="url"
               placeholder={t('projects.field_url_placeholder')}
               disabled={isEdit}
@@ -315,8 +315,8 @@ function ProjectModal({
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label>{t('projects.field_notes')}</Label>
-            <Textarea rows={2} placeholder={t('projects.field_notes_placeholder')} {...register('notes')} />
+            <Label htmlFor="f-field-notes">{t('projects.field_notes')}</Label>
+            <Textarea id="f-field-notes" rows={2} placeholder={t('projects.field_notes_placeholder')} {...register('notes')} />
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>{t('projects.cancel')}</Button>

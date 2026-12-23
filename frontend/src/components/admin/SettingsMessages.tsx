@@ -79,11 +79,11 @@ export default function SettingsMessages() {
                   const name = t(`public.module_name_${id}`, { defaultValue: MODULE_NAMES[id] })
                   return (
                     <div key={id} className="space-y-1.5">
-                      <Label className="flex items-center gap-2">
+                      <Label htmlFor={`f-sales-${id}`} className="flex items-center gap-2">
                         <ModuleIcon id={id} className="h-4 w-4 text-[var(--text-secondary)]" />
                         {name}
                       </Label>
-                      <Textarea {...register(`sales_${id}`)} rows={3} placeholder={t('settings.messages_module_placeholder', { name })} />
+                      <Textarea id={`f-sales-${id}`} {...register(`sales_${id}`)} rows={3} placeholder={t('settings.messages_module_placeholder', { name })} />
                     </div>
                   )
                 })}
@@ -96,21 +96,21 @@ export default function SettingsMessages() {
               <CardHeader><CardTitle>{t('settings.messages_cta_card_title')}</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>{t('settings.messages_cta_title_label')}</Label>
-                  <Input {...register('ctaTitle')} />
+                  <Label htmlFor="f-messages-cta-title-label">{t('settings.messages_cta_title_label')}</Label>
+                  <Input id="f-messages-cta-title-label" {...register('ctaTitle')} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t('settings.messages_cta_description_label')}</Label>
-                  <Textarea {...register('ctaDescription')} rows={3} />
+                  <Label htmlFor="f-messages-cta-description-label">{t('settings.messages_cta_description_label')}</Label>
+                  <Textarea id="f-messages-cta-description-label" {...register('ctaDescription')} rows={3} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label>{t('settings.messages_cta_btn_whatsapp')}</Label>
-                    <Input {...register('ctaButtonWhatsappText')} />
+                    <Label htmlFor="f-messages-cta-btn-whatsapp">{t('settings.messages_cta_btn_whatsapp')}</Label>
+                    <Input id="f-messages-cta-btn-whatsapp" {...register('ctaButtonWhatsappText')} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>{t('settings.messages_cta_btn_plans')}</Label>
-                    <Input {...register('ctaButtonPlansText')} />
+                    <Label htmlFor="f-messages-cta-btn-plans">{t('settings.messages_cta_btn_plans')}</Label>
+                    <Input id="f-messages-cta-btn-plans" {...register('ctaButtonPlansText')} />
                   </div>
                 </div>
               </CardContent>

@@ -19,7 +19,8 @@ const BREAKDOWN_COLORS: Record<string, string> = {
 export function PageDetailsSection({ data }: { data: ResourceBreakdownItem[] }) {
   const { t } = useTranslation()
   const total = data.find(d => d.resourceType === 'total')
-  const items = data.filter(d => d.resourceType !== 'total' && d.transferSize > 0)
+  // 'third-party' se solapa con los demás tipos: sumarlo contaría dos veces.
+  const items = data.filter(d => d.resourceType !== 'total' && d.resourceType !== 'third-party' && d.transferSize > 0)
   const maxSize = Math.max(...items.map(d => d.transferSize), 1)
   const totalSize = total?.transferSize || items.reduce((s, d) => s + d.transferSize, 0)
   const totalReqs = total?.requestCount || items.reduce((s, d) => s + d.requestCount, 0)
@@ -42,7 +43,7 @@ export function PageDetailsSection({ data }: { data: ResourceBreakdownItem[] }) 
             ))}
           </div>
           <div className="space-y-1.5">
-            {items.sort((a, b) => b.transferSize - a.transferSize).map(d => (
+            {[...items].sort((a, b) => b.transferSize - a.transferSize).map(d => (
               <div key={d.resourceType} className="flex items-center gap-2 text-xs">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: BREAKDOWN_COLORS[d.resourceType] || '#9E9E9E' }} />
                 <span className="w-16 text-gray-600 capitalize">{d.label}</span>
@@ -68,7 +69,7 @@ export function PageDetailsSection({ data }: { data: ResourceBreakdownItem[] }) 
             ))}
           </div>
           <div className="space-y-1.5">
-            {items.sort((a, b) => b.requestCount - a.requestCount).map(d => (
+            {[...items].sort((a, b) => b.requestCount - a.requestCount).map(d => (
               <div key={d.resourceType} className="flex items-center gap-2 text-xs">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: BREAKDOWN_COLORS[d.resourceType] || '#9E9E9E' }} />
                 <span className="w-16 text-gray-600 capitalize">{d.label}</span>

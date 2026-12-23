@@ -109,7 +109,7 @@ export default function SystemHealth() {
           <div className={statusColor[diag.overall]}>{statusIcon[diag.overall]}</div>
           <div className="flex-1">
             <p className="font-bold text-lg">{overallLabel[diag.overall]}</p>
-            <p className="text-sm opacity-75">
+            <p className="text-sm">
               {t('settings.health_summary', { ok: diag.summary.ok, warn: diag.summary.warn, fail: diag.summary.fail })}
             </p>
           </div>
@@ -197,7 +197,7 @@ export default function SystemHealth() {
                     <p className="text-sm opacity-85 mt-0.5">{check.message}</p>
                     {check.details && Object.keys(check.details).length > 0 && check.status !== 'ok' && (
                       <details className="mt-2">
-                        <summary className="text-xs cursor-pointer opacity-75 hover:opacity-100">
+                        <summary className="text-xs cursor-pointer underline">
                           {t('settings.health_details')}
                         </summary>
                         <pre className="mt-1 text-[10px] bg-white/50 p-2 rounded overflow-x-auto">

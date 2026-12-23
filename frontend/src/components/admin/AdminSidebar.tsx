@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   LayoutDashboard, Users, Settings, MessageSquare,
-  CreditCard, SlidersHorizontal, ShieldAlert, Shield, ShieldCheck, Server, Archive, Activity, Palette, Home, Package, Languages, UserCog, Gauge, Folder, Globe2, Database, Stethoscope, Code2, FlaskConical, Download, HardDriveDownload, ChevronDown,
+  CreditCard, SlidersHorizontal, ShieldAlert, Shield, ShieldCheck, Server, Archive, Activity, Palette, Home, Package, Languages, UserCog, Gauge, Folder, Globe2, Database, Stethoscope, Code2, FlaskConical, ChartGantt, Download, HardDriveDownload, ChevronDown,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -20,6 +20,7 @@ const NAV_SECTIONS = [
       { to: '/admin/dashboard',   icon: LayoutDashboard, labelKey: 'nav.dashboard' },
       { to: '/admin/leads',       icon: Users,           labelKey: 'nav.leads' },
       { to: '/admin/performance-lab', icon: FlaskConical,  labelKey: 'nav.perf_lab' },
+      { to: '/admin/waterfall',       icon: ChartGantt,    labelKey: 'nav.waterfall' },
     ],
   },
   {

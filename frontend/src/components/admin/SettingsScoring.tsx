@@ -243,16 +243,16 @@ export default function SettingsScoring() {
                   onCheckedChange={() => toggleModuleEnabled(id)}
                   aria-label={t('settings.scoring_module_counts_aria', { name: catalog.modules[id]?.name ?? id })}
                 />
-                <Label className="w-40 flex items-center gap-2 text-sm">
+                <Label htmlFor={`f-weight-${id}`} className="w-28 sm:w-40 flex items-center gap-2 text-sm">
                   <ModuleIcon id={id} className="h-4 w-4 text-[var(--text-secondary)]" />
                   {catalog.modules[id]?.name ?? id}
                 </Label>
-                <input
+                <input id={`f-weight-${id}`}
                   type="range" min={0} max={0.5} step={0.01} disabled={!enabled}
                   aria-label={t('settings.scoring_module_weight_aria', { name: catalog.modules[id]?.name ?? id })}
                   value={weight}
                   onChange={e => setConfigKey(`weight_${id}`, parseFloat(e.target.value))}
-                  className="flex-1 accent-[var(--accent-primary)]"
+                  className="min-w-0 flex-1 accent-[var(--accent-primary)]"
                 />
                 <span className="w-12 text-right text-xs font-mono text-[var(--text-secondary)]">{weight.toFixed(2)}</span>
               </div>

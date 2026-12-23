@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
@@ -57,12 +56,12 @@ export default function SettingsPlans() {
         <CardContent className="space-y-3">
           {plans.map((plan, idx) => (
             <div key={idx} className="flex flex-wrap items-center gap-2">
-              <div className="space-y-1"><Label className="text-xs">{t('settings.plans_name')}</Label><Input value={plan.name} onChange={(e) => updatePlan(idx, 'name', e.target.value)} placeholder={t('settings.plans_name_placeholder')} className="w-40" /></div>
-              <div className="space-y-1"><Label className="text-xs">{t('settings.plans_price')}</Label><Input value={plan.price} onChange={(e) => updatePlan(idx, 'price', e.target.value)} placeholder={t('settings.plans_price_placeholder')} className="w-28" /></div>
+              <div className="space-y-1"><span className="block text-xs font-medium">{t('settings.plans_name')}</span><Input aria-label={t('settings.plans_name')} value={plan.name} onChange={(e) => updatePlan(idx, 'name', e.target.value)} placeholder={t('settings.plans_name_placeholder')} className="w-40" /></div>
+              <div className="space-y-1"><span className="block text-xs font-medium">{t('settings.plans_price')}</span><Input aria-label={t('settings.plans_price')} value={plan.price} onChange={(e) => updatePlan(idx, 'price', e.target.value)} placeholder={t('settings.plans_price_placeholder')} className="w-28" /></div>
               <div className="space-y-1">
-                <Label className="text-xs">{t('settings.plans_currency')}</Label>
+                <span className="block text-xs font-medium">{t('settings.plans_currency')}</span>
                 <Select value={plan.currency} onValueChange={(v) => updatePlan(idx, 'currency', v)}>
-                  <SelectTrigger className="w-[90px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={t('settings.plans_currency')} className="w-[90px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="USD">USD</SelectItem>
                     <SelectItem value="COP">COP</SelectItem>
@@ -71,7 +70,7 @@ export default function SettingsPlans() {
                 </Select>
               </div>
               {plans.length > 1 && (
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-red-700 mt-5" onClick={() => removePlan(idx)}><X className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-red-700 mt-5" aria-label={`${t('common.delete')}: ${plan.name}`} onClick={() => removePlan(idx)}><X className="h-4 w-4" /></Button>
               )}
             </div>
           ))}

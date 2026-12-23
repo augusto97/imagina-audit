@@ -160,11 +160,11 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
             <Database className="h-5 w-5 text-blue-700" strokeWidth={1.5} />
           </div>
           <div className="flex-1">
-            <h3 className="font-semibold text-sm text-gray-900">
+            <h2 className="font-semibold text-sm text-gray-900">
               {replaceMode ? t('settings.uploader_replace_title') : t('settings.uploader_connect_title')}
-            </h3>
+            </h2>
             <p className="text-xs text-gray-600 mt-1">
-              {t('settings.uploader_connect_body_prefix')} <a href="https://github.com/mrabro/wp-snapshot" target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">wp-snapshot</a> {t('settings.uploader_connect_body_suffix')}
+              {t('settings.uploader_connect_body_prefix')} <a href="https://github.com/mrabro/wp-snapshot" target="_blank" rel="noreferrer" className="text-blue-700 underline">wp-snapshot</a> {t('settings.uploader_connect_body_suffix')}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <a

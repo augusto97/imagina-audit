@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Loader2, Database, Server, HardDrive, ShieldCheck, CheckCircle2, AlertCircle,
@@ -151,7 +151,7 @@ export default function SetupPage() {
 
   if (alreadyInstalled) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[var(--bg-secondary)] p-4">
+      <main className="flex h-screen items-center justify-center bg-[var(--bg-secondary)] p-4">
         <Card className="max-w-md">
           <CardContent className="pt-6 text-center space-y-3">
             <ShieldCheck className="h-12 w-12 text-emerald-700 mx-auto" />
@@ -162,7 +162,7 @@ export default function SetupPage() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </main>
     )
   }
 
@@ -174,7 +174,7 @@ export default function SetupPage() {
     admin.password === admin.confirm
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--bg-secondary)] via-[var(--bg-primary)] to-[var(--bg-secondary)] py-8 px-4">
+    <main className="min-h-screen bg-gradient-to-br from-[var(--bg-secondary)] via-[var(--bg-primary)] to-[var(--bg-secondary)] py-8 px-4">
       <div className="mx-auto max-w-2xl space-y-6">
         {/* Header */}
         <div className="text-center">
@@ -381,7 +381,7 @@ export default function SetupPage() {
           </Card>
         )}
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -428,10 +428,11 @@ function Field({
   icon?: React.ReactNode
   className?: string
 }) {
+  const id = useId()
   return (
     <div className={className}>
-      <Label className="text-xs flex items-center gap-1.5">{icon}{label}</Label>
-      <Input
+      <Label htmlFor={id} className="text-xs flex items-center gap-1.5">{icon}{label}</Label>
+      <Input id={id}
         type={type}
         value={value}
         onChange={e => onChange(e.target.value)}
