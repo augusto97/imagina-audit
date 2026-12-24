@@ -16,10 +16,10 @@ export default function SolutionMapping({ solutions }: { solutions: SolutionItem
   const visible = all ? solutions : solutions.slice(0, FIRST)
 
   return (
-    <section aria-labelledby="titulo-soluciones" className="rounded-xl border border-[var(--border-default)] bg-white p-5 sm:p-6">
+    <section aria-labelledby="titulo-soluciones" className="surface p-5 sm:p-6">
       <h2 id="titulo-soluciones" className="text-xl font-bold text-[var(--text-primary)]">{t('public.solutions_title')}</h2>
       <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('public.solutions_subtitle', { company })}</p>
-      <ul className="mt-4 divide-y divide-[var(--border-default)]">
+      <ul className="mt-4 divide-y divide-[var(--border-card)]">
         {visible.map((item, i) => (
           <li key={`${item.moduleId}-${item.metricId ?? i}`} className="flex gap-3 py-3">
             <span className="mt-0.5"><SemaphoreIcon level={item.level} /></span>

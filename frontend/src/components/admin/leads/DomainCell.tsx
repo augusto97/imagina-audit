@@ -40,7 +40,7 @@ export function DomainCell({ lead }: { lead: Lead }) {
           {lead.isWordPress && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="inline-flex items-center rounded-md bg-blue-50 px-1 py-0.5 text-[9px] font-semibold text-blue-700 ring-1 ring-blue-200">
+                <span className="inline-flex items-center rounded-md bg-blue-50 px-1 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200">
                   <Blocks className="h-2.5 w-2.5" strokeWidth={2} />
                 </span>
               </TooltipTrigger>
@@ -50,7 +50,7 @@ export function DomainCell({ lead }: { lead: Lead }) {
           {lead.hasSnapshot && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="inline-flex items-center rounded-md bg-emerald-50 px-1 py-0.5 text-[9px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                <span className="inline-flex items-center rounded-md bg-emerald-50 px-1 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
                   <Database className="h-2.5 w-2.5" strokeWidth={2} />
                 </span>
               </TooltipTrigger>

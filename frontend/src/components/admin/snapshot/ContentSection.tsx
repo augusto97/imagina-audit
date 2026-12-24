@@ -47,9 +47,9 @@ export default function ContentSection({ report }: { report: SnapshotReport }) {
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
             {t('report.snap_content_cpt_title', { count: customPostTypes.length })}
           </h4>
-          <div className="overflow-hidden rounded-lg border border-[var(--border-default)]">
+          <div className="relative overflow-x-auto rounded-xl border border-[var(--border-card)]">
             <table className="w-full text-[11px]">
-              <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+              <thead className="table-head">
                 <tr>
                   <th className="px-2 py-1.5">{t('report.snap_col_slug')}</th>
                   <th className="px-2 py-1.5">{t('report.snap_col_label')}</th>
@@ -59,9 +59,9 @@ export default function ContentSection({ report }: { report: SnapshotReport }) {
               <tbody className="divide-y divide-[var(--border-default)]">
                 {customPostTypes.map((p) => (
                   <tr key={String(p.slug)}>
-                    <td className="px-2 py-1 font-mono text-[10px]">{String(p.slug)}</td>
+                    <td className="px-2 py-1 font-mono text-[11px]">{String(p.slug)}</td>
                     <td className="px-2 py-1">{String(p.label || '')}</td>
-                    <td className="px-2 py-1 text-[10px]">
+                    <td className="px-2 py-1 text-[11px]">
                       {p.showInRest ? <span className="text-emerald-700">{t('report.snap_content_yes_short')}</span> : <span className="text-[var(--text-tertiary)]">{t('report.snap_content_no_short')}</span>}
                     </td>
                   </tr>
@@ -79,9 +79,9 @@ export default function ContentSection({ report }: { report: SnapshotReport }) {
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
             {t('report.snap_content_ctax_title', { count: customTaxonomies.length })}
           </h4>
-          <div className="overflow-hidden rounded-lg border border-[var(--border-default)]">
+          <div className="relative overflow-x-auto rounded-xl border border-[var(--border-card)]">
             <table className="w-full text-[11px]">
-              <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+              <thead className="table-head">
                 <tr>
                   <th className="px-2 py-1.5">{t('report.snap_col_slug')}</th>
                   <th className="px-2 py-1.5">{t('report.snap_col_label')}</th>
@@ -91,9 +91,9 @@ export default function ContentSection({ report }: { report: SnapshotReport }) {
               <tbody className="divide-y divide-[var(--border-default)]">
                 {customTaxonomies.map((tx) => (
                   <tr key={String(tx.slug)}>
-                    <td className="px-2 py-1 font-mono text-[10px]">{String(tx.slug)}</td>
+                    <td className="px-2 py-1 font-mono text-[11px]">{String(tx.slug)}</td>
                     <td className="px-2 py-1">{String(tx.label || '')}</td>
-                    <td className="px-2 py-1 text-[10px]">{tx.hierarchical ? t('report.snap_content_yes_short') : t('report.snap_content_no_short')}</td>
+                    <td className="px-2 py-1 text-[11px]">{tx.hierarchical ? t('report.snap_content_yes_short') : t('report.snap_content_no_short')}</td>
                   </tr>
                 ))}
                 {customTaxonomies.length === 0 && (
@@ -109,9 +109,9 @@ export default function ContentSection({ report }: { report: SnapshotReport }) {
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
             {t('report.snap_content_rest_title')}
           </h4>
-          <div className="overflow-hidden rounded-lg border border-[var(--border-default)]">
+          <div className="relative overflow-x-auto rounded-xl border border-[var(--border-card)]">
             <table className="w-full text-[11px]">
-              <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+              <thead className="table-head">
                 <tr>
                   <th className="px-2 py-1.5">{t('report.snap_col_namespace')}</th>
                   <th className="px-2 py-1.5 text-right">{t('report.snap_content_col_routes')}</th>
@@ -120,7 +120,7 @@ export default function ContentSection({ report }: { report: SnapshotReport }) {
               <tbody className="divide-y divide-[var(--border-default)]">
                 {report.content.topRestNs.map((n) => (
                   <tr key={n.namespace}>
-                    <td className="px-2 py-1 font-mono text-[10px]">{n.namespace}</td>
+                    <td className="px-2 py-1 font-mono text-[11px]">{n.namespace}</td>
                     <td className="px-2 py-1 text-right tabular-nums">{n.routes}</td>
                   </tr>
                 ))}

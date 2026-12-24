@@ -41,28 +41,35 @@ class Auth {
         return session_status() === PHP_SESSION_ACTIVE || !empty($_COOKIE[session_name()]);
     }
 
+    /** Hash de la contraseña del admin: el de la base manda sobre el de .env. */
+    private static function passwordHash(): string {
+        $hash = Database::getInstance()->scalar("SELECT value FROM settings WHERE `key` = 'admin_password_hash'");
+        return (string) $hash ?: (string) env('ADMIN_PASSWORD_HASH', '');
+    }
+
+    /** Resumen del hash que se guarda en la sesión: si la contraseña cambia, deja de coincidir. */
+    public static function fingerprint(string $hash): string {
+        return substr(hash('sha256', "session|$hash"), 0, 32);
+    }
+
+    /** Tras cambiar la contraseña: se cierran las demás sesiones y sigue esta. */
+    public static function keepSession(): void {
+        self::ensureSession();
+        $_SESSION['admin_pwd'] = self::fingerprint(self::passwordHash());
+    }
+
     /**
      * Intenta autenticar con una contraseña
      */
     public static function login(string $password): bool {
-        // Obtener hash desde la DB
-        $hash = '';
         try {
-            $db = Database::getInstance();
-            $row = $db->queryOne("SELECT value FROM settings WHERE `key` = 'admin_password_hash'");
-            if ($row) {
-                $hash = $row['value'];
-            }
+            $hash = self::passwordHash();
         } catch (Throwable $e) {
             Logger::error('Error al obtener hash de admin desde DB: ' . $e->getMessage());
+            $hash = (string) env('ADMIN_PASSWORD_HASH', '');
         }
 
-        // Fallback a .env
-        if (empty($hash)) {
-            $hash = env('ADMIN_PASSWORD_HASH', '');
-        }
-
-        if (empty($hash)) {
+        if ($hash === '') {
             Logger::error('No hay contraseña de admin configurada');
             return false;
         }
@@ -72,6 +79,7 @@ class Auth {
             session_regenerate_id(true);
             $_SESSION['admin_authenticated'] = true;
             $_SESSION['admin_login_time'] = time();
+            $_SESSION['admin_pwd'] = self::fingerprint($hash);
             // Generar token CSRF nuevo en cada login
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             return true;
@@ -126,6 +134,19 @@ class Auth {
         if (time() - $loginTime > 8 * 3600) {
             self::logout();
             return false;
+        }
+
+        // Al cambiar la contraseña, las sesiones que ya estaban abiertas se cierran.
+        try {
+            $current = self::fingerprint(self::passwordHash());
+            // Las de una versión anterior no traen el resumen: se les pone ahora.
+            $_SESSION['admin_pwd'] ??= $current;
+            if (!hash_equals($_SESSION['admin_pwd'], $current)) {
+                self::logout();
+                return false;
+            }
+        } catch (Throwable $e) {
+            Logger::warning('No se pudo comprobar la sesión: ' . $e->getMessage());
         }
 
         return true;

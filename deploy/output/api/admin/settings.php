@@ -199,6 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
                 }
                 $hash = password_hash($value, PASSWORD_BCRYPT);
                 $db->setting('admin_password_hash', $hash);
+                Auth::keepSession();
                 continue;
             }
 

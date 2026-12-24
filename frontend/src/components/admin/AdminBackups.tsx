@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2, Archive, Download, RotateCcw, Trash2, Plus, Database, AlertTriangle } from 'lucide-react'
+import { Loader2, Download, RotateCcw, Trash2, Plus, AlertTriangle, CalendarClock } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,7 @@ interface BackupEntry {
   filename: string
   sizeBytes: number
   createdAt: string
-  kind: 'manual' | 'pre-update' | 'pre-restore'
+  kind: 'manual' | 'auto' | 'pre-update' | 'pre-restore'
 }
 
 /**
@@ -23,14 +23,14 @@ interface BackupEntry {
  *
  * Lista backups existentes en backend/storage/backups/, permite crear
  * uno nuevo bajo demanda, descargar, restaurar (con confirmación) o
- * eliminar. Respeta la retención configurada en el .env
- * (BACKUP_RETENTION_COUNT, default 10).
+ * eliminar, y elegir cada cuánto se copia sola (lo hace el cron de la cola).
  */
 export default function AdminBackups() {
   const { t, i18n } = useTranslation()
   const [driver, setDriver] = useState('sqlite')
   const [backups, setBackups] = useState<BackupEntry[]>([])
   const [retention, setRetention] = useState(10)
+  const [auto, setAuto] = useState({ days: 7, keep: 4, cronOk: true })
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
   const [restoring, setRestoring] = useState<string | null>(null)
@@ -45,6 +45,7 @@ export default function AdminBackups() {
       setDriver(data?.driver ?? 'sqlite')
       setBackups(data?.backups ?? [])
       setRetention(data?.retention ?? 10)
+      setAuto({ days: data?.autoDays ?? 7, keep: data?.autoKeep ?? 4, cronOk: data?.cronOk !== false })
     } catch { /* ignore */ }
     setLoading(false)
   }, [])
@@ -62,6 +63,18 @@ export default function AdminBackups() {
       toast.error(e.response?.data?.error ?? t('admin_backups.toast_create_error'))
     }
     setCreating(false)
+  }
+
+  const handleSchedule = async (days: number) => {
+    const before = auto
+    setAuto({ ...auto, days })
+    try {
+      await api.post('/admin/backup.php', { action: 'schedule', days })
+      toast.success(t(days === 0 ? 'admin_backups.toast_auto_off' : 'admin_backups.toast_auto_on'))
+    } catch {
+      setAuto(before)
+      toast.error(t('admin_backups.toast_auto_error'))
+    }
   }
 
   const handleRestore = async () => {
@@ -98,8 +111,7 @@ export default function AdminBackups() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Archive className="h-6 w-6 text-[var(--accent-strong)]" />
+          <h1 className="text-2xl font-bold">
             {t('admin_backups.title')}
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">{t('admin_backups.subtitle')}</p>
@@ -110,14 +122,32 @@ export default function AdminBackups() {
         </Button>
       </div>
 
-      <Card className="border-blue-200 bg-blue-50/30">
-        <CardContent className="pt-4 pb-4 text-xs space-y-1 text-[var(--text-secondary)]">
-          <p className="flex items-center gap-2">
-            <Database className="h-3.5 w-3.5 text-blue-700" />
-            <span>{t('admin_backups.driver')}: <strong>{driver === 'mysql' ? 'MySQL/MariaDB' : 'SQLite'}</strong></span>
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-4 p-5">
+          <span className="icon-tile h-10 w-10 shrink-0 rounded-xl"><CalendarClock className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></span>
+          <div className="min-w-0 flex-1 basis-64">
+            <label htmlFor="backup-auto" className="font-semibold">{t('admin_backups.auto_title')}</label>
+            <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{t('admin_backups.auto_hint', { count: auto.keep })}</p>
+          </div>
+          <select
+            id="backup-auto"
+            value={auto.days}
+            onChange={(e) => handleSchedule(Number(e.target.value))}
+            disabled={loading}
+            className="h-10 rounded-lg border border-[var(--border-input)] bg-white px-3 text-sm"
+          >
+            <option value={1}>{t('admin_backups.auto_daily')}</option>
+            <option value={7}>{t('admin_backups.auto_weekly')}</option>
+            <option value={0}>{t('admin_backups.auto_never')}</option>
+          </select>
+          {!auto.cronOk && auto.days > 0 && (
+            <p className="flex w-full items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{t('admin_backups.auto_no_cron')}
+            </p>
+          )}
+          <p className="w-full border-t border-[var(--border-default)] pt-3 text-xs text-[var(--text-secondary)]">
+            {t('admin_backups.driver')}: {driver === 'mysql' ? 'MySQL/MariaDB' : 'SQLite'} · {t('admin_backups.retention_hint', { count: retention })}
           </p>
-          <p>{t('admin_backups.retention_hint', { count: retention })}</p>
-          <p className="text-[10px] text-[var(--text-tertiary)]">{t('admin_backups.cron_hint')}</p>
         </CardContent>
       </Card>
 
@@ -130,60 +160,33 @@ export default function AdminBackups() {
           </CardContent>
         </Card>
       ) : (
-        <div className="rounded-lg border border-[var(--border-default)] overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
-              <tr>
-                <th className="px-3 py-2">{t('admin_backups.col_file')}</th>
-                <th className="px-3 py-2">{t('admin_backups.col_created')}</th>
-                <th className="px-3 py-2 text-right">{t('admin_backups.col_size')}</th>
-                <th className="px-3 py-2 text-right w-40">{t('admin_backups.col_actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-default)]">
-              {backups.map(b => (
-                <tr key={b.filename} className="hover:bg-[var(--bg-secondary)]">
-                  <td className="px-3 py-2 font-mono text-xs">
-                    {b.filename}
-                    {b.kind !== 'manual' && <Badge variant="secondary" className="ml-2 font-sans">{t(`admin_backups.kind_${b.kind}`)}</Badge>}
-                  </td>
-                  <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">
-                    {new Date(b.createdAt).toLocaleString(i18n.language || 'en')}
-                  </td>
-                  <td className="px-3 py-2 text-xs text-right tabular-nums">{formatSize(b.sizeBytes)}</td>
-                  <td className="px-3 py-2 text-right">
-                    <div className="inline-flex items-center gap-1">
-                      <a
-                        href={`${API_BASE_URL}/admin/backup.php?download=${encodeURIComponent(b.filename)}`}
-                        className="inline-flex items-center gap-1 text-xs text-[var(--accent-strong)] hover:underline px-1.5"
-                        title={t('admin_backups.download')}
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmRestore(b)}
-                        disabled={restoring === b.filename}
-                        className="inline-flex items-center gap-1 text-xs text-amber-800 hover:bg-amber-50 px-1.5 py-1 rounded"
-                        title={t('admin_backups.restore')}
-                      >
-                        {restoring === b.filename ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(b)}
-                        className="inline-flex items-center gap-1 text-xs text-red-700 hover:bg-red-50 px-1.5 py-1 rounded"
-                        title={t('admin_backups.delete')}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="surface divide-y divide-[var(--border-default)]">
+          {backups.map(b => (
+            <li key={b.filename} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+              <div className="min-w-0 flex-1 basis-56">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                  {new Date(b.createdAt).toLocaleString(i18n.language || 'en', { dateStyle: 'medium', timeStyle: 'short' })}
+                  {b.kind !== 'manual' && <Badge variant="secondary">{t(`admin_backups.kind_${b.kind}`)}</Badge>}
+                </p>
+                <p className="mt-0.5 truncate font-mono text-xs text-[var(--text-tertiary)]" title={b.filename}>{b.filename}</p>
+              </div>
+              <span className="text-sm tabular-nums text-[var(--text-secondary)]">{formatSize(b.sizeBytes)}</span>
+              <div className="flex items-center gap-1">
+                <Button asChild variant="ghost" size="sm">
+                  <a href={`${API_BASE_URL}/admin/backup.php?download=${encodeURIComponent(b.filename)}`} aria-label={`${t('admin_backups.download')} ${b.filename}`}>
+                    <Download className="h-4 w-4" />{t('admin_backups.download')}
+                  </a>
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setConfirmRestore(b)} disabled={restoring !== null} aria-label={`${t('admin_backups.restore')} ${b.filename}`}>
+                  {restoring === b.filename ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}{t('admin_backups.restore')}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(b)} aria-label={`${t('admin_backups.delete')} ${b.filename}`} className="text-red-700 hover:bg-red-50 hover:text-red-800">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
 
       {/* Restore confirm */}

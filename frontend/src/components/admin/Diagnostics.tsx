@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshCw, Copy, Check, Stethoscope, CheckCircle2, AlertTriangle, XCircle, Clock } from 'lucide-react'
+import { RefreshCw, Copy, Check, CheckCircle2, AlertTriangle, XCircle, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -28,7 +28,7 @@ interface DiagnosticsResult {
  * pensada para copiar entera y mandarla a soporte.
  */
 export default function Diagnostics() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [result, setResult] = useState<DiagnosticsResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState(false)
@@ -66,8 +66,8 @@ export default function Diagnostics() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Stethoscope className="h-6 w-6 text-[var(--accent-strong)]" /> {t('settings.diag_title')}
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+            {t('settings.diag_title')}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('settings.diag_subtitle')}</p>
         </div>
@@ -99,7 +99,7 @@ export default function Diagnostics() {
                 <SummaryStat label={t('settings.diag_warn')} count={result.summary.warn} color="amber" />
                 <SummaryStat label={t('settings.diag_fail')} count={result.summary.fail} color="red" />
                 <div className="ml-auto text-xs text-[var(--text-tertiary)]">
-                  {t('settings.diag_app_version', { version: result.app.version })} · {new Date(result.timestamp).toLocaleString()}
+                  {t('settings.diag_app_version', { version: result.app.version })} · {new Date(result.timestamp).toLocaleString(i18n.language)}
                 </div>
               </div>
             </CardContent>
@@ -155,7 +155,7 @@ function CheckCard({ check }: { check: Check }) {
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           {icons[check.status]}
           <span className="flex-1">{check.name}</span>
-          <Badge variant="secondary" className="text-[10px] tabular-nums">{check.ms}ms</Badge>
+          <Badge variant="secondary" className="text-[11px] tabular-nums">{check.ms}ms</Badge>
         </CardTitle>
       </CardHeader>
       {check.detail !== null && check.detail !== undefined && (

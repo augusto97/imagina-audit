@@ -35,40 +35,18 @@ if (php_sapi_name() !== 'cli') {
 set_time_limit(300);
 
 try {
-    $db = Database::getInstance();
-    if ($db->driver() === 'mysql') exit; // solo hace falta en SQLite
-    $pdo = $db->getPdo();
-
-    $before = 0;
-    $after = 0;
-
-    // Tamaño antes
-    $row = $pdo->query("SELECT page_count * page_size AS size FROM pragma_page_count(), pragma_page_size()")->fetch();
-    $before = (int) ($row['size'] ?? 0);
-
-    $start = microtime(true);
-    $pdo->exec('VACUUM');
-    $pdo->exec('ANALYZE');
-    $elapsedMs = round((microtime(true) - $start) * 1000);
-
-    // Tamaño después
-    $row = $pdo->query("SELECT page_count * page_size AS size FROM pragma_page_count(), pragma_page_size()")->fetch();
-    $after = (int) ($row['size'] ?? 0);
-
-    $savedKB = round(($before - $after) / 1024, 1);
+    $done = Housekeeping::vacuum();
+    if ($done === null) exit; // solo hace falta en SQLite
     $msg = sprintf(
-        '[%s] vacuum: before=%.1fMB after=%.1fMB saved=%.1fKB elapsed=%dms',
-        date('Y-m-d H:i:s'),
-        $before / 1048576, $after / 1048576, $savedKB, $elapsedMs
+        '[%s] vacuum: before=%.1fMB after=%.1fMB elapsed=%dms',
+        date('Y-m-d H:i:s'), $done['before'] / 1048576, $done['after'] / 1048576, $done['elapsedMs']
     );
-
-    CronHealth::markRun('vacuum', (int) round($elapsedMs / 1000), "saved=${savedKB}KB");
 
     if (php_sapi_name() === 'cli') {
         echo $msg . PHP_EOL;
     } else {
         header('Content-Type: application/json');
-        echo json_encode(['success' => true, 'before' => $before, 'after' => $after, 'elapsedMs' => $elapsedMs]);
+        echo json_encode(['success' => true] + $done);
     }
 } catch (Throwable $e) {
     if (php_sapi_name() === 'cli') {

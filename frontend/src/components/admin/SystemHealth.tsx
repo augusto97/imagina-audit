@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckCircle2, AlertTriangle, XCircle, Activity, RefreshCw, Clock, Info } from 'lucide-react'
+import { CheckCircle2, AlertTriangle, XCircle, RefreshCw, Clock, Info } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -90,8 +90,8 @@ export default function SystemHealth() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Activity className="h-6 w-6 text-[var(--accent-strong)]" /> {t('settings.health_title')}
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+            {t('settings.health_title')}
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
             {t('settings.health_subtitle')}
@@ -157,7 +157,7 @@ export default function SystemHealth() {
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="font-medium text-[var(--text-primary)]">{cron.label}</p>
-                          <code className="rounded bg-white/70 px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-tertiary)]">
+                          <code className="rounded bg-white/70 px-1.5 py-0.5 text-[11px] font-mono text-[var(--text-tertiary)]">
                             {t('settings.health_cron_interval_prefix')} {cron.intervalHuman}
                           </code>
                         </div>
@@ -200,7 +200,7 @@ export default function SystemHealth() {
                         <summary className="text-xs cursor-pointer underline">
                           {t('settings.health_details')}
                         </summary>
-                        <pre className="mt-1 text-[10px] bg-white/50 p-2 rounded overflow-x-auto">
+                        <pre className="mt-1 text-[11px] bg-white/50 p-2 rounded overflow-x-auto">
                           {JSON.stringify(check.details, null, 2)}
                         </pre>
                       </details>

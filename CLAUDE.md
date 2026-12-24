@@ -3,7 +3,7 @@
 
 ---
 
-## 0. SESSION HANDOFF — Estado actual del proyecto (2026-12-23, v2.8.0)
+## 0. SESSION HANDOFF — Estado actual del proyecto (2026-12-24, v2.9.0)
 
 > Esta sección la mantiene Claude al final de cada conversación larga para
 > que la siguiente sesión retome sin reconstruir contexto. Reemplazar
@@ -11,8 +11,11 @@
 
 ### Versión y ramas
 
-- **v2.8.0** terminada en la rama de trabajo. Comprobar con `git log origin/main` si ya se publicó: `main` solo
-  se actualiza cuando el usuario lo autoriza (publicar puede instalarse solo en su servidor).
+- Publicada: **v2.8.0**, con un fallo en Apache/OpenLiteSpeed (los enlaces `/results/{id}` se quedan en «Cargando…» y el
+  widget no funciona desde otros dominios). La corrección, **v2.8.1**, es el commit `b6d368b` de la rama de trabajo.
+- **v2.9.0** (rediseño + seguridad + estabilidad, incluye la 2.8.1) terminada en la rama de trabajo. Comprobar con
+  `git log origin/main` qué se publicó: `main` solo se actualiza cuando el usuario lo autoriza (publicar puede
+  instalarse solo en su servidor).
 - Versión: fuente única en el archivo **`VERSION`** (raíz). `deploy/build.sh` la copia al paquete y genera
   `lib/BuildInfo.php`; `AppVersion::current()` la lee. Notas en **`CHANGELOG.md`** (`## vX.Y.Z`) y avisos previos a
   instalar en `deploy/release-notices.json`.
@@ -36,7 +39,9 @@
 4. UI en Chromium headless (Playwright preinstalado) contra `php -S` con un router que sirva `deploy/output`, **en
    español y en inglés**: el usuario se ha quejado varias veces de textos mezclados. Revisar también axe y 390 px.
    La cuota pública de PageSpeed desde el sandbox está agotada (429): `Fetcher::setTransport()` permite simularla.
-5. Si se toca el actualizador, la cola o las migraciones: instalar la versión anterior en un Apache real y actualizar
+5. `bash deploy/smoke-apache.sh` sobre `deploy/output` (el servidor de desarrollo de PHP ignora los `.htaccess` y no ve
+   los fallos que salen ahí). El workflow del release también lo corre.
+6. Si se toca el actualizador, la cola o las migraciones: instalar la versión anterior en un Apache real y actualizar
    desde el panel contra un servidor de releases falso (`UPDATE_API_BASE` en `.env`), con un análisis en curso.
 
 ### Arquitectura clave
@@ -76,6 +81,19 @@
   (corre el Migrator del paquete NUEVO), `api/update-auto.php`, `update-rescue.php` (raíz, autónomo). Nunca toca la
   configuración de nginx/Caddy. La poda la hace la versión nueva al arrancar. `ExposureCheck` comprueba por HTTP qué
   se puede descargar.
+- **Tareas programadas**: basta el cron de la cola; `Housekeeping::tick()` hace desde ahí la que lleve demasiado sin
+  hacerse (limpieza, vulnerabilidades, vacuum, plugin y copia automática, `backup_auto_days`, 7 por defecto).
+  `CronHealth` no alarma por las que aún no han corrido si el de la cola está bien.
+- **Sesiones**: guardan un resumen del hash de la contraseña (`Auth::fingerprint`); cambiarla cierra las demás. Tras
+  cambiarla en la propia sesión, `Auth::keepSession()`.
+- **IP del visitante**: siempre `RateLimiter::ip()`/`ClientIp::get()` (Cloudflare y proxy local), nunca `REMOTE_ADDR`.
+- **HTML**: `HtmlParser` comparte un DOM por análisis y recorta las páginas hostiles (`tame()`, 2 MB). Si el proceso muere
+  por memoria o tiempo, `QueueManager::watchFatalErrors()` marca el análisis como fallido.
+- **Diseño**: tokens y clases en `frontend/src/index.css` (`.surface`, `.icon-tile`, `.table-head`, `.hero-gradient`,
+  sombras `--shadow-*`, lienzo `--canvas`); el color de marca se mezcla con `color-mix`. Marcos: `Layout` (público),
+  `ClientPage` (enlaces compartidos), `account/AccountShell` (cliente), `AuthShell` (acceso), `AdminLayout` (panel, menú en
+  `admin/nav.ts`, buscador `CommandPalette` con Ctrl+K). Gráficas en SVG propio, sin librería. Fechas del servidor (UTC) con
+  `lib/dates.ts`, nunca `new Date(texto)`. Nombre de la pestaña con `usePageTitle()`.
 - **Widget embebible** (`frontend/public/widget/imagina-audit-widget.js`, `/admin/embed`).
 - `session_write_close()` justo después de `Auth::requireAuth()` en endpoints lentos.
 
@@ -94,6 +112,8 @@
 
 - Seguimiento de leads (estados, notas, recordatorios, origen de campaña): el usuario lo descartó por ahora.
 - Firma ed25519 de las versiones: descartada por ahora.
+- Ideas propuestas en 2.9.0, sin hacer hasta que el usuario elija: que los clientes cambien y recuperen su contraseña,
+  informe mensual automático en PDF, aviso de caídas, comparativa con competidores en el informe.
 - Probar PageSpeed en vivo con la clave del usuario (en el sandbox solo se probó con respuestas simuladas).
 
 ---

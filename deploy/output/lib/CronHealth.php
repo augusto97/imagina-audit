@@ -90,11 +90,13 @@ class CronHealth {
      */
     public static function status(): array {
         $out = [];
+        $queueOk = false;
         foreach (self::catalog() as $name => $info) {
             $last = self::getLastRun($name);
             $status = 'never';
             $ageSec = null;
-            $message = Translator::t('cron.msg.never');
+            // Con la cola en marcha, las demás tareas salen solas (Housekeeping).
+            $message = Translator::t($queueOk ? 'cron.msg.soon' : 'cron.msg.never');
 
             if ($last !== null && !empty($last['at'])) {
                 $lastTs = strtotime($last['at']);
@@ -117,6 +119,8 @@ class CronHealth {
                 }
             }
 
+            if ($name === 'drain-queue') $queueOk = $status === 'ok';
+
             $out[] = [
                 'name'             => $name,
                 'label'            => $info['label'],
@@ -138,7 +142,8 @@ class CronHealth {
         $status = self::status();
         $counts = ['ok' => 0, 'warning' => 0, 'critical' => 0, 'never' => 0];
         foreach ($status as $s) $counts[$s['status']]++;
-        $overallOk = ($counts['critical'] + $counts['warning'] + $counts['never']) === 0;
+        $queueOk = ($status[0]['name'] ?? '') === 'drain-queue' && $status[0]['status'] === 'ok';
+        $overallOk = $counts['critical'] + $counts['warning'] + ($queueOk ? 0 : $counts['never']) === 0;
         return ['overallOk' => $overallOk, 'counts' => $counts, 'items' => $status];
     }
 

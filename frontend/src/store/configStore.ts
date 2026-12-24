@@ -173,8 +173,6 @@ function applyBrandingToDocument(cfg: PublicConfig) {
     link.href = cfg.faviconUrl
   }
 
-  if (cfg.home?.seoTitle) document.title = cfg.home.seoTitle
-
   if (cfg.home?.seoDescription) {
     let meta = document.querySelector<HTMLMetaElement>('meta[name="description"]')
     if (!meta) {

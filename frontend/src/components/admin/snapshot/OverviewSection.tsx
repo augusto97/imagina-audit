@@ -59,9 +59,9 @@ export default function OverviewSection({ report }: { report: SnapshotReport }) 
           value={`${cacheActive}/3`}
           tone={cacheActive === 3 ? 'good' : cacheActive >= 1 ? 'warning' : 'critical'}
           hint={[
-            cacheStack.page ? 'page' : null,
-            cacheStack.object ? 'object' : null,
-            cacheStack.opcache ? 'opcache' : null,
+            cacheStack.page ? t('report.snap_cache_page') : null,
+            cacheStack.object ? t('report.snap_cache_object') : null,
+            cacheStack.opcache ? 'OPcache' : null,
           ].filter(Boolean).join(' · ') || t('report.snap_overview_hint_none_active')}
         />
         <KpiTile
@@ -90,7 +90,7 @@ export default function OverviewSection({ report }: { report: SnapshotReport }) 
       </div>
 
       {/* Mini leyenda para el lector técnico */}
-      <div className="mt-4 flex flex-wrap items-center gap-4 text-[10px] text-[var(--text-tertiary)]">
+      <div className="mt-4 flex flex-wrap items-center gap-4 text-[11px] text-[var(--text-tertiary)]">
         <span className="inline-flex items-center gap-1"><Gauge className="h-3 w-3" /> {t('report.snap_overview_legend_perf')}</span>
         <span className="inline-flex items-center gap-1"><ShieldAlert className="h-3 w-3" /> {t('report.snap_overview_legend_security')}</span>
         <span className="inline-flex items-center gap-1"><UsersIcon className="h-3 w-3" /> {t('report.snap_overview_legend_access')}</span>
@@ -103,7 +103,7 @@ function StackLine({ icon, label, value }: { icon: React.ReactNode; label: strin
   return (
     <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
       <span className="text-[var(--text-tertiary)]">{icon}</span>
-      <span className="text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">{label}</span>
+      <span className="text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">{label}</span>
       <span className="ml-auto truncate font-mono text-[var(--text-primary)]" title={value}>{value}</span>
     </div>
   )

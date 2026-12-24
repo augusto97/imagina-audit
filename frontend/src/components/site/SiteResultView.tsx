@@ -77,7 +77,7 @@ export default function SiteResultView({ result, domain }: { result: SiteResult;
     <div className="space-y-4">
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((x) => (
-          <div key={x.label} className="rounded-xl border border-[var(--border-default)] bg-white p-4">
+          <div key={x.label} className="surface p-4">
             <dt className="text-sm text-[var(--text-secondary)]">{x.label}</dt>
             <dd className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">{x.value}</dd>
             {x.hint && <dd className="text-xs text-[var(--text-secondary)]">{x.hint}</dd>}

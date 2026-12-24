@@ -104,7 +104,7 @@ export default function SettingsGeneral() {
               <div><label htmlFor="f-general-company-logo-url" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_company_logo_url')}</label><Input id="f-general-company-logo-url" {...register('logoUrl')} type="text" /></div>
             </div>
             {watch('logoUrl') && (
-              <div className="mt-2"><img src={watch('logoUrl') as string} alt="Logo preview" className="h-10 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /></div>
+              <div className="mt-2"><img src={watch('logoUrl') as string} alt="" className="h-10 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /></div>
             )}
           </CardContent>
         </Card>

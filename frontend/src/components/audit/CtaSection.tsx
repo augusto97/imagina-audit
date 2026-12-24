@@ -9,11 +9,11 @@ export default function CtaSection({ result }: { result: AuditResult }) {
   const { ctaTitle, ctaDescription, footer } = useConfigStore((s) => s.config)
 
   return (
-    <section aria-label={ctaTitle || t('public.cta_label')} className="rounded-xl border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/5 p-6 text-center sm:p-10">
-      <h2 className="text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">{renderStyledText(ctaTitle)}</h2>
-      <p className="mx-auto mt-3 max-w-2xl text-[var(--text-secondary)]">{renderStyledText(ctaDescription)}</p>
-      <ContactButtons result={result} size="xl" className="mt-6 items-center sm:justify-center" />
-      {footer.experienceText && <p className="mt-5 text-sm text-[var(--text-secondary)]">{footer.experienceText}</p>}
+    <section aria-label={ctaTitle || t('public.cta_label')} className="ink-panel px-6 py-10 text-center sm:px-10 sm:py-14">
+      <h2 className="text-2xl font-bold sm:text-[2rem]">{renderStyledText(ctaTitle)}</h2>
+      <p className="mx-auto mt-3 max-w-2xl leading-relaxed text-slate-300">{renderStyledText(ctaDescription)}</p>
+      <ContactButtons result={result} size="xl" className="mt-8 items-center sm:justify-center" />
+      {footer.experienceText && <p className="mt-6 text-sm text-slate-300">{footer.experienceText}</p>}
     </section>
   )
 }

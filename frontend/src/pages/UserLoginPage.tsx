@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useUser } from '@/hooks/useUser'
-import { useConfigStore } from '@/store/configStore'
+import AuthShell from '@/components/layout/AuthShell'
 
 /**
  * Pantalla de login del usuario (cuentas creadas por el admin).
@@ -18,7 +18,6 @@ export default function UserLoginPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { login, isAuthenticated, isLoading } = useUser()
-  const { logoUrl, companyName } = useConfigStore((s) => s.config)
   const [submitting, setSubmitting] = useState(false)
   const { register, handleSubmit } = useForm<{ email: string; password: string; website?: string }>()
 
@@ -44,82 +43,62 @@ export default function UserLoginPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F4F6F8]">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--canvas)]">
         <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-strong)]" />
       </div>
     )
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-[#F4F6F8] px-4">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 h-80 w-80 rounded-full bg-[var(--accent-primary)]/5 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-[var(--accent-yellow)]/10 blur-3xl" />
-      </div>
-
-      <div className="animate-reveal relative z-10 w-full max-w-md rounded-2xl border border-[var(--border-default)] bg-white p-8 shadow-xl">
-        <div className="mb-6 flex flex-col items-center text-center">
-          {logoUrl && (
-            <img src={logoUrl} alt={companyName} className="mb-4 h-12 w-auto" />
-          )}
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('login.user_title')}</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('login.user_subtitle')}</p>
-        </div>
-
+    <AuthShell title={t('login.user_title')} subtitle={t('login.user_subtitle')} footer={
+      <>
+        {t('login.user_no_account_hint')}
+        <Link to="/" className="mt-3 block font-medium text-[var(--accent-strong)] hover:underline">← {t('common.back')}</Link>
+      </>
+    }>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Honeypot (invisible para humanos) */}
           <input type="text" aria-hidden="true" {...register('website')} className="absolute left-[-9999px]" tabIndex={-1} autoComplete="off" />
 
           <div className="space-y-1.5">
-            <label htmlFor="email" className="text-xs font-medium text-[var(--text-secondary)]">{t('login.user_email_label')}</label>
+            <label htmlFor="email" className="block text-sm font-medium text-[var(--text-primary)]">{t('login.user_email_label')}</label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-tertiary)]" />
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-tertiary)]" />
               <Input
                 id="email"
                 type="email"
                 autoComplete="username"
                 required
                 placeholder={t('login.user_email_placeholder')}
-                className="pl-9"
+                className="h-11 pl-10"
                 {...register('email', { required: true })}
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="password" className="text-xs font-medium text-[var(--text-secondary)]">{t('login.user_password_label')}</label>
+            <label htmlFor="password" className="block text-sm font-medium text-[var(--text-primary)]">{t('login.user_password_label')}</label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-tertiary)]" />
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-tertiary)]" />
               <Input
                 id="password"
                 type="password"
                 autoComplete="current-password"
                 required
                 placeholder={t('login.user_password_placeholder')}
-                className="pl-9"
+                className="h-11 pl-10"
                 {...register('password', { required: true })}
               />
             </div>
           </div>
 
-          <Button type="submit" disabled={submitting} className="w-full">
+          <Button type="submit" disabled={submitting} className="h-11 w-full">
             {submitting
               ? <Loader2 className="h-4 w-4 animate-spin" />
               : <LogIn className="h-4 w-4" />}
             {t('login.user_submit')}
           </Button>
         </form>
-
-        <p className="mt-6 text-center text-xs text-[var(--text-tertiary)]">
-          {t('login.user_no_account_hint')}
-        </p>
-
-        <div className="mt-4 text-center">
-          <Link to="/" className="text-xs text-[var(--accent-strong)] hover:underline">
-            ← {t('common.back')}
-          </Link>
-        </div>
-      </div>
-    </main>
+    </AuthShell>
   )
 }

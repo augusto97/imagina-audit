@@ -69,7 +69,7 @@ export default function PluginsSection({ report }: { report: SnapshotReport }) {
       {/* Tabla */}
       <div className="relative overflow-x-auto rounded-lg border border-[var(--border-default)]">
         <table className="w-full text-xs">
-          <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+          <thead className="table-head">
             <tr>
               <th className="w-8 px-2 py-2" />
               <th className="px-3 py-2">{t('report.snap_col_plugin')}</th>
@@ -107,20 +107,20 @@ export default function PluginsSection({ report }: { report: SnapshotReport }) {
           <ul className="space-y-1 text-[11px]">
             {report.plugins.muPlugins.map((m, i) => (
               <li key={`mu-${i}`} className="flex items-center gap-2">
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px]">{t('report.snap_plugins_mudrop_mu')}</span>
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[11px]">{t('report.snap_plugins_mudrop_mu')}</span>
                 <span className="font-medium">{m.name}</span>
                 {m.version && <span className="text-[var(--text-tertiary)]">v{m.version}</span>}
                 {m.author && <span className="text-[var(--text-tertiary)]">· {m.author}</span>}
-                <code className="ml-auto text-[10px] text-[var(--text-tertiary)]">{m.file}</code>
+                <code className="ml-auto text-[11px] text-[var(--text-tertiary)]">{m.file}</code>
               </li>
             ))}
             {report.plugins.dropins.map((d, i) => (
               <li key={`dr-${i}`} className="flex items-center gap-2">
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px]">{t('report.snap_plugins_mudrop_dropin')}</span>
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[11px]">{t('report.snap_plugins_mudrop_dropin')}</span>
                 <span className="font-medium">{d.name}</span>
                 {d.version && <span className="text-[var(--text-tertiary)]">v{d.version}</span>}
                 {d.author && <span className="text-[var(--text-tertiary)]">· {d.author}</span>}
-                <code className="ml-auto text-[10px] text-[var(--text-tertiary)]">{d.file}</code>
+                <code className="ml-auto text-[11px] text-[var(--text-tertiary)]">{d.file}</code>
               </li>
             ))}
           </ul>
@@ -159,12 +159,12 @@ function PluginRow({ p, isExpanded, onToggle }: { p: PluginItem; isExpanded: boo
               </a>
             )}
           </div>
-          <div className="mt-0.5 font-mono text-[10px] text-[var(--text-tertiary)]">{p.slug}</div>
+          <div className="mt-0.5 font-mono text-[11px] text-[var(--text-tertiary)]">{p.slug}</div>
         </td>
         <td className="px-3 py-2 font-mono tabular-nums">
           {p.version || '—'}
           {p.hasUpdate && p.updateVersion && (
-            <div className="text-[10px] text-amber-800">→ {p.updateVersion}</div>
+            <div className="text-[11px] text-amber-800">→ {p.updateVersion}</div>
           )}
         </td>
         <td className="px-3 py-2"><StatusBadge status={p.vulnerabilityStatus} /></td>
@@ -188,11 +188,11 @@ function PluginRow({ p, isExpanded, onToggle }: { p: PluginItem; isExpanded: boo
                     <li key={i} className="rounded border border-red-200 bg-red-50 p-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-red-900">{v.name}</span>
-                        {v.cve && <code className="rounded bg-red-100 px-1 font-mono text-[10px]">{v.cve}</code>}
+                        {v.cve && <code className="rounded bg-red-100 px-1 font-mono text-[11px]">{v.cve}</code>}
                         {v.cvssScore !== null && (
-                          <span className="rounded bg-red-100 px-1.5 text-[10px] font-mono">CVSS {v.cvssScore}</span>
+                          <span className="rounded bg-red-100 px-1.5 text-[11px] font-mono">CVSS {v.cvssScore}</span>
                         )}
-                        <span className="ml-auto text-[10px] text-red-700">
+                        <span className="ml-auto text-[11px] text-red-700">
                           {v.unfixed ? t('report.snap_plugins_vuln_unfixed') : v.fixedIn ? t('report.snap_plugins_vuln_fixed_in', { version: v.fixedIn }) : ''}
                         </span>
                       </div>
@@ -201,7 +201,7 @@ function PluginRow({ p, isExpanded, onToggle }: { p: PluginItem; isExpanded: boo
                 </ul>
               </div>
             )}
-            <div className="mt-3 flex flex-wrap gap-3 text-[10px] text-[var(--text-tertiary)]">
+            <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-[var(--text-tertiary)]">
               {p.requiresWp && <span>{t('report.snap_plugins_requires_wp', { version: p.requiresWp })}</span>}
               {p.requiresPhp && <span>{t('report.snap_plugins_requires_php', { version: p.requiresPhp })}</span>}
               {p.networkActive && <span>{t('report.snap_plugins_network_active')}</span>}
@@ -220,7 +220,7 @@ function FilterChip({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium transition-colors ${
+      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
         active
           ? (tone === 'danger' ? 'bg-red-600 text-white' : 'bg-[var(--accent-solid)] text-[var(--accent-on)]')
           : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--border-default)]'

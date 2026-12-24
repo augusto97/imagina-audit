@@ -1,68 +1,25 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Card, CardContent } from '@/components/ui/card'
-import { localNumber } from '@/lib/utils'
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
-/**
- * Tile principal de un KPI del dashboard — contador animado, icono con
- * gradiente, subtexto opcional con la comparativa (hoy/semana/mes).
- */
-export function KPICard({
-  label,
-  value,
-  suffix,
-  icon,
-  gradient,
-  bgGlow,
-  subtext,
-  onClick,
-}: {
+/** Dato principal del resumen: etiqueta, cifra y su comparativa. */
+export function KPICard({ label, value, suffix, icon: Icon, subtext, to }: {
   label: string
-  value: number
+  value: string
   suffix?: string
-  icon: ReactNode
-  gradient: string
-  bgGlow: string
+  icon: React.ElementType
   subtext?: ReactNode
-  onClick?: () => void
+  to: string
 }) {
   return (
-    <div className="animate-reveal">
-      <Card
-        className={`relative overflow-hidden border-0 shadow-sm transition-shadow hover:shadow-md ${onClick ? 'cursor-pointer' : ''}`}
-        onClick={onClick}
-      >
-        <CardContent className="p-5">
-          <div className="flex items-start justify-between">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-[var(--text-tertiary)]">{label}</p>
-              <p className="mt-2 text-3xl font-bold text-[var(--text-primary)]">
-                <AnimatedNumber value={value} suffix={suffix} />
-              </p>
-              {subtext && <div className="mt-1.5 text-xs text-[var(--text-secondary)]">{subtext}</div>}
-            </div>
-            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${gradient} shadow-sm`}>
-              {icon}
-            </div>
-          </div>
-          <div className={`pointer-events-none absolute -bottom-4 -right-4 h-24 w-24 rounded-full ${bgGlow} blur-2xl`} />
-        </CardContent>
-      </Card>
-    </div>
+    <Link to={to} className="surface group block p-4 sm:p-5 transition-shadow duration-200 hover:shadow-[var(--shadow-raised)]">
+      <span className="flex items-center justify-between gap-3">
+        <span className="text-sm font-medium text-[var(--text-secondary)]">{label}</span>
+        <Icon className="h-[18px] w-[18px] text-[var(--text-tertiary)] transition-colors group-hover:text-[var(--accent-strong)]" strokeWidth={1.75} aria-hidden="true" />
+      </span>
+      <span className="mt-3 block text-[1.6rem] sm:text-[2rem] font-semibold leading-none tracking-tight text-[var(--text-primary)]">
+        {value}{suffix && <span className="ml-0.5 text-lg font-medium text-[var(--text-tertiary)]">{suffix}</span>}
+      </span>
+      {subtext && <span className="mt-3 block text-xs text-[var(--text-secondary)]">{subtext}</span>}
+    </Link>
   )
-}
-
-function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string }) {
-  const [display, setDisplay] = useState(0)
-  useEffect(() => {
-    const duration = 1200
-    const startTime = performance.now()
-    const step = (now: number) => {
-      const progress = Math.min((now - startTime) / duration, 1)
-      const eased = 1 - Math.pow(1 - progress, 3)
-      setDisplay(Math.round(eased * value * 10) / 10)
-      if (progress < 1) requestAnimationFrame(step)
-    }
-    requestAnimationFrame(step)
-  }, [value])
-  return <>{Number.isInteger(value) ? Math.round(display) : localNumber(display, 1)}{suffix}</>
 }

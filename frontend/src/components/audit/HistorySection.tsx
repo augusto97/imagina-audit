@@ -22,21 +22,23 @@ interface HistoryData {
 
 interface HistorySectionProps {
   domain: string
+  /** Informe que se está viendo: el historial termina en él. */
+  auditId: string
 }
 
-export default function HistorySection({ domain }: HistorySectionProps) {
+export default function HistorySection({ domain, auditId }: HistorySectionProps) {
   const { t, i18n } = useTranslation()
   const [data, setData] = useState<HistoryData | null>(null)
 
   useEffect(() => {
-    api.get('/history.php', { params: { domain } })
+    api.get('/history.php', { params: { domain, audit: auditId } })
       .then((res) => {
         if (res.data?.data?.totalAudits > 1) {
           setData(res.data.data)
         }
       })
       .catch(() => {})
-  }, [domain])
+  }, [domain, auditId])
 
   if (!data || data.totalAudits <= 1) return null
 
@@ -69,8 +71,8 @@ export default function HistorySection({ domain }: HistorySectionProps) {
               <CardTitle className="text-base">{t('public.history_title', { domain })}</CardTitle>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="text-[10px]">{t('public.history_total_audits', { count: data.totalAudits })}</Badge>
-              <Badge variant={trend.variant} className="text-[10px]">
+              <Badge variant="secondary" className="text-[11px]">{t('public.history_total_audits', { count: data.totalAudits })}</Badge>
+              <Badge variant={trend.variant} className="text-[11px]">
                 <TrendIcon className="h-3 w-3 mr-0.5" /> {trend.label}
               </Badge>
             </div>

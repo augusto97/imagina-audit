@@ -30,7 +30,7 @@ export default function CompareView({ a, b, onClose }: Props) {
   )
 
   return (
-    <Card className="border-0 shadow-sm">
+    <Card>
       <CardContent className="p-4 space-y-4">
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold text-[var(--text-primary)]">{t('perflab.compare_title')}</p>

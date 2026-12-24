@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Loader2, Languages, RotateCcw, Wand2, CheckCheck, AlertTriangle, Save } from 'lucide-react'
+import { Loader2, RotateCcw, Wand2, CheckCheck, AlertTriangle, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -200,8 +200,8 @@ export default function SettingsTranslations() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Languages className="h-6 w-6 text-[var(--accent-strong)]" /> {t('settings.trans_title')}
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+          {t('settings.trans_title')}
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">{t('settings.trans_subtitle')}</p>
       </div>
@@ -263,7 +263,7 @@ export default function SettingsTranslations() {
               placeholder={t('settings.trans_search_placeholder')}
               className="max-w-xs h-8 text-xs"
             />
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {([
                 ['all',         t('settings.trans_filter_all')],
                 ['missing',     t('settings.trans_filter_missing')],
@@ -274,7 +274,7 @@ export default function SettingsTranslations() {
                   key={v}
                   type="button"
                   onClick={() => setFilter(v)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     filter === v
                       ? 'bg-[var(--accent-solid)] text-[var(--accent-on)]'
                       : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--border-default)]'
@@ -338,14 +338,14 @@ function TranslationRow({
           <div className="flex items-center gap-2 min-w-0">
             <code className="text-[11px] font-mono text-[var(--text-tertiary)] bg-[var(--bg-secondary)] px-1.5 py-0.5 rounded truncate max-w-xs">{item.key}</code>
             {item.overridden ? (
-              <Badge variant={item.source === 'ai' && !item.reviewed ? 'warning' : 'secondary'} className="text-[9px]">
+              <Badge variant={item.source === 'ai' && !item.reviewed ? 'warning' : 'secondary'} className="text-[11px]">
                 {item.source === 'ai'
                   ? (item.reviewed ? t('settings.trans_badge_ai_reviewed') : t('settings.trans_badge_ai'))
                   : t('settings.trans_badge_manual')}
                 {item.aiProvider ? ` · ${item.aiProvider}` : ''}
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-[9px]">{t('settings.trans_badge_default')}</Badge>
+              <Badge variant="outline" className="text-[11px]">{t('settings.trans_badge_default')}</Badge>
             )}
           </div>
           <div className="flex gap-1">
@@ -372,7 +372,7 @@ function TranslationRow({
 
         {item.sourceValue !== null && (
           <div className="text-xs text-[var(--text-tertiary)]">
-            <span className="font-semibold uppercase tracking-wider text-[10px]">{t('settings.trans_source_label')}:</span>{' '}
+            <span className="font-semibold uppercase tracking-wider text-[11px]">{t('settings.trans_source_label')}:</span>{' '}
             <span className="font-normal">{item.sourceValue}</span>
           </div>
         )}

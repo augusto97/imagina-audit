@@ -131,7 +131,7 @@ return [
 
     'mudrop.name'            => 'Plugins obligatorios y drop-ins',
     'mudrop.display'         => '{{mu}} obligatorios · {{drop}} drop-ins',
-    'mudrop.desc.found'      => 'Hay {{total}} componentes que WordPress carga siempre y que no aparecen entre los plugins normales. Suelen ponerlos el hosting o los plugins de cache y copias.',
+    'mudrop.desc.found'      => 'Hay {{total}} componentes que WordPress carga siempre y que no aparecen entre los plugins normales. Suelen ponerlos el hosting o los plugins de caché y copias.',
     'mudrop.recommend.found' => 'Confirmar que se reconoce cada uno en wp-content/mu-plugins y wp-content.',
     'mudrop.solution'        => 'Revisamos estos componentes para confirmar que son legítimos.',
 
@@ -166,19 +166,19 @@ return [
     'opcache.recommend.off' => 'Activar OPcache desde el panel del hosting o en php.ini (opcache.enable=1).',
     'opcache.solution'      => 'Activamos y ajustamos OPcache para que el sitio responda más rápido.',
 
-    'pagecache.name'          => 'Plugin de cache de página',
+    'pagecache.name'          => 'Plugin de caché de página',
     'pagecache.display.on'    => 'Detectado',
     'pagecache.display.off'   => 'No detectado',
-    'pagecache.desc.on'       => 'El sitio tiene un plugin de cache de página.',
-    'pagecache.desc.off'      => 'No se detectó un plugin de cache de página. El hosting o un CDN pueden tener el suyo, que desde WordPress no se ve.',
-    'pagecache.recommend.off' => 'Si el hosting no ofrece cache de página, instalar un plugin que la haga.',
-    'pagecache.solution'      => 'Configuramos la cache de página más adecuada para el hosting del sitio.',
+    'pagecache.desc.on'       => 'El sitio tiene un plugin de caché de página.',
+    'pagecache.desc.off'      => 'No se detectó un plugin de caché de página. El hosting o un CDN pueden tener el suyo, que desde WordPress no se ve.',
+    'pagecache.recommend.off' => 'Si el hosting no ofrece caché de página, instalar un plugin que la haga.',
+    'pagecache.solution'      => 'Configuramos la caché de página más adecuada para el hosting del sitio.',
 
-    'objcache.name'          => 'Cache de objetos',
+    'objcache.name'          => 'Caché de objetos',
     'objcache.display.on'    => 'Activa ({{type}})',
     'objcache.display.off'   => 'No configurada',
     'objcache.desc.on'       => 'Las consultas repetidas a la base de datos se responden desde la memoria.',
-    'objcache.desc.off'      => 'El sitio no guarda en memoria las consultas repetidas. Ayuda sobre todo a tiendas y sitios con usuarios registrados; en una página informativa con cache casi no se nota.',
+    'objcache.desc.off'      => 'El sitio no guarda en memoria las consultas repetidas. Ayuda sobre todo a tiendas y sitios con usuarios registrados; en una página informativa con caché casi no se nota.',
     'objcache.recommend.off' => 'En una tienda o un sitio con muchos usuarios, activar Redis o Memcached si el hosting lo ofrece.',
     'objcache.solution'      => 'Configuramos Redis o Memcached cuando el sitio lo aprovecha.',
 

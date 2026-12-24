@@ -173,6 +173,11 @@ try {
                 'limit' => $quota['limit'],
             ]), 429);
         }
+        // Se anota antes de contar: varias peticiones a la vez no pasan todas.
+        if (UserAuth::pendingAuditCount((int) $authUser['id']) >= UserAuth::MAX_PENDING
+            || !RateLimiter::allow('audit-user', "user:{$authUser['id']}", min(UserAuth::MAX_PENDING, $quota['remaining'] ?? PHP_INT_MAX), 10)) {
+            Response::error(Translator::t('user_api.quota.pending', ['max' => UserAuth::MAX_PENDING]), 429);
+        }
     } elseif (!$isAdmin && !RateLimiter::allow('audit', $ip, $maxPerHour)) {
         Response::error(Translator::t('api.audit.rate_limit'), 429);
     }

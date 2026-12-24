@@ -39,6 +39,9 @@ class QueueManager {
     /** Versión instalada cuando este proceso empezó a sacar trabajos de la cola. */
     private static ?string $startVersion = null;
 
+    /** Análisis que este proceso tiene entre manos. */
+    private static ?string $current = null;
+
     /** Default si no hay override en DB. */
     private const DEFAULT_MAX_CONCURRENT = 3;
     private const DEFAULT_STALE_SECONDS = 180;
@@ -573,6 +576,7 @@ class QueueManager {
         $deadline = time() + $maxSeconds;
         self::$startVersion ??= AppVersion::onDisk();
 
+        self::watchFatalErrors();
         while (time() < $deadline) {
             if (self::appWasUpdated()) {
                 // Este proceso sigue con el código anterior: que sigan otros.
@@ -583,6 +587,7 @@ class QueueManager {
             $job = self::dequeueNext();
             if (!$job) break; // cola vacía o límite alcanzado
 
+            self::$current = $job['audit_id'];
             try {
                 self::processJob($job);
                 $processed++;
@@ -591,8 +596,36 @@ class QueueManager {
                 self::markFailed($job['audit_id'], self::FAIL_INTERNAL);
                 AuditProgress::failed($job['audit_id'], self::FAIL_INTERNAL);
             }
+            self::$current = null;
         }
         return $processed;
+    }
+
+    /**
+     * Quedarse sin memoria o sin tiempo no se puede capturar con try/catch: el
+     * proceso moría y el hueco seguía ocupado, con el visitante esperando,
+     * hasta que se daba por perdido a los 5 minutos.
+     */
+    private static function watchFatalErrors(): void {
+        static $watching = false;
+        if ($watching) return;
+        $watching = true;
+        register_shutdown_function(function () {
+            $error = error_get_last();
+            if (self::$current === null || !$error || !($error['type'] & (E_ERROR | E_CORE_ERROR | E_COMPILE_ERROR | E_PARSE))) return;
+            $auditId = self::$current;
+            self::$current = null;
+            // Lo que se liberó al cortar el análisis basta para anotarlo.
+            HtmlParser::forget();
+            Fetcher::endScan();
+            try {
+                Logger::error('Análisis cortado: ' . $error['message'], ['audit_id' => $auditId]);
+                self::markFailed($auditId, self::FAIL_INTERNAL);
+                AuditProgress::failed($auditId, self::FAIL_INTERNAL);
+            } catch (Throwable $e) {
+                // Lo dará por perdido reapStaleRunning().
+            }
+        });
     }
 
     /**

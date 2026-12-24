@@ -32,7 +32,7 @@ return [
     'setup.save_error'         => 'Error al guardar la configuración.',
 
     // ——— /api/admin/test-email.php ————————————————————————————
-    'test_email.invalid_address' => 'Email de destino inválido.',
-    'test_email.send_failed'     => 'No se pudo enviar el email. Verifica la configuración SMTP.',
-    'test_email.sent_ok'         => 'Email de prueba enviado correctamente.',
+    'test_email.invalid_address' => 'Correo de destino inválido.',
+    'test_email.send_failed'     => 'No se pudo enviar el correo. Verifica la configuración SMTP.',
+    'test_email.sent_ok'         => 'Correo de prueba enviado correctamente.',
 ];

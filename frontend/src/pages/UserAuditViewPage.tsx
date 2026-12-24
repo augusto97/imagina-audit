@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
 import LeadDetail from '@/components/admin/LeadDetail'
 import TechnicalReport from '@/components/admin/TechnicalReport'
 import SnapshotReport from '@/components/admin/SnapshotReport'
 import WaterfallPage from '@/components/admin/WaterfallPage'
+import AccountShell from '@/components/account/AccountShell'
 import { useUser } from '@/hooks/useUser'
 
 /**
@@ -37,13 +37,7 @@ export default function UserAuditViewPage({ view }: Props) {
     }
   }, [isLoading, isAuthenticated, navigate, location.pathname])
 
-  if (isLoading || !isAuthenticated) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-secondary)]">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-strong)]" />
-      </div>
-    )
-  }
+  if (isLoading || !isAuthenticated) return <AccountShell loading />
 
   // Determinamos a dónde vuelve el botón "back". Si el audit está atado a
   // un proyecto, idealmente volvería a /account/projects/:id — pero eso
@@ -57,8 +51,7 @@ export default function UserAuditViewPage({ view }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F6F8] p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-6xl">
+    <AccountShell>
         {view === 'detail' && (
           <LeadDetail
             key={id}
@@ -89,7 +82,6 @@ export default function UserAuditViewPage({ view }: Props) {
             {...common}
           />
         )}
-      </div>
-    </div>
+    </AccountShell>
   )
 }

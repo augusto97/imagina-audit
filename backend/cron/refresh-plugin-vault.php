@@ -29,7 +29,7 @@ if (PHP_SAPI !== 'cli') {
     require_once dirname(__DIR__) . '/config/env.php';
     // Autoload mínimo
     spl_autoload_register(function ($class) {
-        foreach (['lib', 'analyzers'] as $dir) {
+        foreach (['lib', 'lib/db', 'analyzers'] as $dir) {
             $f = dirname(__DIR__) . '/' . $dir . '/' . $class . '.php';
             if (file_exists($f)) { require_once $f; return; }
         }
@@ -38,20 +38,8 @@ if (PHP_SAPI !== 'cli') {
 
 set_time_limit(300);
 
-$results = [];
-foreach (PluginVault::catalog() as $slug => $info) {
-    echo "[" . date('c') . "] Refrescando $slug...\n";
-    $status = PluginVault::refresh($slug);
-    if ($status === null) {
-        echo "  FAIL\n";
-        $results[$slug] = 'fail';
-    } else {
-        echo "  OK · v{$status['version']} · " . round(($status['sizeBytes'] ?? 0) / 1024) . " KB\n";
-        $results[$slug] = 'ok';
-    }
+$results = Housekeeping::pluginVault();
+foreach ($results as $slug => $status) {
+    echo '[' . date('c') . "] $slug: " . ($status === null ? 'FAIL' : "OK · v{$status['version']} · " . round(($status['sizeBytes'] ?? 0) / 1024) . ' KB') . "\n";
 }
-
-CronHealth::markRun('refresh-plugin-vault', null, implode(',', array_map(fn($s, $r) => "$s=$r", array_keys($results), $results)));
-
-echo "\nDone.\n";
-exit(in_array('fail', $results, true) ? 1 : 0);
+exit(in_array(null, $results, true) ? 1 : 0);

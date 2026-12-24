@@ -14,6 +14,7 @@ return [
 
     // Estados / mensajes
     'msg.never'    => 'Nunca se ha ejecutado',
+    'msg.soon'     => 'Se hará sola en una de las próximas pasadas de la cola',
     'msg.ok'       => 'Funciona a tiempo',
     'msg.warning'  => 'Atrasado (posiblemente el cron del sistema no está configurado)',
     'msg.critical' => 'No ha corrido en mucho tiempo — el cron del sistema no está funcionando',

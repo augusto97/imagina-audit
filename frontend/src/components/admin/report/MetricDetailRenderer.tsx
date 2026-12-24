@@ -132,7 +132,7 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
         <p className="text-xs font-bold text-[var(--text-tertiary)] mb-1">{t('report.md_images_alt_title', { count: details.withoutAlt })}</p>
         <div className="flex flex-wrap gap-1.5">
           {(details.missingExamples as string[]).map((f, i) => (
-            <span key={i} className="text-[10px] font-mono px-2 py-0.5 bg-gray-100 rounded text-[var(--text-secondary)] break-all">{f}</span>
+            <span key={i} className="text-[11px] font-mono px-2 py-0.5 bg-gray-100 rounded text-[var(--text-secondary)] break-all">{f}</span>
           ))}
         </div>
       </div>
@@ -232,7 +232,7 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-sm text-gray-900">{String(v.pluginName || v.plugin || v.theme || (metricId === 'core_vulnerabilities' ? 'WordPress' : t('report.md_vuln_fallback_name')))}</span>
-                  {!!v.cveId && <span className="text-[10px] font-mono text-gray-600">{String(v.cveId)}</span>}
+                  {!!v.cveId && <span className="text-[11px] font-mono text-gray-600">{String(v.cveId)}</span>}
                 </div>
                 {v.name != null && <p className="text-xs text-gray-600 mt-1">{String(v.name)}</p>}
                 <div className="flex items-center gap-3 mt-2 text-[11px] text-gray-600">
@@ -247,7 +247,7 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
                   <div className={`inline-block px-2.5 py-1 rounded-md text-sm font-bold ${cvssColor(Number(v.cvssScore))}`}>
                     {localNumber(Number(v.cvssScore), 1)}
                   </div>
-                  <div className="text-[9px] text-gray-600 mt-0.5">{t('report.md_vuln_cvss')}</div>
+                  <div className="text-[11px] text-gray-600 mt-0.5">{t('report.md_vuln_cvss')}</div>
                 </div>
               )}
             </div>
@@ -311,7 +311,7 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
           <div className="text-blue-700 text-base hover:underline cursor-pointer leading-snug">{title.length > 70 ? title.substring(0, 67) + '...' : title}</div>
           <div className="text-xs text-gray-600 mt-1 leading-relaxed">{desc.length > 160 ? desc.substring(0, 157) + '...' : desc || t('report.md_serp_no_description')}</div>
         </div>
-        <div className="flex gap-4 text-[10px] text-gray-600">
+        <div className="flex gap-4 text-[11px] text-gray-600">
           <span>{t('report.md_serp_title_chars', { count: details.titleLength })}</span>
           <span>{t('report.md_serp_desc_chars', { count: details.descriptionLength })}</span>
         </div>
@@ -328,11 +328,11 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
         {links.map((l, i) => (
           <div key={i} className="text-[11px] border-b border-gray-100 pb-1 last:border-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className={`text-[9px] px-1.5 py-0.5 rounded ${l.type === 'internal' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-800'}`}>{l.type === 'internal' ? t('report.md_linkstat_int') : t('report.md_linkstat_ext')}</span>
-              <span className={`text-[9px] ${l.follow === 'nofollow' ? 'text-red-700' : 'text-gray-600'}`}>{l.follow}</span>
+              <span className={`text-[11px] px-1.5 py-0.5 rounded ${l.type === 'internal' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-800'}`}>{l.type === 'internal' ? t('report.md_linkstat_int') : t('report.md_linkstat_ext')}</span>
+              <span className={`text-[11px] ${l.follow === 'nofollow' ? 'text-red-700' : 'text-gray-600'}`}>{l.follow}</span>
               <span className="text-gray-700 font-medium">{l.anchor}</span>
             </div>
-            <div className="text-gray-600 font-mono text-[10px] break-all">{l.href}</div>
+            <div className="text-gray-600 font-mono text-[11px] break-all">{l.href}</div>
           </div>
         ))}
       </div>
@@ -378,7 +378,7 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
           <div key={i} className="rounded-lg bg-white/60 border border-[var(--border-default)] p-2 text-xs">
             <div className="font-mono text-gray-600 break-all">{r.variant}</div>
             <div className="font-mono text-gray-600 break-all mt-0.5">→ {r.redirectsTo}</div>
-            <span className={`text-[10px] font-medium ${r.matches ? 'text-emerald-700' : 'text-red-700'}`}>{r.matches ? t('report.md_urlres_ok') : t('report.md_urlres_mismatch')}</span>
+            <span className={`text-[11px] font-medium ${r.matches ? 'text-emerald-700' : 'text-red-700'}`}>{r.matches ? t('report.md_urlres_ok') : t('report.md_urlres_mismatch')}</span>
           </div>
         ))}
       </div>
@@ -459,7 +459,7 @@ export function renderTechnicalDetails(metricId: string, details: Record<string,
     return (
       <div className="mt-2 rounded-lg bg-white/60 border border-[var(--border-default)] p-3">
         <p className="text-xs font-bold text-[var(--text-tertiary)] mb-1">{t('report.md_dmarc_title')}</p>
-        <code className="text-[10px] text-gray-600 font-mono break-all">{String(details.value)}</code>
+        <code className="text-[11px] text-gray-600 font-mono break-all">{String(details.value)}</code>
       </div>
     )
   }

@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Blocks, Shield, Gauge, Search, Smartphone, Server, BarChart3, Activity, Database, HelpCircle, ChevronRight, type LucideIcon } from 'lucide-react'
+import { ModuleIcon } from '@/components/ModuleIcon'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getLevelColor, getLevelLabel, getLevelTextColor } from '@/lib/utils'
 import type { ModuleResult } from '@/types/audit'
@@ -41,18 +41,6 @@ export const ModuleScoreGrid = memo(function ModuleScoreGrid({
   )
 })
 
-const MODULE_ICONS: Record<string, LucideIcon> = {
-  wordpress: Blocks,
-  security: Shield,
-  performance: Gauge,
-  seo: Search,
-  mobile: Smartphone,
-  infrastructure: Server,
-  conversion: BarChart3,
-  page_health: Activity,
-  wp_internal: Database,
-}
-
 function ModuleGaugeTile({
   module: m,
   onClick,
@@ -60,7 +48,6 @@ function ModuleGaugeTile({
   module: ModuleResult
   onClick?: (moduleId: string) => void
 }) {
-  const Icon = MODULE_ICONS[m.id] ?? HelpCircle
   const color = getLevelColor(m.level)
   const score = m.score ?? 0
   const isClickable = Boolean(onClick)
@@ -70,20 +57,17 @@ function ModuleGaugeTile({
       type="button"
       onClick={() => onClick?.(m.id)}
       disabled={!isClickable}
-      className={`group flex flex-col items-center gap-2 rounded-xl border border-[var(--border-default)] bg-white p-3 transition-all ${
-        isClickable ? 'cursor-pointer hover:border-[var(--text-tertiary)] hover:shadow-sm' : 'cursor-default'
+      className={`flex flex-col items-center gap-2 rounded-xl border border-[var(--border-default)] bg-white p-3 transition-all ${
+        isClickable ? 'cursor-pointer hover:-translate-y-0.5 hover:border-[var(--border-hover)] hover:shadow-[var(--shadow-raised)]' : 'cursor-default'
       }`}
     >
       <CircularGauge score={score} color={color} label={m.score === null ? '—' : undefined} />
 
-      <div className="flex w-full items-center gap-1.5 min-w-0">
-        <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--text-tertiary)]" strokeWidth={1.5} />
+      <div className="flex w-full min-w-0 items-center justify-center gap-1.5">
+        <ModuleIcon id={m.id} className="h-3.5 w-3.5 shrink-0 text-[var(--text-tertiary)]" />
         <span className="truncate text-[11px] font-semibold text-[var(--text-primary)]" title={m.name}>
           {m.name}
         </span>
-        {isClickable && (
-          <ChevronRight className="ml-auto h-3 w-3 shrink-0 text-[var(--text-tertiary)] opacity-0 transition-opacity group-hover:opacity-100" />
-        )}
       </div>
 
       <div className="text-xs font-medium" style={{ color: getLevelTextColor(m.level) }}>
@@ -117,7 +101,7 @@ function CircularGauge({ score, color, label }: { score: number; color: string; 
           strokeWidth={strokeWidth}
           fill="none"
         />
-        <circle
+        {score > 0 && <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
@@ -127,10 +111,10 @@ function CircularGauge({ score, color, label }: { score: number; color: string; 
           strokeDasharray={`${dash} ${circumference}`}
           fill="none"
           className="transition-all duration-500 ease-out"
-        />
+        />}
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
-        <span className="text-base font-bold tabular-nums" style={{ color: label ? 'var(--text-tertiary)' : color }}>
+        <span className="text-base font-bold tabular-nums" style={{ color: label ? 'var(--text-tertiary)' : 'var(--text-primary)' }}>
           {label ?? score}
         </span>
       </div>

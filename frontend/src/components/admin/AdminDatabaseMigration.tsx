@@ -95,7 +95,7 @@ export default function AdminDatabaseMigration() {
       toast.success(t('admin_db_migration.migration_done'))
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: string } } }
-      toast.error(e.response?.data?.error ?? 'Migration failed', { duration: 10000 })
+      toast.error(e.response?.data?.error ?? t('admin_db_migration.migration_failed'), { duration: 10000 })
     }
     setMigrating(false)
   }
@@ -110,7 +110,7 @@ export default function AdminDatabaseMigration() {
       setTimeout(() => window.location.reload(), 800)
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: string } } }
-      toast.error(e.response?.data?.error ?? 'Switch failed')
+      toast.error(e.response?.data?.error ?? t('admin_db_migration.switch_failed'))
       setSwitching(false)
     }
   }
@@ -120,8 +120,7 @@ export default function AdminDatabaseMigration() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Database className="h-6 w-6 text-[var(--accent-strong)]" />
+        <h1 className="text-2xl font-bold">
           {t('admin_db_migration.title')}
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">{t('admin_db_migration.subtitle')}</p>
@@ -167,7 +166,7 @@ export default function AdminDatabaseMigration() {
                 <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3 text-xs">
                   {Object.entries(status.sourceTableCounts).map(([table, count]) => (
                     <div key={table} className="flex items-center justify-between rounded border border-[var(--border-default)] px-2 py-1">
-                      <span className="font-mono text-[10px] text-[var(--text-secondary)]">{table}</span>
+                      <span className="font-mono text-[11px] text-[var(--text-secondary)]">{table}</span>
                       <span className="font-bold tabular-nums">{count ?? '—'}</span>
                     </div>
                   ))}

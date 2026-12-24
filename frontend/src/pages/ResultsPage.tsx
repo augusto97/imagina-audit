@@ -5,7 +5,7 @@ import { ArrowLeft, LinkIcon, Plus, RefreshCw, Share2 } from 'lucide-react'
 import Layout from '@/components/layout/Layout'
 import ScoreOverview from '@/components/audit/ScoreOverview'
 import PriorityList from '@/components/audit/PriorityList'
-import ModuleCard from '@/components/audit/ModuleCard'
+import ModuleList, { sortModules } from '@/components/audit/ModuleList'
 import EconomicImpact from '@/components/audit/EconomicImpact'
 import SolutionMapping from '@/components/audit/SolutionMapping'
 import CtaSection from '@/components/audit/CtaSection'
@@ -17,6 +17,7 @@ import LeadGate from '@/components/audit/LeadGate'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuditStore } from '@/store/auditStore'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import { useConfigStore } from '@/store/configStore'
 import { useAudit } from '@/hooks/useAudit'
 import { getAuditResult } from '@/lib/api'
@@ -99,13 +100,9 @@ export default function ResultsPage() {
 
   useEffect(() => () => { void restoreLanguage() }, [])
 
-  // Primero las áreas que más nota quitan; las no medidas, al final.
-  const modules = useMemo(() => [...(result?.modules ?? [])].sort((a, b) =>
-    (b.score === null ? -1 : (100 - b.score) * b.weight) - (a.score === null ? -1 : (100 - a.score) * a.weight)), [result])
+  const modules = useMemo(() => sortModules(result?.modules ?? []), [result])
 
-  useEffect(() => {
-    if (result) document.title = `${t('public.results_page_title', { domain: result.domain })} · ${companyName}`
-  }, [result, companyName, t])
+  usePageTitle(result && t('public.results_page_title', { domain: result.domain }))
 
   const rescan = async () => {
     if (!result) return
@@ -151,7 +148,7 @@ export default function ResultsPage() {
 
   return (
     <Layout showFooter={false}>
-      <div className="sticky top-14 z-40 border-b border-[var(--border-default)] bg-white/95 backdrop-blur print:hidden">
+      <div className="sticky top-14 z-40 border-b border-[var(--border-card)] bg-white/85 backdrop-blur-xl print:hidden">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
           <p className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">
             {result.domain}
@@ -216,10 +213,10 @@ export default function ResultsPage() {
           <>
             <PriorityList result={result} />
             <EconomicImpact impact={result.economicImpact} />
-            {modules.map((module) => <ModuleCard key={module.id} module={module} />)}
+            <ModuleList modules={modules} />
             <SolutionMapping solutions={result.solutionMap} />
             <CtaSection result={result} />
-            <HistorySection domain={result.domain} />
+            <HistorySection domain={result.domain} auditId={result.id} />
             {result.techStack && <TechStackSection techStack={result.techStack} />}
           </>
         )}
@@ -246,7 +243,7 @@ function LockedPreview({ names }: { names: string[] }) {
   return (
     <div className="min-h-[44rem] select-none space-y-6 overflow-hidden opacity-60" aria-hidden="true">
       {names.slice(0, 4).map((name) => (
-        <div key={name} className="rounded-xl border border-[var(--border-default)] bg-white p-6">
+        <div key={name} className="surface p-6">
           <p className="text-lg font-bold text-[var(--text-primary)]">{name}</p>
           <div className="mt-4 space-y-3">
             {[82, 64, 73].map((w) => <div key={w} className="h-3 rounded bg-[var(--bg-tertiary)]" style={{ width: `${w}%` }} />)}

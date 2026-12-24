@@ -5,7 +5,7 @@ import { Pin, Eye, MessageCircle, FileSearch } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { getLevelClassName } from '@/lib/utils'
+import { ScorePill } from '../leads/ScorePill'
 import type { DashboardData } from '@/types/dashboard'
 
 /**
@@ -17,8 +17,8 @@ export function RecentAuditsTable({ audits }: { audits: DashboardData['recentAud
   const { t } = useTranslation()
   if (audits.length === 0) {
     return (
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-2">
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">{t('dashboard.section_recent')}</CardTitle>
         </CardHeader>
         <CardContent>
@@ -37,8 +37,8 @@ export function RecentAuditsTable({ audits }: { audits: DashboardData['recentAud
   }
 
   return (
-    <Card className="border-0 shadow-sm">
-      <CardHeader className="pb-2">
+    <Card>
+      <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-base">{t('dashboard.section_recent')}</CardTitle>
           <Link to="/admin/leads" className="text-xs text-[var(--accent-strong)] hover:underline">
@@ -50,13 +50,13 @@ export function RecentAuditsTable({ audits }: { audits: DashboardData['recentAud
         <div className="relative -mx-6 overflow-x-auto">
           <table className="w-full min-w-[600px] text-sm">
             <thead>
-              <tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-                <th className="px-6 pb-3">{t('leads.col_domain')}</th>
-                <th className="px-3 pb-3">{t('report.executive_site_type')}</th>
-                <th className="px-3 pb-3">{t('leads.col_date')}</th>
-                <th className="px-3 pb-3">{t('leads.tile_with_contact')}</th>
-                <th className="px-3 pb-3">{t('leads.col_score')}</th>
-                <th className="px-3 pb-3"><span className="sr-only">{t('leads.col_actions')}</span></th>
+              <tr className="text-left text-xs font-medium text-[var(--text-tertiary)]">
+                <th className="font-medium px-6 pb-3">{t('leads.col_domain')}</th>
+                <th className="font-medium px-3 pb-3">{t('report.executive_site_type')}</th>
+                <th className="font-medium px-3 pb-3">{t('leads.col_date')}</th>
+                <th className="font-medium px-3 pb-3">{t('leads.tile_with_contact')}</th>
+                <th className="font-medium px-3 pb-3">{t('leads.col_score')}</th>
+                <th className="font-medium px-3 pb-3"><span className="sr-only">{t('leads.col_actions')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -73,26 +73,26 @@ export function RecentAuditsTable({ audits }: { audits: DashboardData['recentAud
                           {a.isPinned && <Pin className="h-3 w-3 shrink-0 fill-amber-500 text-amber-800" strokeWidth={2} />}
                         </div>
                         {a.leadName && (
-                          <div className="truncate text-[10px] text-[var(--text-tertiary)]">{a.leadName}</div>
+                          <div className="truncate text-xs text-[var(--text-tertiary)]">{a.leadName}</div>
                         )}
                       </div>
                     </div>
                   </td>
                   <td className="px-3 py-3">
                     {a.isWordPress
-                      ? <Badge variant="secondary" className="text-[10px]">{t('report.executive_site_wordpress')}</Badge>
-                      : <Badge variant="outline" className="text-[10px]">{t('report.executive_site_external')}</Badge>}
+                      ? <Badge variant="secondary" className="text-[11px]">{t('report.executive_site_wordpress')}</Badge>
+                      : <Badge variant="outline" className="text-[11px]">{t('report.executive_site_external')}</Badge>}
                   </td>
                   <td className="px-3 py-3 text-xs text-[var(--text-tertiary)]">
                     {new Date(a.createdAt).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' })}
                   </td>
                   <td className="px-3 py-3">
-                    <Badge variant={a.hasContactInfo ? 'success' : 'secondary'} className="text-[10px]">
+                    <Badge variant={a.hasContactInfo ? 'success' : 'secondary'} className="text-[11px]">
                       {a.hasContactInfo ? t('common.yes') : t('common.no')}
                     </Badge>
                   </td>
                   <td className="px-3 py-3">
-                    <span className={`text-sm font-bold tabular-nums ${getLevelClassName(a.globalLevel)}`}>{a.globalScore}</span>
+                    <ScorePill score={a.globalScore} level={a.globalLevel} />
                   </td>
                   <td className="px-3 py-3">
                     <div className="flex gap-1">

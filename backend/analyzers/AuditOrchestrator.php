@@ -44,6 +44,7 @@ class AuditOrchestrator {
         } finally {
             // Suelta memoria, conexiones y la excepción de certificado del sitio.
             Fetcher::endScan();
+            HtmlParser::forget();
         }
     }
 
@@ -168,7 +169,7 @@ class AuditOrchestrator {
             $modules[] = $pageHealthAnalyzer->analyze();
         } catch (Throwable $e) {
             Logger::error('PageHealthAnalyzer falló: ' . $e->getMessage());
-            $modules[] = $this->createFailedModule('page_health', 'Salud de Página', 'heart-pulse');
+            $modules[] = $this->createFailedModule('page_health', 'Salud de la página', 'heart-pulse');
         }
 
         // 8c. WpSnapshotAnalyzer (si se tiene snapshot del plugin wp-snapshot)
@@ -179,7 +180,7 @@ class AuditOrchestrator {
                 $modules[] = $snapshotAnalyzer->analyze();
             } catch (Throwable $e) {
                 Logger::error('WpSnapshotAnalyzer falló: ' . $e->getMessage());
-                $modules[] = $this->createFailedModule('wp_internal', 'Análisis Interno', 'database');
+                $modules[] = $this->createFailedModule('wp_internal', 'Análisis interno', 'database');
             }
         }
 

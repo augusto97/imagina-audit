@@ -17,7 +17,7 @@ export function SortHeader({ label, field, current, dir, onSort, className = '' 
     <button type="button" onClick={() => onSort(field)} aria-pressed={active}
       className={`flex cursor-pointer items-center gap-1 text-left hover:text-gray-900 ${active ? 'text-gray-900' : ''} ${className}`}>
       {label}
-      {active && <span aria-hidden="true" className="text-[10px]">{dir === 'asc' ? '▲' : '▼'}</span>}
+      {active && <span aria-hidden="true" className="text-[11px]">{dir === 'asc' ? '▲' : '▼'}</span>}
     </button>
   )
 }

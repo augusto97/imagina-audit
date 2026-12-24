@@ -8,10 +8,9 @@ import { apiError, copyText, useReportShareUrl } from '@/lib/share'
 import api from '@/lib/api'
 import { Card, CardContent } from '@/components/ui/card'
 import LeadReportNav from './LeadReportNav'
-import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import ScoreOverview from '@/components/audit/ScoreOverview'
-import ModuleCard from '@/components/audit/ModuleCard'
+import ModuleList, { sortModules } from '@/components/audit/ModuleList'
 import EconomicImpact from '@/components/audit/EconomicImpact'
 import SolutionMapping from '@/components/audit/SolutionMapping'
 import { useAdmin } from '@/hooks/useAdmin'
@@ -50,16 +49,18 @@ export default function LeadDetail({ fetcher, basePath, backTo }: Props = {}) {
     return <div className="text-center py-12 text-[var(--text-secondary)]">{t('settings.leaddetail_not_found')}</div>
   }
 
+  const modules = sortModules(result.modules)
+
   return (
     <div className="space-y-6">
       {/* Header con navegación entre vistas del lead */}
       {id && <LeadReportNav auditId={id} domain={result.domain} basePath={basePath} backTo={backTo} />}
 
       {/* Datos del lead */}
-      <Card>
-        <CardContent className="p-5">
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            {result.leadName && <Badge variant="secondary">{result.leadName}</Badge>}
+      <Card className="py-4">
+        <CardContent className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            {result.leadName && <span className="font-semibold text-[var(--text-primary)]">{result.leadName}</span>}
             {result.leadEmail && (
               <a href={`mailto:${result.leadEmail}`} className="flex items-center gap-1 text-[var(--accent-strong)] hover:underline">
                 <Mail className="h-3.5 w-3.5" strokeWidth={1.5} /> {result.leadEmail}
@@ -71,7 +72,7 @@ export default function LeadDetail({ fetcher, basePath, backTo }: Props = {}) {
               </a>
             )}
             {result.leadCompany && <span className="text-[var(--text-secondary)]">{result.leadCompany}</span>}
-            <a href={result.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[var(--text-tertiary)] hover:text-[var(--accent-strong)]">
+            <a href={result.url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-strong)]">
               <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} /> {t('settings.leaddetail_view_site')}
             </a>
           </div>
@@ -81,12 +82,10 @@ export default function LeadDetail({ fetcher, basePath, backTo }: Props = {}) {
       </Card>
 
       {/* Reutilizar componentes de resultados */}
-      <ScoreOverview result={result} />
+      <ScoreOverview result={{ ...result, modules }} embedded />
 
       <div className="space-y-6">
-        {result.modules.map((module) => (
-          <ModuleCard key={module.id} module={module} />
-        ))}
+        <ModuleList modules={modules} />
 
         <EconomicImpact impact={result.economicImpact} />
 
@@ -112,7 +111,7 @@ function SendReport({ id, email, whatsapp, domain }: { id: string; email?: strin
   }
 
   return (
-    <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border-default)] pt-4">
+    <div className="flex flex-wrap gap-2">
       {email && (
         <Button size="sm" variant="outline" onClick={sendEmail} disabled={sending}>
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" strokeWidth={1.5} />} {t('settings.leaddetail_send_email')}

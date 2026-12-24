@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Loader2, Plus, Pencil, Trash2, UserCog, Search } from 'lucide-react'
+import { Loader2, Plus, Pencil, Trash2, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -91,7 +91,7 @@ export default function AdminUsers() {
       await reload()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } }
-      toast.error(axiosErr.response?.data?.error ?? 'Error')
+      toast.error(axiosErr.response?.data?.error ?? t('projects.error'))
       setConfirmDelete(null)
     }
   }
@@ -106,8 +106,7 @@ export default function AdminUsers() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <UserCog className="h-6 w-6 text-[var(--accent-strong)]" />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             {t('admin_users.title')}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('admin_users.subtitle')}</p>
@@ -154,41 +153,41 @@ export default function AdminUsers() {
           ) : users.length === 0 ? (
             <p className="py-8 text-center text-sm text-[var(--text-tertiary)]">{t('admin_users.empty')}</p>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-[var(--border-default)]">
+            <div className="relative overflow-x-auto rounded-xl border border-[var(--border-card)]">
               <table className="w-full text-sm">
-                <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+                <thead className="table-head">
                   <tr>
-                    <th className="px-3 py-2">{t('admin_users.col_email')}</th>
-                    <th className="px-3 py-2">{t('admin_users.col_name')}</th>
-                    <th className="px-3 py-2">{t('admin_users.col_plan')}</th>
-                    <th className="px-3 py-2 text-right">{t('admin_users.col_usage')}</th>
-                    <th className="px-3 py-2">{t('admin_users.col_status')}</th>
-                    <th className="px-3 py-2">{t('admin_users.col_last_login')}</th>
-                    <th className="px-3 py-2 w-24"></th>
+                    <th className="px-4 py-3">{t('admin_users.col_email')}</th>
+                    <th className="px-4 py-3">{t('admin_users.col_name')}</th>
+                    <th className="px-4 py-3">{t('admin_users.col_plan')}</th>
+                    <th className="px-4 py-3 text-right">{t('admin_users.col_usage')}</th>
+                    <th className="px-4 py-3">{t('admin_users.col_status')}</th>
+                    <th className="px-4 py-3">{t('admin_users.col_last_login')}</th>
+                    <th className="px-4 py-3"><span className="sr-only">{t('common.actions')}</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-default)]">
                   {users.map((u) => (
-                    <tr key={u.id} className="hover:bg-[var(--bg-secondary)]">
-                      <td className="px-3 py-2 font-medium text-[var(--text-primary)]">{u.email}</td>
-                      <td className="px-3 py-2 text-[var(--text-secondary)]">{u.name ?? '—'}</td>
-                      <td className="px-3 py-2">
+                    <tr key={u.id} className="hover:bg-[var(--bg-secondary)]/60">
+                      <td className="px-4 py-3 font-medium text-[var(--text-primary)]">{u.email}</td>
+                      <td className="px-4 py-3 text-[var(--text-secondary)]">{u.name ?? '—'}</td>
+                      <td className="px-4 py-3">
                         {u.planName
-                          ? <span className="text-xs">{u.planName}</span>
+                          ? <span>{u.planName}</span>
                           : <span className="text-[11px] text-amber-800">{t('admin_users.no_plan_label')}</span>}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-xs">{formatUsage(u)}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-4 py-3 text-right tabular-nums">{formatUsage(u)}</td>
+                      <td className="px-4 py-3">
                         {u.isActive
-                          ? <Badge variant="success" className="text-[10px]">{t('admin_users.status_active')}</Badge>
-                          : <Badge variant="secondary" className="text-[10px]">{t('admin_users.status_disabled')}</Badge>}
+                          ? <Badge variant="success" className="text-[11px]">{t('admin_users.status_active')}</Badge>
+                          : <Badge variant="secondary" className="text-[11px]">{t('admin_users.status_disabled')}</Badge>}
                       </td>
-                      <td className="px-3 py-2 text-[11px] text-[var(--text-tertiary)]">
+                      <td className="px-4 py-3 text-[var(--text-secondary)]">
                         {u.lastLoginAt
                           ? new Date(u.lastLoginAt).toLocaleDateString(i18n.language || 'en', { day: 'numeric', month: 'short', year: 'numeric' })
                           : '—'}
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
                           <Button size="sm" variant="ghost" className="h-7 px-2" aria-label={`${t('common.edit')}: ${u.email}`} onClick={() => setEditing(u)}>
                             <Pencil className="h-3.5 w-3.5" />
@@ -282,7 +281,7 @@ function UserModal({
       onSaved()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } }
-      toast.error(axiosErr.response?.data?.error ?? 'Error')
+      toast.error(axiosErr.response?.data?.error ?? t('projects.error'))
     }
   }
 

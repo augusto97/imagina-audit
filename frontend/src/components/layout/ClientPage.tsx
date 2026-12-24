@@ -1,6 +1,8 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
+import { BrandMark } from '@/components/BrandMark'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import { useConfigStore } from '@/store/configStore'
 
 /** Marco de las páginas que se comparten por enlace con un cliente. */
@@ -14,15 +16,15 @@ export default function ClientPage({ title, loading, notFound, narrow, children 
 }) {
   const { t } = useTranslation()
   const { logoUrl, companyName, companyUrl } = useConfigStore((s) => s.config)
-  useEffect(() => { if (title) document.title = `${title} · ${companyName}` }, [title, companyName])
+  usePageTitle(notFound ?? title)
   const width = narrow ? 'max-w-3xl' : 'max-w-6xl'
 
   return (
     <div className="min-h-screen bg-[var(--bg-secondary)]">
-      <header className="border-b border-[var(--border-default)] bg-white">
+      <header className="border-t-2 border-t-[var(--accent-primary)] border-b border-b-[var(--border-default)] bg-white">
         <div className={`mx-auto flex ${width} items-center px-4 py-3 sm:px-6`}>
           <a href={companyUrl || '/'} className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            {logoUrl ? <img src={logoUrl} alt={companyName} className="h-8 w-auto" /> : companyName}
+            {logoUrl ? <img src={logoUrl} alt={companyName} className="h-8 w-auto" /> : <><BrandMark />{companyName}</>}
           </a>
         </div>
       </header>

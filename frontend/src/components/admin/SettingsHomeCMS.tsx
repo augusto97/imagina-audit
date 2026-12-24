@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAdmin } from '@/hooks/useAdmin'
 import { useConfigStore } from '@/store/configStore'
 import { translatorFor } from '@/i18n'
-import { MODULE_EMOJIS } from '@/lib/constants'
+import { ModuleIcon } from '@/components/ModuleIcon'
 import { renderStyledText } from '@/lib/styled-text'
 import TextsLanguage from './TextsLanguage'
 
@@ -420,7 +420,7 @@ function HomePreview({ form, siteT }: { form: HomeForm; siteT: TFunction }) {
           <div className="rounded border border-[var(--border-default)] px-3 py-2 text-left text-xs text-[var(--text-tertiary)]">
             {form.formPlaceholderUrl || 'https://…'}
           </div>
-          <button className="mt-3 w-full rounded px-5 py-2.5 text-sm font-medium text-white" style={{ backgroundColor: 'var(--accent-primary)' }}>
+          <button className="mt-3 w-full rounded px-5 py-2.5 text-sm font-medium text-[var(--accent-on)]" style={{ backgroundColor: 'var(--accent-solid)' }}>
             {form.formButtonText || t('settings.home_preview_empty_btn')}
           </button>
           <div className="mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-[var(--text-tertiary)]">
@@ -437,7 +437,7 @@ function HomePreview({ form, siteT }: { form: HomeForm; siteT: TFunction }) {
         <div className="mx-auto grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {moduleIds.map((id) => (
             <div key={id} className="flex flex-col items-center gap-1 rounded-lg border border-[var(--border-default)] bg-white p-3 text-center">
-              <span className="text-xl">{MODULE_EMOJIS[id]}</span>
+              <span className="icon-tile h-9 w-9 rounded-lg"><ModuleIcon id={id} className="h-5 w-5" /></span>
               <span className="text-[11px] font-semibold text-[var(--text-primary)]">{siteT(`public.module_name_${id}`)}</span>
             </div>
           ))}
@@ -451,7 +451,7 @@ function HomePreview({ form, siteT }: { form: HomeForm; siteT: TFunction }) {
         </p>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           {tools.map((t) => (
-            <span key={t} className="rounded-full border border-[var(--border-default)] bg-white px-3 py-1 text-[10px] font-medium text-[var(--text-secondary)]">{t}</span>
+            <span key={t} className="rounded-full border border-[var(--border-default)] bg-white px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">{t}</span>
           ))}
         </div>
       </div>

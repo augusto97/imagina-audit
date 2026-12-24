@@ -201,7 +201,7 @@ export default function SettingsQueue() {
                       <span className="truncate font-mono">{p.url}</span>
                       <Badge variant="destructive" className="shrink-0">{t('settings.queue_failures_count', { count: p.failures })}</Badge>
                     </div>
-                    {p.lastError && <p className="mt-1 text-[10px] text-red-700">{p.lastError}</p>}
+                    {p.lastError && <p className="mt-1 text-[11px] text-red-700">{p.lastError}</p>}
                   </div>
                 ))}
               </div>
@@ -220,7 +220,7 @@ export default function SettingsQueue() {
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">{t('settings.queue_ram_server')}</p>
               <p className="font-bold text-[var(--text-primary)]">{ramLabel}</p>
-              <p className="text-[10px] text-[var(--text-tertiary)] mt-0.5">{t('settings.queue_source_label', { source: sourceLabel[detectionSource] })}</p>
+              <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5">{t('settings.queue_source_label', { source: sourceLabel[detectionSource] })}</p>
             </div>
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">{t('settings.queue_ram_available')}</p>
@@ -230,7 +230,7 @@ export default function SettingsQueue() {
             </div>
             <div>
               <p className="text-xs text-[var(--text-tertiary)]">{t('settings.queue_php_limit')}</p>
-              <p className="font-bold text-[var(--text-primary)]">{status?.system.phpMemoryLimitMb ?? '?'} MB</p>
+              <p className="font-bold text-[var(--text-primary)]">{status?.system.phpMemoryLimitMb === 0 ? t('settings.queue_unlimited') : `${status?.system.phpMemoryLimitMb ?? '?'} MB`}</p>
             </div>
           </div>
 
@@ -306,7 +306,7 @@ export default function SettingsQueue() {
                       <tr key={row.minMb} className={`border-t border-[var(--border-default)] ${isMatch ? 'bg-[var(--accent-primary)]/5 font-medium' : ''}`}>
                         <td className="px-3 py-2">
                           {row.label}
-                          {isMatch && <Badge variant="secondary" className="ml-2 text-[10px]">{t('settings.queue_table_your_server')}</Badge>}
+                          {isMatch && <Badge variant="secondary" className="ml-2 text-[11px]">{t('settings.queue_table_your_server')}</Badge>}
                         </td>
                         <td className="px-3 py-2">{row.concurrency}</td>
                       </tr>
@@ -329,7 +329,7 @@ export default function SettingsQueue() {
             <Label className="flex items-center gap-2">
               {t('settings.queue_max_concurrent')}
               {recommended !== null && recommended !== undefined && (
-                <Badge variant="secondary" className="text-[10px]">{t('settings.queue_max_recommended', { count: recommended })}</Badge>
+                <Badge variant="secondary" className="text-[11px]">{t('settings.queue_max_recommended', { count: recommended })}</Badge>
               )}
             </Label>
             <div className="flex items-center gap-3 mt-1">

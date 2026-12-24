@@ -5,6 +5,37 @@ Cada versión se publica automáticamente como GitHub Release al fusionar a
 correspondiente de este archivo. El historial anterior a v2.6.0 está en el
 README de la rama `release`.
 
+## v2.9.0
+
+La app se ve y se siente nueva, aguanta mejor los picos de uso y cuida mejor los datos. Incluye la corrección urgente de la 2.8.1.
+
+### Diseño
+- **Portada, análisis e informe renovados:** tarjetas con sombras suaves, más aire, tu color de marca en toda la página y un informe de ejemplo en la portada para que el visitante vea lo que va a recibir.
+- **Panel nuevo:** menú más claro, resumen con lo que pide atención, tablas y formularios con el mismo estilo y un **buscador rápido** (Ctrl+K) para ir a cualquier pantalla, encontrar un lead o lanzar una auditoría.
+- **Cuenta de cliente rediseñada:** auditorías, proyectos con la evolución de la nota y una lista de tareas que se marca al ir arreglando. Antes mezclaba inglés y español.
+- El historial de un sitio aparece como gráfica en su informe.
+- Cada pestaña del navegador lleva el nombre de la pantalla y de tu empresa.
+- Textos revisados otra vez en español, incluido todo el análisis interno de WordPress.
+
+### Estabilidad
+- **Copia automática de la base de datos** cada semana (o cada día, o nunca: se elige en Copias de seguridad). Se conservan las 4 últimas.
+- **Basta con programar un cron, el de la cola.** Las demás tareas (limpieza, vulnerabilidades, copias, archivo del plugin) se hacen solas cuando no hay análisis esperando.
+- Un análisis que agota la memoria o el tiempo del servidor avisa al momento en vez de dejar al visitante esperando 5 minutos.
+- Las páginas enormes o mal hechas ya no bloquean el análisis.
+- Los proyectos compartidos muestran la fecha y la hora correctas en cada país.
+
+### Seguridad
+- **Cambiar la contraseña cierra las demás sesiones** abiertas, tanto del panel como de los clientes.
+- Detrás de Cloudflare o de un proxy del hosting se reconoce la IP real de cada visitante. Antes todos podían compartir el mismo límite de uso.
+- Los límites de intentos ya no se esquivan cambiando de dirección IPv6.
+- La cuota mensual de una cuenta no se puede superar lanzando varios análisis a la vez, y una sola cuenta no ocupa toda la cola.
+- Tope de correos automáticos por hora, para que nadie use el formulario para enviar correo en masa a tu nombre.
+- El diagnóstico público ya no muestra versiones ni rutas del servidor.
+
+### Velocidad
+- El resumen del panel carga menos código: las gráficas ya no dependen de una librería externa.
+- El lector de páginas trabaja una sola vez por análisis y usa menos memoria.
+
 ## v2.8.1
 
 Corrección urgente para servidores con Apache u OpenLiteSpeed. Instálala cuanto antes.

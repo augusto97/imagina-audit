@@ -41,6 +41,9 @@ if ($method === 'GET') {
         'driver' => $db->driver(),
         'backups' => Backup::list(),
         'retention' => function_exists('env') ? (int) env('BACKUP_RETENTION_COUNT', '10') : 10,
+        'autoDays' => Housekeeping::backupDays(),
+        'autoKeep' => Backup::AUTO_KEEP,
+        'cronOk' => (strtotime((string) (CronHealth::getLastRun('drain-queue')['at'] ?? '')) ?: 0) > time() - 7200,
     ]);
 }
 
@@ -54,6 +57,13 @@ $action = $body['action'] ?? '';
 // Crear o restaurar puede tardar minutos: soltar la sesión para que el resto
 // del panel siga respondiendo.
 if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+
+if ($action === 'schedule') {
+    $days = (int) ($body['days'] ?? -1);
+    if (!in_array($days, [0, 1, 7], true)) Response::error(Translator::t('admin_api.common.unknown_action'), 400);
+    $db->setting('backup_auto_days', (string) $days);
+    Response::success(['autoDays' => $days]);
+}
 
 if ($action === 'create') {
     set_time_limit(600);
@@ -79,6 +89,9 @@ if ($action === 'restore') {
     $startedAt = date('Y-m-d H:i:s');
     try {
         $result = Backup::restore($db, $path);
+        // La copia puede traer otra contraseña: quien restaura no pierde su sesión.
+        Auth::keepSession();
+        session_write_close();
         try {
             QueueManager::dropJobsBefore($startedAt);
         } catch (Throwable $e) {

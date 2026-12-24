@@ -1,79 +1,12 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import {
-  LayoutDashboard, Users, Settings, MessageSquare,
-  CreditCard, SlidersHorizontal, ShieldAlert, Shield, ShieldCheck, Server, Archive, Activity, Palette, Home, Package, Languages, UserCog, Gauge, Folder, Globe2, Database, Stethoscope, Code2, FlaskConical, ChartGantt, Download, HardDriveDownload, ChevronDown, Eye, Files, Bell, BookOpen,
-} from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { BrandMark } from '@/components/BrandMark'
 import { useConfigStore } from '@/store/configStore'
-
-// El menú se agrupa por lo que el admin quiere hacer. El primer grupo es el del
-// día a día y siempre está abierto; los demás se pliegan y se abren solos
-// cuando la página actual está dentro.
-const NAV_SECTIONS = [
-  {
-    titleKey: 'nav.sales_section',
-    pinned: true,
-    items: [
-      { to: '/admin/dashboard',   icon: LayoutDashboard, labelKey: 'nav.dashboard' },
-      { to: '/admin/leads',       icon: Users,           labelKey: 'nav.leads' },
-      { to: '/admin/monitoring',  icon: Eye,             labelKey: 'nav.monitoring' },
-      { to: '/admin/site-audit',  icon: Files,           labelKey: 'nav.site_audit' },
-      { to: '/admin/performance-lab', icon: FlaskConical,  labelKey: 'nav.perf_lab' },
-      { to: '/admin/waterfall',       icon: ChartGantt,    labelKey: 'nav.waterfall' },
-    ],
-  },
-  {
-    titleKey: 'nav.report_section',
-    items: [
-      { to: '/admin/scoring',   icon: SlidersHorizontal,  labelKey: 'nav.scoring' },
-      { to: '/admin/plans',     icon: CreditCard,         labelKey: 'nav.plans' },
-      { to: '/admin/messages',  icon: MessageSquare,      labelKey: 'nav.messages' },
-      { to: '/admin/guides',    icon: BookOpen,           labelKey: 'nav.guides' },
-      { to: '/admin/vulnerabilities', icon: ShieldAlert, labelKey: 'nav.vulnerabilities' },
-      { to: '/admin/plugin-vault',    icon: Package,     labelKey: 'nav.plugin_vault' },
-    ],
-  },
-  {
-    titleKey: 'nav.site_section',
-    items: [
-      { to: '/admin/home',      icon: Home,               labelKey: 'nav.home_cms' },
-      { to: '/admin/branding',  icon: Palette,            labelKey: 'nav.branding' },
-      { to: '/admin/embed',     icon: Code2,              labelKey: 'nav.embed' },
-      { to: '/admin/languages',    icon: Globe2,             labelKey: 'nav.languages' },
-      { to: '/admin/translations', icon: Languages,          labelKey: 'nav.translations' },
-    ],
-  },
-  {
-    titleKey: 'nav.accounts_section',
-    items: [
-      { to: '/admin/users',       icon: UserCog,         labelKey: 'nav.users' },
-      { to: '/admin/user-plans',  icon: Gauge,           labelKey: 'nav.user_plans' },
-      { to: '/admin/projects',    icon: Folder,          labelKey: 'nav.admin_projects' },
-    ],
-  },
-  {
-    titleKey: 'nav.system_section',
-    items: [
-      { to: '/admin/settings',  icon: Settings,           labelKey: 'nav.general_settings' },
-      { to: '/admin/notifications', icon: Bell,           labelKey: 'nav.notices' },
-      { to: '/admin/security',  icon: ShieldCheck,        labelKey: 'nav.twofa' },
-      { to: '/admin/updates',      icon: Download,           labelKey: 'nav.updates' },
-      { to: '/admin/backups',      icon: HardDriveDownload,  labelKey: 'nav.backups' },
-      { to: '/admin/database',     icon: Database,           labelKey: 'nav.database' },
-      { to: '/admin/retention',    icon: Archive,            labelKey: 'nav.retention' },
-      { to: '/admin/queue',     icon: Server,             labelKey: 'nav.queue' },
-      { to: '/admin/health',       icon: Activity,           labelKey: 'nav.health' },
-      { to: '/admin/diagnostics',  icon: Stethoscope,        labelKey: 'nav.diagnostics' },
-    ],
-  },
-] as const satisfies ReadonlyArray<{
-  titleKey: string
-  pinned?: boolean
-  items: ReadonlyArray<{ to: string; icon: React.ElementType; labelKey: string }>
-}>
+import { NAV_SECTIONS } from './nav'
 
 const OPEN_KEY = 'imagina_admin_nav_open'
 
@@ -112,7 +45,7 @@ export default function AdminSidebar({ onNavigate, collapsed = false }: AdminSid
   return (
     <div className="flex h-full flex-col">
       {/* Logo */}
-      <div className={cn("h-11 flex items-center border-b border-[#e5e5e5]", collapsed ? "px-2 justify-center" : "px-4")}>
+      <div className={cn("flex h-14 shrink-0 items-center", collapsed ? "px-2 justify-center" : "px-4")}>
         {displayLogo ? (
           <img
             src={displayLogo}
@@ -120,19 +53,17 @@ export default function AdminSidebar({ onNavigate, collapsed = false }: AdminSid
             className={collapsed ? "h-7 w-7 object-contain" : "h-7 max-w-[160px] object-contain"}
           />
         ) : (
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--accent-primary)] to-[#0a9db8]">
-              <Shield className="h-4 w-4 text-white" strokeWidth={2} />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <BrandMark className="h-7 w-7 rounded-lg" icon="h-4 w-4" />
             {!collapsed && (
-              <span className="text-[13px] font-semibold text-[#333]">{companyName || 'Imagina Audit'}</span>
+              <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">{companyName || 'Imagina Audit'}</span>
             )}
           </div>
         )}
       </div>
 
       {/* Nav */}
-      <nav aria-label={t('nav.menu')} className={cn("flex-1 overflow-y-auto", collapsed ? "px-1.5 py-3" : "px-2 py-2")}>
+      <nav aria-label={t('nav.menu')} className={cn("flex-1 overflow-y-auto", collapsed ? "px-1.5 py-2" : "px-3 pb-4 pt-1")}>
         {NAV_SECTIONS.map((section, sectionIdx) => {
           const pinned = 'pinned' in section && section.pinned
           const expanded = pinned || collapsed || open.includes(section.titleKey)
@@ -140,7 +71,7 @@ export default function AdminSidebar({ onNavigate, collapsed = false }: AdminSid
           return (
           <div key={section.titleKey} className={collapsed ? (sectionIdx > 0 ? "mt-3" : "") : "mb-1"}>
             {!collapsed && (pinned ? (
-              <p className="mb-0.5 px-2 pt-2 text-[11px] font-medium text-[#595959] uppercase tracking-wide">
+              <p className="mb-1 px-2.5 pt-2 text-xs font-medium text-[var(--text-tertiary)]">
                 {t(section.titleKey)}
               </p>
             ) : (
@@ -149,7 +80,7 @@ export default function AdminSidebar({ onNavigate, collapsed = false }: AdminSid
                 onClick={() => toggle(section.titleKey)}
                 aria-expanded={expanded}
                 aria-controls={listId}
-                className="flex w-full cursor-pointer items-center justify-between rounded px-2 py-1.5 text-[11px] font-medium uppercase tracking-wide text-[#595959] hover:bg-[#ebebeb] hover:text-[#111]"
+                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--text-tertiary)] transition-colors hover:text-[var(--text-primary)]"
               >
                 {t(section.titleKey)}
                 <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', !expanded && '-rotate-90')} strokeWidth={1.75} />
@@ -166,11 +97,11 @@ export default function AdminSidebar({ onNavigate, collapsed = false }: AdminSid
                     aria-label={collapsed ? label : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'group flex items-center rounded text-[13px] transition-colors',
-                        collapsed ? 'justify-center h-9 w-9 mx-auto' : 'gap-2 px-2 py-1.5',
+                        'group flex items-center rounded-lg text-[13px] transition-colors',
+                        collapsed ? 'justify-center h-9 w-9 mx-auto' : 'gap-2.5 px-2.5 py-[7px]',
                         isActive
-                          ? 'bg-[#e8e8e8] text-[#111] font-medium'
-                          : 'text-[#555] hover:bg-[#ebebeb] hover:text-[#111]'
+                          ? 'bg-[var(--accent-primary)]/10 font-medium text-[var(--accent-strong)]'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--text-primary)]'
                       )
                     }
                   >

@@ -14,7 +14,7 @@ return [
     'home_trust_text' => 'Con la experiencia de ==15 años== de maestría exclusiva en WordPress',
     'form_placeholder_url' => 'https://tusitio.com',
     'form_placeholder_name' => 'Tu nombre',
-    'form_placeholder_email' => 'tu@email.com',
+    'form_placeholder_email' => 'tu@correo.com',
     'form_placeholder_whatsapp' => '+57...',
     'header_compare_text' => 'Comparar',
     'header_external_text' => 'imaginawp.com',

@@ -2,7 +2,7 @@
 return [
     // ——— Email de prueba (verificación SMTP) ————————————————————
     'test.subject' => 'Imagina Audit: correo de prueba',
-    'test.body'    => "Este es un email de prueba enviado desde Imagina Audit.\n\n"
+    'test.body'    => "Este es un correo de prueba enviado desde Imagina Audit.\n\n"
                     . "Si recibes este mensaje, la configuración SMTP está correcta.\n\n"
                     . "Fecha: {{date}}",
 

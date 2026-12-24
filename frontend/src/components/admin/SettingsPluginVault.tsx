@@ -104,10 +104,10 @@ export default function SettingsPluginVault() {
             <CardTitle className="flex items-center gap-2 text-base">
               <Package className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} />
               {p.displayName}
-              {p.version && <Badge variant="secondary" className="ml-1 font-mono text-[10px]">v{p.version}</Badge>}
+              {p.version && <Badge variant="secondary" className="ml-1 font-mono text-[11px]">v{p.version}</Badge>}
               {p.fileExists
-                ? <Badge variant="success" className="text-[10px]">{t('settings.vault_badge_cached')}</Badge>
-                : <Badge variant="destructive" className="text-[10px]">{t('settings.vault_badge_uncached')}</Badge>}
+                ? <Badge variant="success" className="text-[11px]">{t('settings.vault_badge_cached')}</Badge>
+                : <Badge variant="destructive" className="text-[11px]">{t('settings.vault_badge_uncached')}</Badge>}
             </CardTitle>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">{p.description}</p>
           </CardHeader>
@@ -123,7 +123,7 @@ export default function SettingsPluginVault() {
 
             {/* Link público */}
             <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-secondary)] p-3">
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
                 {t('settings.vault_public_link')}
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -136,14 +136,14 @@ export default function SettingsPluginVault() {
                     : <><Copy className="h-3.5 w-3.5" strokeWidth={1.5} /> {t('settings.vault_copy_label')}</>}
                 </Button>
               </div>
-              <p className="mt-1.5 text-[10px] text-[var(--text-tertiary)]">
+              <p className="mt-1.5 text-[11px] text-[var(--text-tertiary)]">
                 {t('settings.vault_public_hint')}
               </p>
             </div>
 
             {/* SHA256 (verificación de integridad) */}
             {p.sha256 && (
-              <div className="text-[10px] text-[var(--text-tertiary)]">
+              <div className="text-[11px] text-[var(--text-tertiary)]">
                 <span className="font-semibold uppercase tracking-wider">SHA256:</span>{' '}
                 <code className="font-mono">{p.sha256}</code>
               </div>
@@ -175,24 +175,7 @@ export default function SettingsPluginVault() {
         </Card>
       ))}
 
-      {/* Cómo automatizar */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">{t('settings.vault_cron_card')}</CardTitle>
-        </CardHeader>
-        <CardContent className="text-xs text-[var(--text-secondary)] space-y-2">
-          <p>
-            {t('settings.vault_cron_intro')}
-          </p>
-          <pre className="rounded bg-[var(--bg-secondary)] p-2 text-[10px] font-mono overflow-x-auto">
-{`30 3 1 * *  /usr/bin/php /var/www/audit/cron/refresh-plugin-vault.php`}
-          </pre>
-          <p dangerouslySetInnerHTML={{ __html: t('settings.vault_cron_web_intro') }} />
-          <pre className="rounded bg-[var(--bg-secondary)] p-2 text-[10px] font-mono overflow-x-auto">
-{`30 3 1 * *  curl -s "https://${window.location.hostname}/api/cron/refresh-plugin-vault.php?token=$CRON_TOKEN" >/dev/null`}
-          </pre>
-        </CardContent>
-      </Card>
+      <p className="text-xs text-[var(--text-secondary)]">{t('settings.vault_auto')}</p>
     </div>
   )
 }
@@ -200,9 +183,9 @@ export default function SettingsPluginVault() {
 function Stat({ label, value, hint, mono }: { label: string; value: string; hint?: string; mono?: boolean }) {
   return (
     <div className="rounded-lg border border-[var(--border-default)] bg-white p-3">
-      <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">{label}</div>
+      <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">{label}</div>
       <div className={`mt-1 text-sm font-bold text-[var(--text-primary)] ${mono ? 'font-mono' : ''}`}>{value}</div>
-      {hint && <div className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">{hint}</div>}
+      {hint && <div className="mt-0.5 text-[11px] text-[var(--text-tertiary)]">{hint}</div>}
     </div>
   )
 }

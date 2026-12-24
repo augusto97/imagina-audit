@@ -21,7 +21,7 @@ export const ExecutiveSummary = memo(function ExecutiveSummary({
 }) {
   const { t } = useTranslation()
   return (
-    <div className="rounded-2xl border border-[var(--border-default)] bg-white p-6">
+    <div className="surface p-6">
       <h2 className="text-lg font-bold text-[var(--text-primary)] mb-4">{t('report.executive_summary')}</h2>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <SummaryCard

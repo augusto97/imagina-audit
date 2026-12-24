@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { GitCompareArrows, Loader2, Trophy, Minus, ArrowLeft } from 'lucide-react'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import Layout from '@/components/layout/Layout'
 import ScoreGauge from '@/components/audit/ScoreGauge'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { MODULE_EMOJIS } from '@/lib/constants'
+import { ModuleIcon } from '@/components/ModuleIcon'
 import api from '@/lib/api'
 import type { AuditResult } from '@/types/audit'
 
@@ -48,18 +49,21 @@ export default function ComparePage() {
     setLoading(false)
   }
 
+  usePageTitle([t('public.compare_title_prefix'), t('public.compare_title_highlight'), t('public.compare_title_suffix')].join(' ').trim())
+
   return (
     <Layout>
-      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+      <div className={data ? undefined : 'hero-gradient'}>
+      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-20">
         {!data ? (
           <div className="animate-reveal text-center">
-            <GitCompareArrows className="mx-auto h-12 w-12 text-[var(--accent-strong)]" strokeWidth={1} />
-            <h1 className="mt-4 text-3xl font-bold text-[var(--text-primary)]">
+            <span className="icon-tile h-14 w-14 rounded-2xl"><GitCompareArrows className="h-7 w-7" strokeWidth={1.5} aria-hidden="true" /></span>
+            <h1 className="mt-5 text-3xl font-bold sm:text-5xl text-[var(--text-primary)]">
               {t('public.compare_title_prefix')} <span className="highlight-yellow">{t('public.compare_title_highlight')}</span> {t('public.compare_title_suffix')}
             </h1>
             <p className="mt-2 text-[var(--text-secondary)]">{t('public.compare_subtitle')}</p>
 
-            <Card className="mx-auto mt-8 max-w-2xl shadow-lg">
+            <Card className="mx-auto mt-8 max-w-2xl shadow-[var(--shadow-raised)]">
               <CardContent className="p-6 sm:p-8">
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -84,6 +88,7 @@ export default function ComparePage() {
           <CompareResults data={data} onReset={() => setData(null)} />
         )}
       </div>
+      </div>
     </Layout>
   )
 }
@@ -101,7 +106,7 @@ function CompareResults({ data, onReset }: { data: CompareData; onReset: () => v
       </div>
 
       {/* Score cara a cara */}
-      <Card className="overflow-hidden border-0 shadow-lg">
+      <Card className="overflow-hidden shadow-[var(--shadow-raised)]">
         <CardContent className="p-8">
           <div className="grid grid-cols-3 items-center gap-4">
             <div className="text-center">
@@ -120,7 +125,7 @@ function CompareResults({ data, onReset }: { data: CompareData; onReset: () => v
                   <Badge variant="success">{t('public.compare_winner_wins', { winner: winnerLabel, diff: comparison.scoreDifference })}</Badge>
                 </div>
               )}
-              <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">{t('public.compare_vs')}</p>
+              <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('public.compare_vs')}</p>
             </div>
             <div className="text-center">
               <ScoreGauge score={audit2.globalScore} level={audit2.globalLevel} size="md" />
@@ -131,14 +136,14 @@ function CompareResults({ data, onReset }: { data: CompareData; onReset: () => v
       </Card>
 
       {/* Tabla por módulo */}
-      <Card className="border-0 shadow-sm">
+      <Card>
         <CardHeader><CardTitle>{t('public.compare_by_module')}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           {comparison.moduleComparison.map((mod) => {
             return (
-              <div key={mod.moduleId} className="rounded-xl border border-[var(--border-default)] p-4">
+              <div key={mod.moduleId} className="rounded-xl border border-[var(--border-card)] p-4">
                 <div className="mb-2 flex items-center justify-between text-sm">
-                  <span className="font-medium">{MODULE_EMOJIS[mod.moduleId] || ''} {mod.moduleName}</span>
+                  <span className="flex items-center gap-2.5 font-medium"><ModuleIcon id={mod.moduleId} className="h-4 w-4 text-[var(--text-tertiary)]" />{mod.moduleName}</span>
                   <div className="flex items-center gap-3 text-xs">
                     <span className={mod.winner === 'url1' ? 'font-bold text-[var(--accent-strong)]' : 'text-[var(--text-tertiary)]'}>{mod.score1 ?? '—'}</span>
                     <span className="text-[var(--text-tertiary)]">{t('public.compare_vs')}</span>

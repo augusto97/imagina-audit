@@ -160,7 +160,7 @@ export default function WaterfallView({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-gray-200">
+      <div className="surface overflow-hidden">
         {/* Cabecera: columnas y eje de tiempo alineado con las barras */}
         <div className={`${COLS} items-end border-b border-gray-200 bg-gray-50 text-xs font-medium text-gray-600`}>
           <SortHeader label={t('settings.waterfall_col_file')} field="url" current={sortBy} dir={sortDir} onSort={handleSort} className="px-3 py-2" />

@@ -14,7 +14,7 @@ import api from '@/lib/api'
 import { Markdown } from '@/lib/markdown'
 import { apiError } from '@/lib/share'
 import { useLanguagesStore } from '@/store/languagesStore'
-import { ModuleIcon } from './ModuleIcon'
+import { ModuleIcon } from '@/components/ModuleIcon'
 import { forgetGuides } from './report/StepGuide'
 
 const ENDPOINT = '/admin/guides.php'

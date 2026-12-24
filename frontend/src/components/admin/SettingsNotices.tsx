@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bell, Copy, Loader2, RefreshCw, Save, Send } from 'lucide-react'
+import { Copy, Loader2, RefreshCw, Save, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -93,8 +93,8 @@ export default function SettingsNotices() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-primary)]">
-          <Bell className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} aria-hidden="true" /> {t('settings.notices_title')}
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+          {t('settings.notices_title')}
         </h1>
         <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{t('settings.notices_subtitle')}</p>
       </div>

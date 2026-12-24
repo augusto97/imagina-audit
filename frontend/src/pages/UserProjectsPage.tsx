@@ -2,18 +2,20 @@ import { useEffect, useState, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Loader2, LogOut, Plus, Folder, Share2, ListTodo, Globe, ArrowRight, Pencil, Trash2 } from 'lucide-react'
+import { Loader2, Plus, Folder, Share2, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import AccountShell from '@/components/account/AccountShell'
+import { ScoreChip } from '@/components/account/ProjectParts'
+import { formatDay } from '@/lib/dates'
+import { apiError } from '@/lib/share'
 import { useUser, type ProjectSummary } from '@/hooks/useUser'
-import { useConfigStore } from '@/store/configStore'
 
 interface FormValues {
   id?: number
@@ -25,8 +27,7 @@ interface FormValues {
 export default function UserProjectsPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { isLoading, isAuthenticated, user, logout, fetchProjects, createProject, updateProject, deleteProject } = useUser()
-  const { logoUrl, companyName } = useConfigStore((s) => s.config)
+  const { isLoading, isAuthenticated, user, fetchProjects, createProject, updateProject, deleteProject } = useUser()
 
   const [loading, setLoading] = useState(true)
   const [projects, setProjects] = useState<ProjectSummary[]>([])
@@ -65,58 +66,26 @@ export default function UserProjectsPage() {
       toast.success(t('projects.toast_deleted'))
       setConfirmDelete(null)
       await reload()
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: string } } }
-      toast.error(axiosErr.response?.data?.error ?? 'Error')
+    } catch (err) {
+      toast.error(apiError(err, t('projects.error')))
       setConfirmDelete(null)
     }
   }
 
-  if (isLoading || !isAuthenticated || !user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-secondary)]">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-strong)]" />
-      </div>
-    )
-  }
+  if (isLoading || !isAuthenticated || !user) return <AccountShell loading />
 
   const atQuotaLimit = quota !== null && !quota.unlimited && (quota.remaining ?? 0) <= 0
 
   return (
-    <div className="min-h-screen bg-[#F4F6F8]">
-      <header className="border-b border-[var(--border-default)] bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link to="/account" className="flex items-center gap-2">
-            {logoUrl && <img src={logoUrl} alt={companyName} className="h-8 w-auto" />}
-            <span className="text-sm font-semibold text-[var(--text-primary)]">{t('projects.title')}</span>
-          </Link>
-          <Button variant="ghost" size="sm" onClick={logout}>
-            <LogOut className="h-4 w-4" />
-            {t('account.logout')}
-          </Button>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
+    <AccountShell title={t('projects.title')}>
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Folder className="h-6 w-6 text-[var(--accent-strong)]" />
-              {t('projects.title')}
-            </h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('projects.subtitle')}</p>
-            {quota && (
-              <Badge variant="secondary" className="mt-2 text-[10px]">
-                {quota.unlimited
-                  ? t('projects.quota_unlimited', { used: quota.used })
-                  : t('projects.quota_label', { used: quota.used, limit: quota.maxProjects })}
-              </Badge>
-            )}
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">{t('projects.title')}</h1>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              {t('projects.subtitle')}{quota && <> {quota.unlimited ? t('projects.quota_unlimited', { count: quota.used }) : t('projects.quota_label', { used: quota.used, limit: quota.maxProjects })}</>}
+            </p>
           </div>
-          <Button onClick={() => setCreating(true)} disabled={atQuotaLimit}>
-            <Plus className="h-4 w-4" />
-            {t('projects.new_button')}
-          </Button>
+          <Button onClick={() => setCreating(true)} disabled={atQuotaLimit}><Plus className="h-4 w-4" strokeWidth={2} />{t('projects.new_button')}</Button>
         </div>
 
         {loading ? (
@@ -140,85 +109,32 @@ export default function UserProjectsPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => (
-              <div key={p.id} className="animate-reveal">
-                <Card className="overflow-hidden hover:border-[var(--accent-primary)] transition-colors h-full flex flex-col">
-                  <Link to={`/account/projects/${p.id}`} className="block flex-1">
-                    <CardContent className="pt-5 pb-4 space-y-3 h-full flex flex-col">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            {p.color && <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: p.color }} />}
-                            <h3 className="font-semibold text-[var(--text-primary)] truncate">{p.name}</h3>
-                          </div>
-                          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[var(--text-tertiary)]">
-                            <Globe className="h-3 w-3" />
-                            <span className="truncate font-mono">{p.domain}</span>
-                          </div>
-                        </div>
-                        {p.latestAudit ? (
-                          <ScoreChip score={p.latestAudit.globalScore} level={p.latestAudit.globalLevel} />
-                        ) : (
-                          <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">—</span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-3 text-[11px] text-[var(--text-tertiary)]">
-                        <span className="inline-flex items-center gap-1">
-                          <ListTodo className="h-3 w-3" />
-                          {t('projects.card_audits', { count: p.auditCount })}
-                        </span>
-                        {p.openChecklistCount > 0 && (
-                          <span className="inline-flex items-center gap-1 text-amber-800">
-                            {t('projects.card_open_tasks', { count: p.openChecklistCount })}
-                          </span>
-                        )}
-                        {p.sharingEnabled && (
-                          <span className="inline-flex items-center gap-1 text-emerald-700">
-                            <Share2 className="h-3 w-3" />
-                            {t('projects.card_sharing_on')}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex-1" />
-
-                      <div className="flex items-center justify-between border-t border-[var(--border-default)] pt-3 text-[11px]">
-                        <span className="text-[var(--text-tertiary)]">
-                          {p.latestAudit
-                            ? new Date(p.latestAudit.createdAt).toLocaleDateString(i18n.language || 'en', { day: 'numeric', month: 'short' })
-                            : t('projects.card_never_run')}
-                        </span>
-                        <span className="inline-flex items-center gap-0.5 text-[var(--accent-strong)]">
-                          {t('projects.action_open')} <ArrowRight className="h-3 w-3" />
-                        </span>
-                      </div>
-                    </CardContent>
-                  </Link>
-
-                  <div className="flex border-t border-[var(--border-default)]">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="flex-1 rounded-none h-8 text-[11px] text-[var(--text-secondary)]"
-                      onClick={(e) => { e.preventDefault(); setEditing(p) }}
-                    >
-                      <Pencil className="h-3 w-3" /> {t('projects.action_edit')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="flex-1 rounded-none h-8 text-[11px] text-red-700 hover:text-red-700 border-l border-[var(--border-default)]"
-                      onClick={(e) => { e.preventDefault(); setConfirmDelete(p) }}
-                    >
-                      <Trash2 className="h-3 w-3" /> {t('projects.action_delete')}
-                    </Button>
+              <article key={p.id} className="surface animate-reveal group relative flex flex-col p-5 transition-shadow hover:shadow-[var(--shadow-raised)]">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+                      {p.color && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} aria-hidden="true" />}
+                      <Link to={`/account/projects/${p.id}`} className="truncate after:absolute after:inset-0">{p.name}</Link>
+                    </h2>
+                    <p className="mt-0.5 truncate text-sm text-[var(--text-secondary)]">{p.domain}</p>
                   </div>
-                </Card>
-              </div>
+                  <ScoreChip score={p.latestAudit?.globalScore ?? null} level={p.latestAudit?.globalLevel ?? 'unknown'} />
+                </div>
+                <p className="mt-4 text-sm text-[var(--text-secondary)]">
+                  {p.openChecklistCount > 0 ? t('projects.card_open_tasks', { count: p.openChecklistCount }) : t('projects.card_audits', { count: p.auditCount })}
+                  {p.sharingEnabled && <span className="ml-2 inline-flex items-center gap-1 text-emerald-800"><Share2 className="h-3.5 w-3.5" aria-hidden="true" />{t('projects.card_sharing_on')}</span>}
+                </p>
+                <div className="mt-4 flex items-center gap-1 border-t border-[var(--border-card)] pt-3">
+                  <span className="mr-auto text-sm text-[var(--text-secondary)]">
+                    {p.latestAudit ? formatDay(p.latestAudit.createdAt, i18n.language) : t('projects.card_never_run')}
+                  </span>
+                  <Button size="icon" variant="ghost" className="relative z-10 -my-1.5 text-[var(--text-secondary)]" onClick={() => setEditing(p)} aria-label={`${t('projects.action_edit')}: ${p.name}`}><Pencil className="h-4 w-4" strokeWidth={1.5} /></Button>
+                  <Button size="icon" variant="ghost" className="relative z-10 -my-1.5 text-[var(--text-secondary)] hover:text-red-700" onClick={() => setConfirmDelete(p)} aria-label={`${t('projects.action_delete')}: ${p.name}`}><Trash2 className="h-4 w-4" strokeWidth={1.5} /></Button>
+                </div>
+              </article>
             ))}
           </div>
         )}
-      </main>
 
       {creating && (
         <ProjectModal onSaved={onSaved} onClose={() => setCreating(false)} createFn={createProject} updateFn={updateProject} />
@@ -241,17 +157,8 @@ export default function UserProjectsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </AccountShell>
   )
-}
-
-function ScoreChip({ score, level }: { score: number; level: string }) {
-  const tone = level === 'critical' ? 'bg-red-100 text-red-700'
-    : level === 'warning' ? 'bg-amber-100 text-amber-800'
-    : level === 'excellent' ? 'bg-emerald-100 text-emerald-800'
-    : level === 'good' ? 'bg-emerald-50 text-emerald-700'
-    : 'bg-gray-100 text-gray-700'
-  return <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${tone}`}>{score}</span>
 }
 
 function ProjectModal({
@@ -284,9 +191,8 @@ function ProjectModal({
         toast.success(t('projects.toast_created'))
       }
       onSaved()
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: string } } }
-      toast.error(axiosErr.response?.data?.error ?? 'Error')
+    } catch (err) {
+      toast.error(apiError(err, t('projects.error')))
     }
   }
 

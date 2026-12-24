@@ -15,7 +15,7 @@ return [
     'version.desc.unknown'      => 'El sitio oculta su versión de WordPress, así que no se puede comprobar desde fuera si está al día.',
     'version.desc.no_reference' => 'El sitio usa WordPress {{version}}. En este momento no se pudo consultar en wordpress.org cuál es la versión vigente.',
     'version.recommendation'    => 'Actualizar WordPress a la versión {{latest}}, con copia de seguridad previa y prueba de compatibilidad.',
-    'version.solution'          => 'Actualizamos WordPress semanalmente con testing previo de compatibilidad.',
+    'version.solution'          => 'Actualizamos WordPress cada semana, con pruebas previas de compatibilidad.',
 
     'theme.name'             => 'Tema de WordPress',
     'theme.display.missing'  => 'No detectado',
@@ -43,7 +43,7 @@ return [
     'plugins.desc.current'       => 'Se detectaron {{count}} plugins y todos están en su última versión.',
     'plugins.desc.outdated'      => 'De {{count}} plugins detectados, se pudo comprobar la versión de {{checked}} y {{outdated}} están desactualizados: {{list}}.',
     'plugins.recommendation'     => 'Actualizar los plugins desactualizados, con copia de seguridad y prueba previa.',
-    'plugins.solution'           => 'Actualizamos todos tus plugins semanalmente con testing de compatibilidad.',
+    'plugins.solution'           => 'Actualizamos todos tus plugins cada semana, con pruebas de compatibilidad.',
 
     'abandoned.name'          => 'Plugins retirados o sin mantenimiento',
     'abandoned.display.none'  => 'Ninguno',

@@ -50,7 +50,7 @@ class PageLoader {
             throw new RuntimeException(Translator::t('scan.error.not_html', ['type' => $type !== '' ? $type : '?']));
         }
 
-        $page['body'] = self::toUtf8($page['body'], $page['headers']['content-type'] ?? '');
+        $page['body'] = HtmlParser::tame(self::toUtf8($page['body'], $page['headers']['content-type'] ?? ''));
         return $page;
     }
 

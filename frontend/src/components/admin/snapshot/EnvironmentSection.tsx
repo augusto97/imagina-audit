@@ -49,7 +49,7 @@ export default function EnvironmentSection({ report }: { report: SnapshotReport 
           <KeyValueList rows={[
             [t('report.snap_env_row_engine'), <span className="font-mono">{String(db.type || '—')}</span>],
             [t('report.snap_env_row_version'), <span className="font-mono">{String(db.version || '—')}</span>],
-            [t('report.snap_env_row_server_info'), <span className="font-mono text-[10px]">{String(db.serverInfo || '—')}</span>],
+            [t('report.snap_env_row_server_info'), <span className="font-mono text-[11px]">{String(db.serverInfo || '—')}</span>],
           ]} />
         </Panel>
 
@@ -76,7 +76,7 @@ export default function EnvironmentSection({ report }: { report: SnapshotReport 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-[var(--border-default)] p-3">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">{title}</p>
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">{title}</p>
       {children}
     </div>
   )
@@ -95,12 +95,12 @@ function ExtensionsGrid({ extensions, missing }: { extensions: Record<string, bo
   if (entries.length === 0) return null
   return (
     <div className="mt-3 border-t border-[var(--border-default)] pt-2">
-      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
         {t('report.snap_env_extensions_label')} {missing.length > 0 && <span className="text-red-700">{t('report.snap_env_extensions_missing', { count: missing.length })}</span>}
       </p>
       <div className="flex flex-wrap gap-1">
         {entries.map(([name, enabled]) => (
-          <span key={name} className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-mono ${
+          <span key={name} className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-mono ${
             enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
           }`}>
             {enabled ? <CheckCircle className="h-2.5 w-2.5" /> : <XCircle className="h-2.5 w-2.5" />}

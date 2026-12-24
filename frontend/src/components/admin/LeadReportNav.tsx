@@ -1,13 +1,10 @@
+import { usePageTitle } from '@/hooks/usePageTitle'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, FileText, BarChart3, Database, FileText as DetailIcon, Handshake } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-/**
- * Cabecera + navegación entre las vistas de un audit.
- * Agnóstico al modo: con basePath='/admin/leads' se comporta como antes,
- * con basePath='/account/audits' sirve a la vista de usuario dueño.
- */
+/** Cabecera y pestañas de un informe, en el panel y en la cuenta de un cliente. */
 
 interface Props {
   auditId: string
@@ -16,7 +13,6 @@ interface Props {
   basePath?: string
   /** Ruta del botón "volver". Null oculta el botón. */
   backTo?: string | null
-  backLabelKey?: string
 }
 
 export default function LeadReportNav({
@@ -24,34 +20,36 @@ export default function LeadReportNav({
   domain,
   basePath = '/admin/leads',
   backTo = '/admin/leads',
-  backLabelKey = 'settings.leadnav_back',
 }: Props) {
   const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
   const path = location.pathname
+  usePageTitle(domain)
 
   const base = `${basePath}/${auditId}`
+  // Quien entra con su cuenta mira su informe, no un lead.
+  const own = basePath !== '/admin/leads'
   const tabs = [
-    { to: base,                label: t('settings.leadnav_lead'),      icon: DetailIcon, exact: true },
+    { to: base,                label: t(own ? 'settings.leadnav_summary' : 'settings.leadnav_lead'),      icon: DetailIcon, exact: true },
     { to: `${base}/report`,    label: t('settings.leadnav_report'),    icon: FileText },
     { to: `${base}/waterfall`, label: t('settings.leadnav_waterfall'), icon: BarChart3 },
     { to: `${base}/internal`,  label: t('settings.leadnav_internal'),  icon: Database },
     // La propuesta comercial es de la agencia, no del usuario dueño del informe.
-    ...(basePath === '/admin/leads' ? [{ to: `${base}/proposal`, label: t('settings.leadnav_proposal'), icon: Handshake }] : []),
+    ...(!own ? [{ to: `${base}/proposal`, label: t('settings.leadnav_proposal'), icon: Handshake }] : []),
   ]
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
       {backTo !== null && (
         <Button variant="ghost" size="sm" onClick={() => navigate(backTo)}>
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} /> {t(backLabelKey)}
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} /> {t(own ? 'account.history_title' : 'settings.leadnav_back')}
         </Button>
       )}
       {domain && (
         <h1 className="truncate text-xl font-bold text-[var(--text-primary)]">{domain}</h1>
       )}
-      <nav className="ml-auto flex flex-wrap gap-1.5">
+      <nav className="flex max-w-full gap-0.5 overflow-x-auto rounded-xl bg-[var(--ink)]/[0.06] p-1 lg:ml-auto">
         {tabs.map((tab) => {
           const isActive = tab.exact ? path === tab.to : path.startsWith(tab.to)
           const Icon = tab.icon
@@ -59,13 +57,14 @@ export default function LeadReportNav({
             <Link
               key={tab.to}
               to={tab.to}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+              aria-current={isActive ? 'page' : undefined}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
                 isActive
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-solid)] text-[var(--accent-on)]'
-                  : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-white text-[var(--text-primary)] shadow-[var(--shadow-card)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <Icon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               {tab.label}
             </Link>
           )

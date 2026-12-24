@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Files, Loader2, Play, Trash2 } from 'lucide-react'
+import { Loader2, Play, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -48,8 +48,8 @@ export default function SiteAudit() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-primary)]">
-          <Files className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} aria-hidden="true" /> {t('siteaudit.title')}
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+          {t('siteaudit.title')}
         </h1>
         <p className="mt-0.5 max-w-2xl text-sm text-[var(--text-secondary)]">{t('siteaudit.subtitle')}</p>
       </div>
@@ -73,7 +73,8 @@ export default function SiteAudit() {
           <CardContent>
             <ul className="divide-y divide-[var(--border-default)]">
               {scans.map((s) => (
-                <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-sm">
+                <li key={s.id} className="flex items-center gap-3 py-3 text-sm">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
                   <Link to={`/admin/site-audit/${s.id}`} className="min-w-0 flex-1 basis-40 break-all font-medium text-[var(--accent-strong)] hover:underline">{s.domain}</Link>
                   <span className="text-[var(--text-secondary)]">
                     {s.summary ? t('siteaudit.row_summary', { count: s.summary.pages, clean: s.summary.clean })
@@ -81,6 +82,7 @@ export default function SiteAudit() {
                         : t('siteaudit.paused_at', { done: s.pagesDone, total: s.pagesTotal || s.maxPages })}
                   </span>
                   <span className="text-[var(--text-secondary)]">{formatDateTime(s.createdAt, i18n.language)}</span>
+                  </div>
                   <Button size="icon" variant="ghost" onClick={() => remove(s)} aria-label={`${t('common.delete')}: ${s.domain}`}><Trash2 className="h-4 w-4" strokeWidth={1.5} /></Button>
                 </li>
               ))}

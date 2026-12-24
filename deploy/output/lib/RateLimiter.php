@@ -30,7 +30,7 @@ class RateLimiter {
     public static function forget(string $key, string $mark): void {
         Database::getInstance()->execute(
             "DELETE FROM rate_limits WHERE ip_address = ? AND endpoint = ?",
-            [self::key($key), $mark]
+            [self::networkKey($key), $mark]
         );
     }
 
@@ -47,7 +47,7 @@ class RateLimiter {
         $mark = $endpoint . '#' . bin2hex(random_bytes(8));
         $db->execute(
             "INSERT INTO rate_limits (ip_address, endpoint, request_time) VALUES (?, ?, ?)",
-            [self::key($key), $mark, date('Y-m-d H:i:s')]
+            [self::networkKey($key), $mark, date('Y-m-d H:i:s')]
         );
         return $mark;
     }
@@ -57,7 +57,7 @@ class RateLimiter {
         $db = Database::getInstance();
         return (int) $db->scalar(
             "SELECT COUNT(*) FROM rate_limits WHERE ip_address = ? AND endpoint LIKE ? AND request_time >= ?",
-            [self::key($key), "$endpoint#%", $db->nowMinus(min($windowSeconds, self::MAX_WINDOW))]
+            [self::networkKey($key), "$endpoint#%", $db->nowMinus(min($windowSeconds, self::MAX_WINDOW))]
         );
     }
 
@@ -65,20 +65,20 @@ class RateLimiter {
     public static function clear(string $endpoint, string $key): void {
         Database::getInstance()->execute(
             "DELETE FROM rate_limits WHERE ip_address = ? AND endpoint LIKE ?",
-            [self::key($key), "$endpoint#%"]
+            [self::networkKey($key), "$endpoint#%"]
         );
     }
 
     /** IP del visitante, tal como la usa el resto de la aplicación. */
     public static function ip(): string {
-        return (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        return ClientIp::get();
     }
 
     /**
      * Una conexión IPv6 dispone de una red /64 entera, así que se cuenta por
      * red. La columna admite 64 caracteres; lo que no quepa se resume.
      */
-    private static function key(string $key): string {
+    public static function networkKey(string $key): string {
         if (filter_var($key, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
             $bin = (string) inet_pton($key);
             // ::ffff:a.b.c.d es una IPv4 escrita como IPv6.
