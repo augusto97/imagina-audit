@@ -156,7 +156,7 @@
       error: 'No pudimos analizar el sitio. Verifica la URL e inténtalo de nuevo.',
       urlLbl: 'Dirección de tu sitio web', close: 'Cerrar', open: 'Abrir auditoría web gratuita', errUrl: 'Escribe la dirección de tu sitio.', and: 'de 100',
       scoreLabels: { critical: 'Crítico', warning: 'Por mejorar', good: 'Bueno', excellent: 'Excelente', info: 'Info', unknown: '—' },
-      previewLeadIn: 'Problemas detectados', moreIssues: 'y {{n}} problemas más',
+      previewLeadIn: 'Problemas detectados', moreIssues: 'y {{n}} problemas más', moreIssue: 'y 1 problema más',
       gateTitle: 'Tu informe completo está listo', gateSubtitle: 'Déjanos tus datos para ver el informe detallado con el plan de soluciones.',
       gatePrivacy: 'Solo usamos tus datos para contactarte sobre este informe. Sin spam.',
       optional: '(opcional)', required: 'obligatorio',
@@ -173,7 +173,7 @@
       error: "We couldn't scan the site. Check the URL and try again.",
       urlLbl: 'Your website address', close: 'Close', open: 'Open free website audit', errUrl: 'Enter your website address.', and: 'out of 100',
       scoreLabels: { critical: 'Critical', warning: 'Needs work', good: 'Good', excellent: 'Excellent', info: 'Info', unknown: '—' },
-      previewLeadIn: 'Issues detected', moreIssues: 'and {{n}} more issues',
+      previewLeadIn: 'Issues detected', moreIssues: 'and {{n}} more issues', moreIssue: 'and 1 more issue',
       gateTitle: 'Your full report is ready', gateSubtitle: 'Leave your details to see the full report with the solutions plan.',
       gatePrivacy: 'We only use your details to contact you about this report. No spam.',
       optional: '(optional)', required: 'required',
@@ -485,7 +485,7 @@
           shown.map(function (i) {
             return '<li><span class="ia-dot" style="background:' + SEV[i.level] + '"></span>' + esc(i.name) + '</li>';
           }).join('') +
-          (rest > 0 ? '<li class="ia-is-more"><span class="ia-dot" style="background:var(--ia-faint)"></span>' + tpl(L.moreIssues, { n: rest }) + '</li>' : '') +
+          (rest > 0 ? '<li class="ia-is-more"><span class="ia-dot" style="background:var(--ia-faint)"></span>' + (rest === 1 ? L.moreIssue : tpl(L.moreIssues, { n: rest })) + '</li>' : '') +
           '</ul>';
       } else {
         issues = '<p class="ia-lead" style="margin-top:14px">' + esc(L.issuesGood) + '</p>';

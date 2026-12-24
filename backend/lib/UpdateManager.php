@@ -713,6 +713,10 @@ class UpdateManager
         $this->log($state, self::t('switched'));
         // Guardar YA: si el proceso muere aquí, update-rescue.php puede volver atrás.
         $state = $this->writeState($state);
+        // Y también la marca de finalizar: si el proceso muere antes de comprobar
+        // la versión nueva pero esta funciona, la termina su primera visita.
+        // Sin ella, el rescate quedaba disponible para cualquiera a los 15 minutos.
+        @touch($this->marker('finalize'));
         ($this->deps['opcacheReset'])();
         clearstatcache(true);
         @touch($this->marker('prune'));
@@ -723,6 +727,7 @@ class UpdateManager
     {
         $h = ($this->deps['health'])($state['toVersion']);
         if (!empty($h['reachable']) && empty($h['ok'])) {
+            @unlink($this->marker('finalize'));
             $this->reverseJournal($state['journal'] ?? []);
             ($this->deps['opcacheReset'])();
             $this->rrmdir((string) $state['prevDir']);
@@ -735,7 +740,6 @@ class UpdateManager
         } else {
             $this->log($state, self::t('verify_later', ['details' => $h['detail'] ?? '']), 'warn');
         }
-        @touch($this->marker('finalize'));
         return $this->writeState($state);
     }
 
@@ -753,6 +757,7 @@ class UpdateManager
         $rescue = $this->stagingDir($state) . '/update-rescue.php';
         if (is_file($rescue)) @copy($rescue, $this->appRoot . '/update-rescue.php');
         $this->rrmdir($this->stagingDir($state));
+        Logger::scrubOldValues();
 
         $state['status'] = 'completed';
         $state['finishedAt'] = $this->now();

@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
-Translator::setLang($_GET['lang'] ?? null);
+Translator::setLang(is_string($_GET['lang'] ?? null) ? $_GET['lang'] : null);
 
 $defaults = require dirname(__DIR__) . '/config/defaults.php';
 

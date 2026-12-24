@@ -84,4 +84,21 @@ final class LoggerTest extends TestCase
         $this->assertStringContainsString('@example.com', $out['nested']['email']);
         $this->assertStringNotContainsString('test@example.com', $out['nested']['email']);
     }
+
+    #[Test]
+    public function old_slow_query_values_are_erased(): void
+    {
+        $dir = (new ReflectionMethod(Logger::class, 'getLogDir'))->invoke(null);
+        $file = $dir . '/prueba-' . bin2hex(random_bytes(4)) . '.log';
+        file_put_contents($file, "[x] WARNING SLOW QUERY 900ms — INSERT INTO settings (`key`, value) VALUES (?, ?) | params: smtp_password, MiClaveSecreta\n[x] INFO otra línea | params: se queda\n");
+        try {
+            Logger::scrubOldValues();
+            $text = (string) file_get_contents($file);
+        } finally {
+            unlink($file);
+        }
+        $this->assertStringNotContainsString('MiClaveSecreta', $text);
+        $this->assertStringContainsString('SLOW QUERY 900ms — INSERT INTO settings', $text);
+        $this->assertStringContainsString('otra línea | params: se queda', $text);
+    }
 }

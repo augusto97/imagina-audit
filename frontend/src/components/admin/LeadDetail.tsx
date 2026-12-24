@@ -62,7 +62,7 @@ export default function LeadDetail({ fetcher, basePath, backTo }: Props = {}) {
           <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             {result.leadName && <span className="font-semibold text-[var(--text-primary)]">{result.leadName}</span>}
             {result.leadEmail && (
-              <a href={`mailto:${result.leadEmail}`} className="flex items-center gap-1 text-[var(--accent-strong)] hover:underline">
+              <a href={`mailto:${encodeURIComponent(result.leadEmail).replace('%40', '@')}`} className="flex items-center gap-1 text-[var(--accent-strong)] hover:underline">
                 <Mail className="h-3.5 w-3.5" strokeWidth={1.5} /> {result.leadEmail}
               </a>
             )}

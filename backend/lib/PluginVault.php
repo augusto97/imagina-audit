@@ -94,6 +94,7 @@ class PluginVault {
             'sizeBytes'   => $meta['sizeBytes'] ?? null,
             'sha256'      => $meta['sha256'] ?? null,
             'source'      => $meta['source'] ?? null,
+            'available'   => $meta['available'] ?? null,
             'fileExists'  => $fileExists,
             'absPath'     => $absPath,
             'filename'    => $filename,
@@ -180,12 +181,38 @@ class PluginVault {
     }
 
     /**
+     * Lo que hace la tarea automática: mirar si hay versión nueva y anotarla.
+     * El plugin es de otra persona y se entrega a los clientes desde este
+     * dominio, así que una versión nueva no se publica sola: la aprueba el
+     * administrador. Solo se descarga si todavía no hay ninguna copia.
+     */
+    public static function check(string $slug): ?array {
+        if (!isset(self::catalog()[$slug])) return null;
+        if (self::getZipPath($slug) === null) return self::refresh($slug);
+
+        $latest = self::fetchLatestRelease($slug);
+        $meta = self::getMetadata($slug) ?? [];
+        $meta['checkedAt'] = date('c');
+        if ($latest !== null && !empty($latest['zipUrl'])) {
+            // Sin releases la «versión» lleva la fecha de hoy: ahí cuenta si cambió el código.
+            $isNew = $latest['source'] === 'branch' && ($meta['source'] ?? '') === 'branch'
+                ? strtotime((string) $latest['publishedAt']) > strtotime((string) ($meta['publishedAt'] ?? ''))
+                : $latest['tag'] !== ($meta['version'] ?? null);
+            $meta['available'] = $isNew ? ['version' => $latest['tag'], 'publishedAt' => $latest['publishedAt']] : null;
+        }
+        self::saveMetadata($slug, $meta);
+        return $latest === null ? null : self::status($slug);
+    }
+
+    /**
      * Descarga el ZIP, lo normaliza (folder limpio) y lo guarda. Actualiza
      * la metadata en settings. Devuelve la nueva metadata o null si falló.
      *
      * @param bool $force Si true, descarga aunque la versión ya esté.
+     * @param ?string $approved Fecha de publicación de la versión que aprobó el
+     *   admin. Si mientras tanto salió otra, no se descarga: se vuelve a enseñar.
      */
-    public static function refresh(string $slug, bool $force = false): ?array {
+    public static function refresh(string $slug, bool $force = false, ?string $approved = null): ?array {
         $info = self::catalog()[$slug] ?? null;
         if ($info === null) return null;
 
@@ -208,6 +235,8 @@ class PluginVault {
             // Ya tenemos esta versión, nada que hacer
             return self::status($slug);
         }
+
+        if ($approved !== null && $approved !== (string) $latest['publishedAt']) return self::check($slug);
 
         // Descargar el ZIP
         try {

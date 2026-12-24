@@ -75,10 +75,12 @@ export function SystemStatusBanner({ data }: { data: DashboardData }) {
             value={data.pluginVault.cached
               ? (data.pluginVault.version ?? t('dashboard.status_vault_cached'))
               : t('dashboard.status_vault_missing')}
-            hint={data.pluginVault.cached
+            hint={data.pluginVault.available
+              ? t('dashboard.status_vault_new')
+              : data.pluginVault.cached
               ? t('dashboard.status_vault_ready')
               : t('dashboard.status_vault_click_download')}
-            tone={data.pluginVault.cached ? 'ok' : 'warning'}
+            tone={data.pluginVault.cached && !data.pluginVault.available ? 'ok' : 'warning'}
           />
           <StatusTile
             to="/admin/retention"

@@ -34,6 +34,7 @@ return [
     'lead.email_invalid'     => 'El correo no es válido.',
     'lead.name_required'     => 'El nombre es obligatorio.',
     'lead.whatsapp_required' => 'El WhatsApp es obligatorio.',
+    'lead.whatsapp_invalid'  => 'El WhatsApp no parece un número de teléfono.',
     'lead.contact_required'  => 'Déjanos un correo o un WhatsApp para enviarte el informe.',
     'lead.rate_limit'        => 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
     'lead.capture_error'     => 'No se pudieron guardar tus datos. Intenta nuevamente.',

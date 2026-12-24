@@ -161,8 +161,13 @@ try {
     rrmdir($staging);
     @unlink($zipPath);
     @unlink(__FILE__);
-    header('Location: /setup');
-    page('Instalación completada', '<p>Versión ' . htmlspecialchars($version) . ' instalada. <a href="/setup">Continuar con el asistente</a>.</p>');
+    // Código de un solo uso: hasta que termines, nadie más puede hacer el asistente.
+    // En un .php para que ningún servidor enseñe su contenido.
+    $code = bin2hex(random_bytes(16));
+    if (!is_dir("$root/data") || @file_put_contents("$root/data/setup-code.php", "<?php return '$code';\n") === false) $code = '';
+    $next = '/setup' . ($code !== '' ? "#$code" : '');
+    header("Location: $next");
+    page('Instalación completada', '<p>Versión ' . htmlspecialchars($version) . ' instalada. <a href="' . $next . '">Continuar con el asistente</a>.</p>');
 } catch (Throwable $e) {
     // No dejar basura: zip y carpeta a medio extraer.
     @unlink($zipPath);

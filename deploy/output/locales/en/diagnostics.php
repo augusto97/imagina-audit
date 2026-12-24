@@ -30,6 +30,8 @@ return [
 
     // Checks on the Diagnostics screen
     'check_exposure' => 'Internal folders closed to the public',
+    'check_password' => 'Panel password changed',
+    'password_published' => 'The password that came with the first versions of the app is still in use. Change it in General settings.',
 
     // System health (/api/diag.php)
     'sys.php'             => 'PHP version',

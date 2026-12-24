@@ -49,6 +49,7 @@ interface Exposure {
   reachable: boolean
   server: string
   exposed: string[]
+  unverified?: string[]
   protected: string[]
   envExposed: boolean
   nginxSnippet: string | null
@@ -489,6 +490,9 @@ export default function AdminUpdates() {
               </>
             ) : (
               <p className="text-emerald-700">{t('updates.exposure_ok', { server: exp.server || t('updates.exposure_server_unknown') })}</p>
+            )}
+            {!!exp.unverified?.length && (
+              <p className="rounded-md bg-amber-50 p-3 text-xs text-amber-900">{t('updates.exposure_unverified', { list: exp.unverified.join(', '), folder: exp.unverified[0] })}</p>
             )}
             <p className="text-xs text-[var(--text-tertiary)]">{t('updates.exposure_hint', { date: fmtDate(exp.checkedAt, i18n.language) })}</p>
           </CardContent>

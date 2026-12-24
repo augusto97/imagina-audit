@@ -74,7 +74,10 @@ class UrlValidator {
             $path = rtrim($path, '/');
         }
 
-        return "$scheme://$host$port$path";
+        $final = "$scheme://$host$port$path";
+        // Lo que cabe en la base; una dirección real no llega ni a la mitad.
+        if (strlen($final) > 2048) throw new InvalidArgumentException(Translator::t('api.url.invalid'));
+        return $final;
     }
 
     /**

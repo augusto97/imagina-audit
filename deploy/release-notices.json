@@ -25,5 +25,12 @@
     "notices": [
       "Después de instalarla, abre Ajustes generales → Contraseña del panel y comprueba que el correo de recuperación es el tuyo: ahí llegará el enlace si olvidas la contraseña. Los enlaces se envían con el correo que tengas configurado en Avisos y correo."
     ]
+  },
+  "2.10.1": {
+    "autoInstall": true,
+    "notices": [
+      "Si después de instalarla el panel muestra un aviso rojo sobre la contraseña, cámbiala ese mismo día.",
+      "Las versiones nuevas del plugin de análisis interno ya no se publican solas: te avisamos en Plugin de análisis interno y tú decides cuándo las reciben tus clientes."
+    ]
   }
 }

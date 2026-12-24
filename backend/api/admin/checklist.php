@@ -34,10 +34,10 @@ Auth::requireAuth();
 
 if ($method === 'PUT') {
     $body = Response::getJsonBody();
-    $auditId = $body['auditId'] ?? '';
-    $metricId = $body['metricId'] ?? '';
+    $auditId = is_string($body['auditId'] ?? null) ? $body['auditId'] : '';
+    $metricId = is_string($body['metricId'] ?? null) ? mb_substr($body['metricId'], 0, 128) : '';
     $completed = $body['completed'] ?? false;
-    $notes = $body['notes'] ?? null;
+    $notes = is_scalar($body['notes'] ?? null) ? (string) $body['notes'] : null;
 
     if (empty($auditId) || empty($metricId)) {
         Response::error(Translator::t('admin_api.checklist.audit_and_metric_required'), 400);
@@ -52,12 +52,12 @@ if ($method === 'PUT') {
     if ($existing) {
         $db->execute(
             "UPDATE checklist_items SET completed = ?, notes = ?, completed_at = ? WHERE audit_id = ? AND metric_id = ?",
-            [$completed ? 1 : 0, $notes, $completed ? date('c') : null, $auditId, $metricId]
+            [$completed ? 1 : 0, $notes, $completed ? date('Y-m-d H:i:s') : null, $auditId, $metricId]
         );
     } else {
         $db->execute(
             "INSERT INTO checklist_items (audit_id, metric_id, completed, notes, completed_at) VALUES (?, ?, ?, ?, ?)",
-            [$auditId, $metricId, $completed ? 1 : 0, $notes, $completed ? date('c') : null]
+            [$auditId, $metricId, $completed ? 1 : 0, $notes, $completed ? date('Y-m-d H:i:s') : null]
         );
     }
 

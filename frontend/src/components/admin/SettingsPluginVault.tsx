@@ -22,6 +22,7 @@ interface PluginInfo {
   sizeBytes: number | null
   sha256: string | null
   source: string | null
+  available: { version: string; publishedAt: string } | null
   fileExists: boolean
   publicUrl: string
 }
@@ -48,13 +49,15 @@ export default function SettingsPluginVault() {
 
   useEffect(() => { load() /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [])
 
-  const handleRefresh = async (slug: string, force = false) => {
+  const handleRefresh = async (slug: string, force = false, approved?: string) => {
     setRefreshing(slug)
     try {
-      const res = await refreshPluginVault(slug, force)
+      const res = await refreshPluginVault(slug, force, approved)
       if (res?.plugin) {
         setPlugins(plugins.map(p => p.slug === slug ? res.plugin as PluginInfo : p))
-        toast.success(t('settings.vault_updated', { version: (res.plugin as PluginInfo).version ?? '?' }))
+        const p = res.plugin as PluginInfo
+        if (p.available) toast.info(t('settings.vault_new', { version: p.available.version }))
+        else toast.success(t(force ? 'settings.vault_updated' : 'settings.vault_up_to_date', { version: p.version ?? '?' }))
       }
     } catch {
       toast.error(t('settings.vault_refresh_error'))
@@ -101,10 +104,10 @@ export default function SettingsPluginVault() {
       {plugins.map((p) => (
         <Card key={p.slug}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
               <Package className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} />
               {p.displayName}
-              {p.version && <Badge variant="secondary" className="ml-1 font-mono text-[11px]">v{p.version}</Badge>}
+              {p.version && <Badge variant="secondary" className="ml-1 font-mono text-[11px]">{p.version.replace(/^v?(?=\d)/, 'v')}</Badge>}
               {p.fileExists
                 ? <Badge variant="success" className="text-[11px]">{t('settings.vault_badge_cached')}</Badge>
                 : <Badge variant="destructive" className="text-[11px]">{t('settings.vault_badge_uncached')}</Badge>}
@@ -113,11 +116,25 @@ export default function SettingsPluginVault() {
           </CardHeader>
           <CardContent className="space-y-4">
 
+            {/* Es código de otra persona: una versión nueva la aprueba el admin. */}
+            {p.available && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 p-3">
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="font-semibold text-amber-900">{t('settings.vault_new', { version: p.available.version })}</p>
+                  <p className="mt-0.5 text-xs text-amber-900">{t('settings.vault_new_hint')}</p>
+                </div>
+                <Button size="sm" onClick={() => handleRefresh(p.slug, true, p.available?.publishedAt)} disabled={refreshing === p.slug}>
+                  {refreshing === p.slug && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {t('settings.vault_publish')}
+                </Button>
+              </div>
+            )}
+
             {/* Stats */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Stat label={t('settings.vault_stat_version')} value={p.version || '—'} mono />
               <Stat label={t('settings.vault_stat_size')} value={p.sizeBytes ? formatSize(p.sizeBytes) : '—'} />
-              <Stat label={t('settings.vault_stat_downloaded')} value={formatDate(p.downloadedAt)} hint={p.source ? t('settings.vault_stat_via', { source: p.source }) : undefined} />
+              <Stat label={t('settings.vault_stat_downloaded')} value={formatDate(p.downloadedAt)} hint={p.source ? t(p.source === 'branch' ? 'settings.vault_from_branch' : 'settings.vault_from_release') : undefined} />
               <Stat label={t('settings.vault_stat_checked')} value={formatDate(p.checkedAt)} />
             </div>
 
@@ -145,7 +162,7 @@ export default function SettingsPluginVault() {
             {p.sha256 && (
               <div className="text-[11px] text-[var(--text-tertiary)]">
                 <span className="font-semibold uppercase tracking-wider">SHA256:</span>{' '}
-                <code className="font-mono">{p.sha256}</code>
+                <code className="break-all font-mono">{p.sha256}</code>
               </div>
             )}
 
@@ -162,9 +179,11 @@ export default function SettingsPluginVault() {
                   : <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />}
                 {t('settings.vault_action_check')}
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => handleRefresh(p.slug, true)} disabled={refreshing === p.slug}>
-                {t('settings.vault_action_force')}
-              </Button>
+              {!p.available && (
+                <Button size="sm" variant="ghost" onClick={() => handleRefresh(p.slug, true)} disabled={refreshing === p.slug}>
+                  {t('settings.vault_action_force')}
+                </Button>
+              )}
               <Button asChild size="sm" variant="ghost" className="ml-auto">
                 <a href={p.githubUrl} target="_blank" rel="noreferrer">
                   {t('settings.vault_action_github')} <ExternalLink className="h-3 w-3" />

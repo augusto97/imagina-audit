@@ -1,6 +1,7 @@
 <?php
 /**
- * Cron: refresca el plugin vault contra GitHub.
+ * Cron: mira en GitHub si hay versión nueva de los plugins. No la publica: la
+ * aprueba el administrador en /admin/plugin-vault.
  *
  * Llamarlo con el cron del sistema o un wp-cron-style hit:
  *   30 3 1 * *  /usr/bin/php /var/www/audit/cron/refresh-plugin-vault.php

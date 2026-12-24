@@ -43,15 +43,20 @@ no está instalada y dispara un wizard de 3 pasos:
    - **MySQL/MariaDB** (recomendado para producción, mínimo 5.7+ / 10.3+).
      Crea la base y el usuario antes desde cPanel → MySQL Databases.
      Mete host, puerto, nombre, usuario, password → click **Test connection**.
-   - **SQLite** (fallback) — la app crea `~/imagina_audit_data/audit.db` fuera
-     de `public_html` automáticamente. Sirve para dev, demos, hostings sin MySQL.
+   - **SQLite** (fallback) — la app crea la base en `imagina_audit_data/`, por
+     encima de las carpetas públicas y con un nombre que no se adivina (queda
+     escrito en `DB_SQLITE_PATH` del `.env`). Sirve para dev, demos, hostings
+     sin MySQL.
 2. **Admin** — email + password iniciales (mínimo 10 caracteres).
 3. **Review + install** — confirma. La app escribe `.env`, aplica las
    migraciones versionadas (crea todas las tablas), guarda la cuenta admin,
    marca como instalado y redirige a `/admin/login`.
 
 El wizard queda bloqueado tras la primera ejecución exitosa (existe
-`data/.installed`).
+`data/.installed`). Si ese archivo se pierde, la app comprueba la base: ya
+instalada no se puede volver a instalar, y si la base no responde el wizard
+pide esperar. Con `installer.php`, el wizard se abre con un código
+(`/setup#…`) que solo conoce quien subió la app.
 
 ## 4. Migración SQLite → MySQL (installs ya existentes)
 
@@ -128,12 +133,12 @@ Desde el File Manager de cPanel o vía SSH:
 ```bash
 # Archivos sensibles: solo lectura para el propietario
 chmod 600 .env
-chmod 600 database/audit.db            # si la DB quedó dentro de public_html
+chmod 600 database/audit.db            # si la DB quedó en la carpeta de la app
 
 # Directorios con escritura del proceso PHP
 chmod 755 cache logs database
 chmod 700 ~/imagina_audit_data         # si la DB está fuera de public_html
-chmod 600 ~/imagina_audit_data/audit.db
+chmod 600 ~/imagina_audit_data/*.db
 
 # Código: solo lectura (PHP lee, no escribe)
 find lib analyzers config -type f -exec chmod 644 {} \;

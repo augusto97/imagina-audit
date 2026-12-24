@@ -30,9 +30,11 @@ backend/cache/*.json
 # Test dependencies (dev only, never deployed)
 backend/vendor/
 backend/.phpunit.cache/
-backend/composer.lock
 frontend/coverage/
 
 # Zip artifacts inside deploy/output — el zip versionado vive en la rama 'release',
 # no en feature branches. Si build.sh o un manual copy lo deja aquí, lo ignoramos.
 deploy/output/*.zip
+
+# Base SQLite que crean las pruebas junto a backend/
+/imagina_audit_data/

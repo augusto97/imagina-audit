@@ -16,6 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
+Response::requireJson();
 $body = Response::getJsonBody();
 $email = is_string($body['email'] ?? null) ? strtolower(trim($body['email'])) : '';
 $password = is_string($body['password'] ?? null) ? $body['password'] : '';

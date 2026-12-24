@@ -29,7 +29,7 @@ $candidates[] = dirname($root) . '/imagina_audit_data/updates';
 $candidates[] = "$root/storage/updates";
 
 $json = isset($_GET['format']) && $_GET['format'] === 'json';
-$respond = function (int $code, string $msg, bool $ok) use ($json) {
+$respond = function (int $code, string $msg, bool $ok, string $extra = '') use ($json) {
     http_response_code($code);
     if ($json) {
         header('Content-Type: application/json; charset=utf-8');
@@ -39,7 +39,7 @@ $respond = function (int $code, string $msg, bool $ok) use ($json) {
         echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<title>Rescate de actualización</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 16px;color:#222">'
             . '<h2>' . ($ok ? '✅' : 'ℹ️') . ' Rescate de actualización</h2><p>' . htmlspecialchars($msg) . '</p>'
-            . ($ok ? '<p><a href="/admin/updates">Volver al panel</a></p>' : '') . '</body>';
+            . ($ok ? '<p><a href="/admin/updates">Volver al panel</a></p>' : '') . $extra . '</body>';
     }
     exit;
 };
@@ -57,11 +57,18 @@ $state = json_decode((string) file_get_contents("$workDir/state.json"), true);
 if (!is_array($state) || ($state['status'] ?? '') !== 'switched') {
     $respond(409, 'No hay un cambio de versión pendiente de rescatar (la actualización ya terminó o no llegó a cambiar de versión).', false);
 }
-$token = (string) ($_GET['token'] ?? '');
+$token = is_string($_REQUEST['token'] ?? null) ? $_REQUEST['token'] : '';
 $tokenOk = $token !== '' && !empty($state['rescueToken']) && hash_equals((string) $state['rescueToken'], $token);
 $expired = (time() - (int) ($state['switchedAt'] ?? time())) > 900;
 if (!$tokenOk && !$expired) {
     $respond(403, 'Para volver atrás antes de 15 minutos se necesita el token del panel de actualizaciones.', false);
+}
+// Sin token, abrir la dirección no basta: podría hacerlo un buscador o una vista
+// previa de enlaces. Hay que pulsar el botón.
+if (!$tokenOk && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    if ($json) $respond(405, 'Abre esta dirección en el navegador y confirma la vuelta atrás.', false);
+    $respond(200, 'La versión ' . ($state['toVersion'] ?? '?') . ' no terminó de instalarse. Puedes volver a la ' . ($state['fromVersion'] ?? '?') . '.', false,
+        '<form method="post"><button style="font:inherit;padding:10px 18px;cursor:pointer">Volver a la versión anterior</button></form>');
 }
 
 $errors = [];

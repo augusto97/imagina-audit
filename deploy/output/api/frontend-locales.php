@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
-$code = strtolower(substr(trim($_GET['lang'] ?? ''), 0, 2));
+$code = strtolower(substr(trim(is_string($_GET['lang'] ?? null) ? $_GET['lang'] : ''), 0, 2));
 if ($code === '' || !preg_match('/^[a-z]{2}$/', $code)) {
     Response::error(Translator::t('admin_api.translations.lang_unsupported'), 400);
 }

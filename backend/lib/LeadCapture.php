@@ -59,6 +59,30 @@ class LeadCapture {
         return strlen($email) <= self::MAX['leadEmail'] && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     }
 
+    /**
+     * Qué le falta a un contacto para desbloquear un informe, según los campos
+     * que exige el admin.
+     *
+     * @return ?string Clave del mensaje de error; null si está completo.
+     */
+    public static function missing(array $lead): ?string {
+        $cfg = self::config();
+        if ($cfg['requireEmail'] && $lead['leadEmail'] === '') return 'api.lead.email_required';
+        if ($lead['leadEmail'] !== '' && !self::validEmail($lead['leadEmail'])) return 'api.lead.email_invalid';
+        if ($cfg['requireName'] && $lead['leadName'] === '') return 'api.lead.name_required';
+        if ($cfg['requireWhatsapp'] && $lead['leadWhatsapp'] === '') return 'api.lead.whatsapp_required';
+        if ($lead['leadWhatsapp'] !== '' && !self::validPhone($lead['leadWhatsapp'])) return 'api.lead.whatsapp_invalid';
+        // Sin campos obligatorios, un envío vacío no puede desbloquear nada: no
+        // dejaría contacto y el informe seguiría cerrado.
+        $row = ['lead_name' => $lead['leadName'], 'lead_email' => $lead['leadEmail'], 'lead_whatsapp' => $lead['leadWhatsapp']];
+        return self::isCaptured($row) ? null : 'api.lead.contact_required';
+    }
+
+    /** Un teléfono con prefijo o sin él tiene al menos 7 cifras. */
+    public static function validPhone(string $phone): bool {
+        return strlen(preg_replace('/\D+/', '', $phone) ?? '') >= 7;
+    }
+
     /** ¿Trae algún dato con el que se pueda identificar a la persona? */
     public static function hasData(array $lead): bool {
         return trim(implode('', array_intersect_key($lead, self::MAX))) !== '';

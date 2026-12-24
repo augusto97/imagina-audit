@@ -28,7 +28,8 @@ done
 cd "$PROJECT_DIR/frontend"
 # --legacy-peer-deps: openapi-typescript pide TS 5.x pero usamos TS 6.x.
 # El mismatch de peer es inofensivo en dev — solo afecta a la instalación.
-npm install --legacy-peer-deps
+# `npm ci` instala exactamente lo que dice package-lock.json, ni una versión más.
+npm ci --legacy-peer-deps --no-audit --no-fund
 npm run build
 echo "[OK] Frontend compilado en frontend/dist/"
 

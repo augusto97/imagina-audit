@@ -4,6 +4,8 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\Test;
 
+require_once __DIR__ . '/../Support/BackupFixtures.php';
+
 /**
  * Tests integrados de Database + Migrator usando SQLite efímero.
  * Verifica los helpers cross-driver: upsert, setting, transaction, now.
@@ -174,5 +176,32 @@ final class DatabaseTest extends TestCase
         $db = Database::getInstance();
         $this->assertSame('{"a":1}', $db->json(['a' => 1]));
         $this->assertSame('already json', $db->json('already json'));
+    }
+
+    #[Test]
+    public function logged_queries_never_carry_their_values(): void
+    {
+        $this->assertSame('string(14), int, null, bool', Database::describeParams(['MiClaveSecreta', 5, null, true]));
+    }
+
+    #[Test]
+    public function a_new_sqlite_database_stays_out_of_public_folders(): void
+    {
+        $home = sys_get_temp_dir() . '/home-' . bin2hex(random_bytes(4));
+        mkdir("$home/public_html/blog/audit", 0755, true);
+        try {
+            foreach (["$home/public_html/audit", "$home/public_html/blog/audit", "$home/audit"] as $app) {
+                $path = Database::newSqlitePath($app);
+                $this->assertMatchesRegularExpression('#^' . preg_quote($home, '#') . '/imagina_audit_data/audit-[0-9a-f]{16}\.db$#', $path, $app);
+            }
+            $this->assertNotSame(Database::newSqlitePath("$home/audit"), Database::newSqlitePath("$home/audit"), 'el nombre no se adivina');
+
+            $path = Database::newSqlitePath("$home/public_html/audit");
+            $this->assertTrue(Database::prepareSqliteDir($path));
+            $this->assertSame(0700, fileperms(dirname($path)) & 0777);
+            $this->assertStringContainsString('denied', (string) file_get_contents(dirname($path) . '/.htaccess'));
+        } finally {
+            BackupFixtures::removeDir($home);
+        }
     }
 }

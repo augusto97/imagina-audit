@@ -34,7 +34,9 @@
     "retry": "Reintentar",
     "reload": "Recargar",
     "saved": "Guardado",
-    "copy_manually": "Copia el enlace:"
+    "copy_manually": "Copia el enlace:",
+    "framed": "Por seguridad, esta pantalla no se puede usar dentro de otra página.",
+    "framed_open": "Abrirla en una pestaña nueva"
   },
   "languages": {
     "en": "Inglés",
@@ -98,7 +100,10 @@
     "search_actions": "Acciones",
     "search_audit": "Auditar {{site}}",
     "search_results": "Resultados",
-    "search_empty": "No hay nada con ese nombre."
+    "search_empty": "No hay nada con ese nombre.",
+    "published_password_title": "Cambia la contraseña del panel hoy mismo.",
+    "published_password_body": "Sigues usando la que traían las primeras versiones de la app. Cualquiera puede conocerla.",
+    "published_password_action": "Cambiar la contraseña"
   },
   "admin_backups": {
     "title": "Copias de seguridad",
@@ -627,7 +632,8 @@
     "status_cron_ontime_one": "{{count}} tarea a tiempo",
     "status_cron_ontime_other": "{{count}} tareas a tiempo",
     "status_retention_months_one": "{{count}} mes",
-    "status_retention_months_other": "{{count}} meses"
+    "status_retention_months_other": "{{count}} meses",
+    "status_vault_new": "Hay una versión nueva por revisar"
   },
   "leads": {
     "title": "Leads y auditorías",
@@ -1403,13 +1409,12 @@
     "health_how_db": "<b>Base de datos con problemas:</b> si faltan tablas, borra <code>database/audit.db</code> (si existe) y recarga la página — el schema se recrea automáticamente.",
     "health_how_pagespeed": "<b>Google PageSpeed inalcanzable:</b> tu hosting puede estar bloqueando las conexiones de salida. Pregunta al soporte si pueden abrir conexiones a googleapis.com.",
     "vault_title": "Plugin de análisis interno",
-    "vault_subtitle": "Una copia propia del plugin que instalan tus clientes: la descargan desde tu dominio, sin pasar por GitHub, y la conservas aunque desaparezca de allí. Se actualiza sola una vez al mes si el cron está programado.",
+    "vault_subtitle": "Una copia propia del plugin que instalan tus clientes: la descargan desde tu dominio, sin pasar por GitHub, y la conservas aunque desaparezca de allí.",
     "vault_badge_cached": "Descargado",
     "vault_badge_uncached": "Sin descargar",
     "vault_stat_version": "Versión",
     "vault_stat_size": "Tamaño",
     "vault_stat_downloaded": "Descargado",
-    "vault_stat_via": "vía {{source}}",
     "vault_stat_checked": "Última verificación",
     "vault_public_link": "Enlace para tu cliente",
     "vault_public_hint": "No pide contraseña. Tu cliente lo abre, descarga el ZIP y lo sube en WordPress → Plugins → Añadir nuevo → Subir plugin.",
@@ -1598,9 +1603,7 @@
     "uploader_processing": "Procesando el archivo…",
     "uploader_step_upload": "Subiendo datos al servidor",
     "uploader_step_analyze": "Revisando los datos del sitio",
-    "uploader_step_reaudit": "Re-ejecutando la auditoría con los datos internos",
-    "uploader_duration_note": "Esto puede tardar 30-90 segundos si el sitio es grande. No cierres esta página.",
-    "uploader_success_reaudit": "Datos internos añadidos y auditoría repetida (nota: {{score}}/100)",
+    "uploader_duration_note": "Suele tardar unos segundos.",
     "uploader_success": "Datos internos añadidos",
     "uploader_invalid": "JSON inválido o error al analizar",
     "uploader_delete_confirm": "¿Eliminar los datos internos de esta auditoría?",
@@ -1841,11 +1844,19 @@
     "texts_lang_hint": "Cada idioma tiene sus propios textos. Los que no cambies salen con el texto original, ya traducido.",
     "texts_lang_unsaved": "Tienes cambios sin guardar en este idioma. Si cambias de idioma, se pierden. ¿Continuar?",
     "queue_unlimited": "Sin límite",
-    "vault_auto": "La app busca versiones nuevas del plugin una vez al mes, sola.",
+    "vault_auto": "La app mira una vez al mes si hay una versión nueva del plugin y te avisa aquí. Tus clientes siguen recibiendo la actual hasta que tú publiques la nueva.",
     "leadnav_summary": "Informe",
     "general_recovery_email": "Correo de recuperación",
     "general_recovery_email_hint": "Si olvidas la contraseña, aquí llega el enlace para elegir otra. Usa un correo que solo abras tú.",
-    "general_recovery_email_missing": "Sin este correo no podrás recuperar la contraseña del panel si la olvidas."
+    "general_recovery_email_missing": "Sin este correo no podrás recuperar la contraseña del panel si la olvidas.",
+    "vault_new": "Hay una versión nueva: {{version}}",
+    "vault_new_hint": "El plugin lo hace otra persona. Revisa en GitHub qué cambió antes de entregárselo a tus clientes.",
+    "vault_publish": "Publicar esta versión",
+    "vault_up_to_date": "Ya tienes la última versión ({{version}})",
+    "general_password_current": "Contraseña actual",
+    "general_password_current_hint": "La pedimos para cambiar la contraseña o el correo de recuperación. Si no la recuerdas, cierra sesión y pulsa «¿Olvidaste tu contraseña?».",
+    "vault_from_release": "de una versión publicada",
+    "vault_from_branch": "del código más reciente"
   },
   "public": {
     "header_compare": "Comparar",
@@ -2176,7 +2187,8 @@
     "exposure_copy": "Copiar",
     "exposure_hint": "La app intenta descargar un archivo de prueba de cada carpeta interna desde su propia dirección pública, como lo haría cualquier visitante. Última comprobación: {{date}}",
     "check_failed": "No se pudo comprobar si hay versiones nuevas",
-    "see_notes": "Ver novedades en GitHub"
+    "see_notes": "Ver novedades en GitHub",
+    "exposure_unverified": "No se pudo comprobar la carpeta {{list}}: está dentro de la carpeta pública de otro sitio de tu hosting. Abre https://dominio-de-ese-sitio/{{folder}}/ y comprueba que no se vea nada. Si se ve, pide a tu hosting que la bloquee: ahí está la base de datos."
   },
   "share": {
     "create": "Compartir con el cliente",

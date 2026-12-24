@@ -96,4 +96,20 @@ return false;');
         ExposureCheck::protect("{$this->root}/lib", $app);
         $this->assertFileDoesNotExist("{$this->root}/lib/.htaccess", 'solo toca la carpeta de datos de la app');
     }
+
+    #[Test]
+    public function a_data_folder_inside_another_site_is_pointed_out(): void
+    {
+        // public_html es otro dominio: no sabemos cuál, así que no se puede comprobar solo.
+        $home = $this->root . '/home';
+        mkdir("$home/public_html/audit", 0755, true);
+        mkdir("$home/public_html/imagina_audit_data", 0755, true);
+        $data = "$home/public_html/imagina_audit_data";
+        $r = ExposureCheck::run("$home/public_html/audit", "http://127.0.0.1:{$this->port}", null, true, [$data => ['.db']]);
+        $this->assertSame(['imagina_audit_data'], $r['unverified']);
+        // Fuera de cualquier carpeta pública no hay nada que avisar.
+        rename("$home/public_html", "$home/apps");
+        $r = ExposureCheck::run("$home/apps/audit", "http://127.0.0.1:{$this->port}", null, true, ["$home/apps/imagina_audit_data" => ['.db']]);
+        $this->assertSame([], $r['unverified']);
+    }
 }

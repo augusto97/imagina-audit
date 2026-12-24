@@ -91,8 +91,8 @@ async function refreshCsrfToken(forUrl: string): Promise<string | null> {
 }
 
 /**
- * Interceptor de respuesta: si el backend devuelve 403 "Token CSRF inválido o
- * ausente" (típicamente por sesión renovada o pestaña vieja), refrescamos el
+ * Interceptor de respuesta: si el backend devuelve 403 con el código `csrf`
+ * (típicamente por sesión renovada o pestaña vieja), refrescamos el
  * token y reintentamos la petición una sola vez. Si falla de nuevo, el error
  * fluye al caller para que decida (toast, re-login, etc.).
  */
@@ -100,8 +100,7 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const status = error?.response?.status
-    const errMsg = (error?.response?.data?.error ?? '').toString()
-    const isCsrfError = status === 403 && /CSRF/i.test(errMsg)
+    const isCsrfError = status === 403 && error?.response?.data?.details?.code === 'csrf'
     const config = error?.config ?? {}
 
     if (isCsrfError && !config.__csrfRetried) {

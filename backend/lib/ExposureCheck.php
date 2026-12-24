@@ -58,9 +58,34 @@ final class ExposureCheck
     {
         $data = dirname($appRoot) . '/imagina_audit_data';
         if ($dir !== $data && !str_starts_with($dir, "$data/")) return;
-        if (is_dir($data) && !is_file("$data/.htaccess")) {
-            @file_put_contents("$data/.htaccess", "# Base de datos y copias: nunca por HTTP\nRequire all denied\n");
+        self::closeDir($data);
+    }
+
+    /** Escribe el .htaccess que cierra una carpeta a la web, si le falta. */
+    public static function closeDir(string $dir): void
+    {
+        if (is_dir($dir) && !is_file("$dir/.htaccess")) {
+            @file_put_contents("$dir/.htaccess", "# Datos internos: nunca por HTTP\nRequire all denied\n");
         }
+    }
+
+    /** ¿Parece la carpeta pública de un sitio? Por el nombre o por lo que contiene. */
+    public static function looksPublic(string $dir): bool
+    {
+        if (in_array(strtolower(basename($dir)), ['public_html', 'htdocs', 'httpdocs', 'www', 'html', 'public', 'webroot'], true)) return true;
+        foreach (['index.php', 'index.html', 'index.htm', 'wp-config.php'] as $file) {
+            if (@is_file("$dir/$file")) return true;
+        }
+        return false;
+    }
+
+    /** ¿Hay una carpeta pública por encima? Otro dominio podría servir $dir. */
+    private static function insidePublic(string $dir): bool
+    {
+        for ($up = dirname($dir); $up !== dirname($up); $up = dirname($up)) {
+            if (self::looksPublic($up)) return true;
+        }
+        return false;
     }
 
     /**
@@ -88,7 +113,7 @@ final class ExposureCheck
 
     /**
      * @param array<string, string[]> $targets Ver dataTargets().
-     * @return array{checkedAt:int, base:string, reachable:bool, server:string, exposed:string[], protected:string[], skipped:string[], envExposed:bool, nginxSnippet:?string}
+     * @return array{checkedAt:int, base:string, reachable:bool, server:string, exposed:string[], protected:string[], skipped:string[], unverified:string[], envExposed:bool, nginxSnippet:?string}
      */
     public static function run(string $appRoot, string $baseUrl, ?string $cacheFile = null, bool $force = false, array $targets = []): array
     {
@@ -102,6 +127,7 @@ final class ExposureCheck
         $base = rtrim($baseUrl, '/');
         $probes = [];   // clave => [archivo, token, url, carpeta que se muestra]
         $skipped = [];
+        $unverified = []; // dentro de la carpeta de otro sitio: no sabemos su dominio
         foreach (self::PRIVATE_DIRS as $dir) {
             $abs = "$appRoot/$dir";
             if (!is_dir($abs) || !is_writable($abs)) { $skipped[] = $dir; continue; }
@@ -114,6 +140,7 @@ final class ExposureCheck
             foreach ($extensions as $ext) {
                 $file = "$dir/imagina-probe-" . bin2hex(random_bytes(6)) . $ext;
                 $url = self::urlFor($file, $appRoot, $base);
+                if ($url === null && is_dir($dir) && self::insidePublic($dir)) $unverified[] = basename($dir);
                 if ($url === null || !is_dir($dir) || !is_writable($dir)) continue; // fuera de la web: a salvo
                 $token = bin2hex(random_bytes(16));
                 if (@file_put_contents($file, $token) === false) continue;
@@ -124,7 +151,8 @@ final class ExposureCheck
 
         $result = [
             'checkedAt' => time(), 'base' => $base, 'reachable' => false, 'server' => '',
-            'exposed' => [], 'protected' => [], 'skipped' => $skipped, 'envExposed' => false, 'nginxSnippet' => null,
+            'exposed' => [], 'protected' => [], 'skipped' => $skipped,
+            'unverified' => array_values(array_unique($unverified)), 'envExposed' => false, 'nginxSnippet' => null,
         ];
 
         try {

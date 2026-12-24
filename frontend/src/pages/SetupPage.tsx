@@ -43,6 +43,9 @@ interface AdminConfig {
   name: string
 }
 
+// Código que añade el instalador a la dirección (/setup#código).
+const setupCode = () => window.location.hash.slice(1)
+
 export default function SetupPage() {
   const { t } = useTranslation()
   usePageTitle(t('setup.title'))
@@ -89,7 +92,7 @@ export default function SetupPage() {
     setTesting(true)
     setTestResult(null)
     try {
-      const payload: Record<string, string> = { driver: db.driver }
+      const payload: Record<string, string> = { driver: db.driver, setupCode: setupCode() }
       if (db.driver === 'mysql') {
         payload.host = db.host
         payload.port = db.port
@@ -116,6 +119,7 @@ export default function SetupPage() {
     try {
       const payload: Record<string, string> = {
         driver: db.driver,
+        setupCode: setupCode(),
         adminEmail: admin.email,
         adminPassword: admin.password,
         adminName: admin.name,

@@ -127,7 +127,7 @@ export default function UserProjectDetailPage() {
         <div className="min-w-0">
           <Link to="/account/projects" className="inline-flex items-center gap-1 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{t('projects.title')}</Link>
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {project.color && <span className="h-3 w-3 rounded-full" style={{ background: project.color }} aria-hidden="true" />}{project.name}
+            {project.color && <span className="h-3 w-3 rounded-full" style={{ backgroundColor: project.color }} aria-hidden="true" />}{project.name}
             {project.sharing.enabled && <Badge variant="success"><Share2 className="h-3 w-3" />{t('projects.card_sharing_on')}</Badge>}
           </h1>
           <a href={project.url} target="_blank" rel="noreferrer" className="mt-0.5 block truncate text-sm text-[var(--text-secondary)] hover:underline">{project.url}</a>

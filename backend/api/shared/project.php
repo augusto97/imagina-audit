@@ -29,7 +29,9 @@ $db = Database::getInstance();
 ScoreSync::tick();
 try {
     $project = $db->queryOne(
-        "SELECT id, name, url, domain, icon, color, created_at FROM projects WHERE share_token = ?",
+        // Con la cuenta desactivada, su enlace deja de funcionar: ya no puede quitarlo.
+        "SELECT p.id, p.name, p.url, p.domain, p.icon, p.color, p.created_at FROM projects p
+         JOIN users u ON u.id = p.user_id WHERE p.share_token = ? AND u.is_active = 1",
         [$token]
     );
     if (!$project) {

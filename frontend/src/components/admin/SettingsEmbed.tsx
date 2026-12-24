@@ -46,10 +46,9 @@ export default function SettingsEmbed() {
   const widgetSrc = window.location.origin + '/widget/imagina-audit-widget.js'
 
   // Descargamos el código del widget FRESCO (cache:'no-store' + timestamp)
-  // y lo inyectamos INLINE en el iframe. Esto elimina el problema de caché:
-  // un <script src> se quedaba con la versión vieja del widget en el
-  // navegador, por eso "solo cambiaba el color" (lo único que el widget
-  // viejo soportaba). Inline = siempre el código actual del servidor.
+  // solo para calcular su versión: la vista previa y el fragmento lo cargan
+  // con `?v={hash}`, así el navegador nunca usa una copia vieja. (Con la
+  // dirección a secas "solo cambiaba el color", lo único que conocía la vieja.)
   const [widgetCode, setWidgetCode] = useState<string | null>(null)
   const [widgetErr, setWidgetErr] = useState(false)
   useEffect(() => {
@@ -140,7 +139,7 @@ export default function SettingsEmbed() {
   // El preview respeta el MODO seleccionado: inline muestra el bloque,
   // floating muestra la burbuja + popup abierto dentro del iframe.
   const previewSrcDoc = useMemo(() => {
-    if (!widgetCode) return ''
+    if (!widgetVer) return ''
     const bgCss = previewBg === 'dark'
       ? '#0f1827'
       : previewBg === 'pattern'
@@ -167,10 +166,12 @@ export default function SettingsEmbed() {
     // El contenedor #ia-preview solo lo usa el modo inline; en floating el
     // widget se ancla al body del iframe. Damos altura para que la burbuja
     // (position:fixed) quede abajo-derecha del iframe.
-    const cfgJson = JSON.stringify(cfg).replace(/</g, '\\u003c')
-    const codeSafe = widgetCode.replace(/<\/script>/gi, '<\\/script>')
-    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:28px 16px;background:${bgCss};min-height:100vh;box-sizing:border-box"><div id="ia-preview"></div><script>window.IMAGINA_AUDIT_CONFIG=${cfgJson};<\/script><script>${codeSafe}<\/script></body></html>`
-  }, [widgetCode, apiBase, mode, position, theme, style, dColor, lang, dWhatsapp, previewState, previewBg, leadCapture])
+    // Con atributos y no con un script en línea: la política de contenido de la
+    // app, que el iframe hereda, solo deja ejecutar archivos propios.
+    const attr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+    const tagAttrs = Object.entries(cfg).map(([k, v]) => `${k}="${attr(v)}"`).join(' ')
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:28px 16px;background:${bgCss};min-height:100vh;box-sizing:border-box"><div id="ia-preview"></div><script src="${attr(widgetSrcVersioned)}" ${tagAttrs}></script></body></html>`
+  }, [widgetVer, widgetSrcVersioned, apiBase, mode, position, theme, style, dColor, lang, dWhatsapp, previewState, previewBg, leadCapture])
 
   const [copied, setCopied] = useState(false)
   const copy = async () => {

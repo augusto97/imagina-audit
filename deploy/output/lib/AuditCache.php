@@ -13,7 +13,8 @@ class AuditCache {
      *
      *   - Admin: cualquiera.
      *   - Usuario con cuenta: los suyos y los anónimos; nunca los de otra cuenta.
-     *   - Visitante: solo los anónimos.
+     *   - Visitante: solo los anónimos. Los de una cuenta borrada tampoco tienen
+     *     dueño, pero siguen siendo privados (`was_private`).
      *
      * Solo análisis de verdad (`source_audit_id` NULL): si valieran las copias,
      * un resultado se renovaría a sí mismo y no caducaría nunca.
@@ -22,18 +23,23 @@ class AuditCache {
         $scope = '';
         $params = [$url, $lang, $db->nowMinus($ttl)];
         if (!$isAdmin && $userId !== null) {
-            $scope = ' AND (user_id = ? OR user_id IS NULL)';
+            $scope = ' AND (user_id = ? OR (user_id IS NULL AND was_private = 0))';
             $params[] = $userId;
         } elseif (!$isAdmin) {
-            $scope = ' AND user_id IS NULL';
+            $scope = ' AND user_id IS NULL AND was_private = 0';
         }
-        return $db->queryOne(
-            "SELECT * FROM audits
+        // MySQL no distingue mayúsculas: /tienda no puede recibir el informe de /Tienda.
+        $ids = $db->query(
+            "SELECT id, url FROM audits
              WHERE url = ? AND lang = ? AND created_at > ?
                AND is_deleted = 0 AND source_audit_id IS NULL$scope
-             ORDER BY created_at DESC LIMIT 1",
+             ORDER BY created_at DESC LIMIT 20",
             $params
         );
+        foreach ($ids as $row) {
+            if ($row['url'] === $url) return $db->queryOne('SELECT * FROM audits WHERE id = ?', [$row['id']]);
+        }
+        return null;
     }
 
     /**

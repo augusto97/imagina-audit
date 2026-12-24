@@ -1,7 +1,8 @@
 <?php
 /**
  * GET /api/history.php?domain=ejemplo.com&audit=ID — Historial de auditorías de un dominio.
- * Con `audit`, el historial termina en ese informe: si no, la nota «actual» podía
+ * Un visitante necesita `audit`: solo con el dominio, cualquiera podría ir
+ * probando una lista y saber con qué sitios trabaja la agencia. Con `audit`, el historial termina en ese informe: si no, la nota «actual» podía
  * ser la de otro análisis (los de vigilancia y las copias no se listan).
  */
 require_once __DIR__ . '/bootstrap.php';
@@ -32,6 +33,13 @@ try {
     $current = $auditId === '' ? null
         : $db->queryOne('SELECT id, created_at FROM audits WHERE id = ? AND domain = ? AND is_deleted = 0', [$auditId, $domain]);
 
+    if (!$isAdmin && !$user) {
+        if (!RateLimiter::allow('history', RateLimiter::ip(), 60)) {
+            Response::error(Translator::t('api.audit.rate_limit'), 429);
+        }
+        if (!$current) Response::success(['domain' => $domain, 'totalAudits' => 0, 'history' => [], 'trend' => 'insufficient_data']);
+    }
+
     $scope = '';
     $params = [$domain];
     if ($user) {
@@ -40,7 +48,7 @@ try {
         $params[] = (int) $user['id'];
     } elseif (!$isAdmin) {
         // Las revisiones de vigilancia son del trabajo de la agencia con su cliente.
-        $scope = ' AND user_id IS NULL AND source_audit_id IS NULL AND monitor_id IS NULL';
+        $scope = ' AND user_id IS NULL AND was_private = 0 AND source_audit_id IS NULL AND monitor_id IS NULL';
     } else {
         $scope = ' AND source_audit_id IS NULL';
     }

@@ -106,7 +106,7 @@ export default function AdminProjects() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          {p.color && <span className="inline-block h-2 w-2 rounded-full" style={{ background: p.color }} />}
+                          {p.color && <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: p.color }} />}
                           <span className="font-medium text-[var(--text-primary)]">{p.name}</span>
                           {p.sharingEnabled && (
                             <Badge variant="success" className="text-[11px] px-1 py-0"><Share2 className="h-2.5 w-2.5" /> {t('admin_projects_page.sharing_on')}</Badge>

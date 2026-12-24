@@ -34,7 +34,9 @@
     "retry": "Retry",
     "reload": "Reload",
     "saved": "Saved",
-    "copy_manually": "Copy the link:"
+    "copy_manually": "Copy the link:",
+    "framed": "For your security, this screen cannot be used inside another page.",
+    "framed_open": "Open it in a new tab"
   },
   "languages": {
     "en": "English",
@@ -98,7 +100,10 @@
     "search_actions": "Actions",
     "search_audit": "Audit {{site}}",
     "search_results": "Results",
-    "search_empty": "Nothing matches that."
+    "search_empty": "Nothing matches that.",
+    "published_password_title": "Change the panel password today.",
+    "published_password_body": "You are still using the one that came with the first versions of the app. Anyone could know it.",
+    "published_password_action": "Change the password"
   },
   "admin_backups": {
     "title": "Backups",
@@ -627,7 +632,8 @@
     "status_cron_ontime_one": "{{count}} task on time",
     "status_cron_ontime_other": "{{count}} tasks on time",
     "status_retention_months_one": "{{count}} month",
-    "status_retention_months_other": "{{count}} months"
+    "status_retention_months_other": "{{count}} months",
+    "status_vault_new": "A new version is waiting for review"
   },
   "leads": {
     "title": "Leads & Audits",
@@ -1403,13 +1409,12 @@
     "health_how_db": "<b>Database issues:</b> if tables are missing, delete <code>database/audit.db</code> (if it exists) and reload the page — the schema will be auto-recreated.",
     "health_how_pagespeed": "<b>Google PageSpeed unreachable:</b> your host may have an outbound firewall. Ask support if they can open requests to googleapis.com.",
     "vault_title": "Plugin Vault",
-    "vault_subtitle": "Local cache of third-party plugins we share with clients. Serves two purposes: (1) keep a copy if the GitHub repo disappears, (2) offer the client a download link from our domain instead of asking them to go to GitHub. Automatic refresh runs monthly via cron.",
+    "vault_subtitle": "Your own copy of the plugin your clients install: they download it from your domain, without going through GitHub, and you keep it even if it disappears from there.",
     "vault_badge_cached": "Cached",
     "vault_badge_uncached": "Not downloaded",
     "vault_stat_version": "Version",
     "vault_stat_size": "Size",
     "vault_stat_downloaded": "Downloaded",
-    "vault_stat_via": "via {{source}}",
     "vault_stat_checked": "Last checked",
     "vault_public_link": "Public link to share with the client",
     "vault_public_hint": "No authentication. The client enters this link and gets the ZIP ready to upload to WP Admin → Plugins → Add new → Upload plugin.",
@@ -1598,9 +1603,7 @@
     "uploader_processing": "Processing snapshot…",
     "uploader_step_upload": "Uploading data to server",
     "uploader_step_analyze": "Analyzing snapshot sections",
-    "uploader_step_reaudit": "Re-running audit with internal data",
-    "uploader_duration_note": "This may take 30-90 seconds if the site is large. Don't close this page.",
-    "uploader_success_reaudit": "Snapshot connected and audit re-run (Score: {{score}}/100)",
+    "uploader_duration_note": "It usually takes a few seconds.",
     "uploader_success": "Snapshot loaded and analyzed",
     "uploader_invalid": "Invalid JSON or analysis error",
     "uploader_delete_confirm": "Delete the snapshot for this audit?",
@@ -1841,11 +1844,19 @@
     "texts_lang_hint": "Each language has its own texts. The ones you don't change use the original text, already translated.",
     "texts_lang_unsaved": "You have unsaved changes in this language. They will be lost if you switch. Continue?",
     "queue_unlimited": "No limit",
-    "vault_auto": "The app checks for new versions of the plugin once a month on its own.",
+    "vault_auto": "The app checks once a month for a new version of the plugin and tells you here. Your clients keep getting the current one until you publish the new one.",
     "leadnav_summary": "Report summary",
     "general_recovery_email": "Recovery email",
     "general_recovery_email_hint": "If you forget the password, the link to choose another one arrives here. Use an email only you can open.",
-    "general_recovery_email_missing": "Without this email you won't be able to recover the panel password if you forget it."
+    "general_recovery_email_missing": "Without this email you won't be able to recover the panel password if you forget it.",
+    "vault_new": "There is a new version: {{version}}",
+    "vault_new_hint": "The plugin is made by someone else. Check on GitHub what changed before you give it to your clients.",
+    "vault_publish": "Publish this version",
+    "vault_up_to_date": "You already have the latest version ({{version}})",
+    "general_password_current": "Current password",
+    "general_password_current_hint": "We ask for it to change the password or the recovery email. If you don't remember it, log out and click “Forgot your password?”.",
+    "vault_from_release": "from a published release",
+    "vault_from_branch": "from the latest code"
   },
   "public": {
     "header_compare": "Compare",
@@ -2176,7 +2187,8 @@
     "exposure_copy": "Copy",
     "exposure_hint": "The app tries to download a test file from each internal folder through its own public address, just like any visitor would. Last check: {{date}}",
     "check_failed": "Could not check for new versions",
-    "see_notes": "See what's new on GitHub"
+    "see_notes": "See what's new on GitHub",
+    "exposure_unverified": "The {{list}} folder could not be checked: it sits inside the public folder of another site on your hosting. Open https://that-site-domain/{{folder}}/ and make sure nothing shows. If it does, ask your host to block it: your database is there."
   },
   "share": {
     "create": "Share with the client",

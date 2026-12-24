@@ -16,6 +16,7 @@
  */
 require_once dirname(__DIR__) . '/bootstrap.php';
 Auth::requireAuth();
+$publishedPassword = !empty($_GET['light']) && Auth::usesPublishedPassword();
 // Pasos que tardan (descarga, backup, health-check): no bloquear el admin.
 session_write_close();
 
@@ -49,7 +50,7 @@ try {
         // Consulta perezosa: como mucho una vez por hora al abrir el admin.
         $um->checkLatest(false);
         // ?light=1 (aviso de la cabecera del admin): sin comprobación de carpetas.
-        $extra = empty($_GET['light']) ? ['exposure' => $exposure(false)] : [];
+        $extra = empty($_GET['light']) ? ['exposure' => $exposure(false)] : ['publishedPassword' => $publishedPassword];
         Response::success($withStatus($extra));
     }
     if ($method !== 'POST') {

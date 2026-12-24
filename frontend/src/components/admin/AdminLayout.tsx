@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Menu, X, PanelLeftClose, PanelLeft, ExternalLink, LogOut, Settings, Download } from 'lucide-react'
+import { Menu, X, PanelLeftClose, PanelLeft, ExternalLink, LogOut, Settings, Download, ShieldAlert } from 'lucide-react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
 import api from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/hooks/useAuth'
+import { useAuthStore } from '@/store/authStore'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import AdminSidebar from './AdminSidebar'
 import CommandPalette from './CommandPalette'
@@ -26,14 +27,16 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   usePageTitle(page ? t(page.labelKey) : t('nav.admin_panel'))
   // Aviso de versión nueva: el backend consulta GitHub como mucho 1 vez/hora.
   const [newVersion, setNewVersion] = useState<string | null>(null)
+  const { publishedPassword, setPublishedPassword } = useAuthStore()
   useEffect(() => {
     api.get('/admin/update.php', { params: { light: 1 } })
       .then((r) => {
         const d = r.data?.data
+        setPublishedPassword(!!d?.publishedPassword)
         setNewVersion(d?.updateAvailable ? (d.latest?.release?.version ?? null) : null)
       })
       .catch(() => { /* sin aviso si falla */ })
-  }, [])
+  }, [setPublishedPassword])
 
   // Menú móvil: el foco entra al abrir y Escape lo cierra.
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -115,6 +118,13 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
         <main id="contenido" tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
           <div className="mx-auto max-w-[1400px] p-4 sm:p-7">
+            {publishedPassword && (
+              <div role="alert" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl bg-red-50 p-4 text-red-800">
+                <ShieldAlert className="h-5 w-5 shrink-0" />
+                <p className="min-w-0 flex-1 text-sm"><strong>{t('nav.published_password_title')}</strong> {t('nav.published_password_body')}</p>
+                {pathname !== '/admin/settings' && <Button size="sm" onClick={() => navigate('/admin/settings')}>{t('nav.published_password_action')}</Button>}
+              </div>
+            )}
             {children}
           </div>
         </main>

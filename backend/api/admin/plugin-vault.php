@@ -5,9 +5,9 @@
  *   tamaño, URL pública de descarga).
  *
  * POST /api/admin/plugin-vault.php
- *   Body: { slug: 'wp-snapshot', force?: true }
- *   Refresca el plugin contra GitHub (si force=true descarga aunque sea
- *   la misma versión).
+ *   Body: { slug: 'wp-snapshot', force?: true, approved?: publishedAt de la versión que se vio }
+ *   Mira en GitHub si hay versión nueva. Con force=true la descarga y es la que
+ *   reciben los clientes desde ese momento.
  */
 require_once dirname(__DIR__) . '/bootstrap.php';
 Auth::requireAuth();
@@ -36,7 +36,8 @@ if ($method === 'POST') {
         Response::error(Translator::t('admin_api.plugin_vault.unknown_plugin'), 400);
     }
 
-    $status = PluginVault::refresh($slug, $force);
+    $approved = is_string($body['approved'] ?? null) ? $body['approved'] : null;
+    $status = $force ? PluginVault::refresh($slug, true, $approved) : PluginVault::check($slug);
     if ($status === null) {
         Response::error(Translator::t('admin_api.plugin_vault.github_error'), 500);
     }

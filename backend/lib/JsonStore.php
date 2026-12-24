@@ -19,15 +19,11 @@ class JsonStore {
      * Las columnas TEXT de SQLite aceptan bytes binarios sin problemas vía PDO.
      */
     public static function encode(array $data): string {
-        $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        // Un byte suelto en otra codificación no puede tirar el informe entero.
+        $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         if ($json === false) {
-            // Antes: silenciosamente devolvíamos '' y el audit se "guardaba"
-            // vacío sin nada en logs. Ahora avisamos (audit no se pierde si
-            // logueamos a tiempo — el caller puede decidir abortar).
-            if (class_exists('Logger')) {
-                Logger::error('JsonStore::encode: json_encode falló — ' . json_last_error_msg());
-            }
-            return '';
+            // Guardar '' daba un análisis «completado» que nadie podía abrir.
+            throw new RuntimeException('JsonStore: ' . json_last_error_msg());
         }
         $compressed = gzencode($json, self::GZIP_LEVEL);
         return $compressed === false ? $json : $compressed;

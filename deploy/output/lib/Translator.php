@@ -201,7 +201,7 @@ class Translator
         $supported = self::supported();
         // 1. Query param
         $fromQuery = $_GET['lang'] ?? null;
-        if ($fromQuery) {
+        if (is_string($fromQuery) && $fromQuery !== '') {
             $lang = self::normalize($fromQuery);
             if (in_array($lang, $supported, true)) return $lang;
         }

@@ -1,1 +1,0 @@
-import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{N as t}from"./vendor-D0MPlfcn.js";import{_ as n}from"./index-DfXxFafK.js";var r=e(t(),1);function i(e){let t=n(e=>e.config.companyName);r.useEffect(()=>{e&&(document.title=t?`${e} · ${t}`:e)},[e,t])}export{i as t};

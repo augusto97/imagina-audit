@@ -4,14 +4,13 @@
  *
  * POST /api/admin/snapshot.php
  *   Body: { auditId, jsonData }
- *   Guarda el snapshot para una auditoría, ejecuta el analyzer y re-ejecuta
- *   la auditoría completa inyectando los datos del snapshot.
+ *   Guarda el snapshot y añade su análisis al informe (SnapshotModule).
  *
  * GET /api/admin/snapshot.php?audit_id=X
  *   Retorna el snapshot + análisis de una auditoría.
  *
  * DELETE /api/admin/snapshot.php?audit_id=X
- *   Elimina el snapshot de una auditoría.
+ *   Elimina el snapshot de una auditoría y su análisis del informe.
  *
  * NOTA: La obtención por URL share se quitó — muchos hostings bloquean
  * fetches externos a la página share (WAF, UA blocking, auth checks), así
@@ -25,7 +24,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 // Los tres métodos aceptan admin o dueño del audit (P5.12).
 // - GET: leer snapshot
-// - POST: subir snapshot + re-ejecutar audit
+// - POST: subir snapshot y añadirlo al informe
 // - DELETE: quitar snapshot
 // Las mutaciones verifican CSRF contra la sesión activa (admin o user)
 // dentro de AuditAccess::require.
@@ -67,6 +66,7 @@ if ($method === 'DELETE') {
     $auditId = $_GET['audit_id'] ?? '';
     if (empty($auditId)) Response::error(Translator::t('admin_api.common.audit_id_required'), 400);
     $db->execute("DELETE FROM wp_snapshots WHERE audit_id = ?", [$auditId]);
+    SnapshotModule::apply($db, $auditId, null);
     Response::success(['ok' => true]);
 }
 
@@ -105,7 +105,7 @@ if ($method === 'POST') {
         Response::error(Translator::t('admin_api.snapshot.too_many_sections'), 422);
     }
 
-    // Subirlo repite el análisis entero: a una cuenta de cliente se le limita.
+    // Son hasta 10 MB por subida: a una cuenta de cliente se le limita.
     $owner = Auth::checkAuth() ? null : UserAuth::currentUser();
     if ($owner && !RateLimiter::allow('snapshot', "user:{$owner['id']}", 10)) {
         Response::error(Translator::t('admin_api.snapshot.rate_limit'), 429);
@@ -138,69 +138,18 @@ if ($method === 'POST') {
         ['source', 'source_url', 'snapshot_json', 'analysis_json', 'created_at']
     );
 
-    // Re-run full audit with snapshot data injected
-    $reauditResult = null;
-    // Corre dentro de esta petición, así que ocupa un hueco como los demás.
-    $slot = AuditOrchestrator::generateUuid();
-    if (!QueueManager::reserveSlot($slot, 'snapshot', ['source' => 'snapshot'], RateLimiter::ip())) {
-        header('Retry-After: 60');
-        Response::error(Translator::t('api.compare.busy'), 503);
-    }
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+    $report = null;
     try {
-        $auditRow = $db->queryOne("SELECT url, lang, result_json FROM audits WHERE id = ?", [$auditId]);
-        if ($auditRow && !empty($auditRow['url'])) {
-            set_time_limit(120);
-            ini_set('memory_limit', '256M');
-            if (session_status() === PHP_SESSION_ACTIVE) {
-                session_write_close();
-            }
-
-            $orchestrator = new AuditOrchestrator($auditRow['url'], [], $snapshotData);
-            // El informe sigue en el idioma en que se pidió, no en el del panel.
-            $reauditResult = ReportSummary::inLang(
-                ReportSummary::langOf(JsonStore::decode($auditRow['result_json']) ?? [], $auditRow['lang']),
-                fn() => $orchestrator->run()
-            );
-
-            // Keep original audit ID and timestamp
-            $reauditResult['id'] = $auditId;
-
-            $perfData = QueueManager::takePerformance($reauditResult);
-            $resultJson = JsonStore::encode($reauditResult);
-            $waterfallJson = JsonStore::encode($perfData);
-
-            $db->execute(
-                "UPDATE audits SET global_score = ?, global_level = ?, scan_duration_ms = ?, result_json = ?, waterfall_json = ? WHERE id = ?",
-                [$reauditResult['globalScore'], $reauditResult['globalLevel'], $reauditResult['scanDurationMs'], $resultJson, $waterfallJson, $auditId]
-            );
-
-            // Si el audit está atado a un proyecto, reconciliar checklist vivo
-            // con las métricas enriquecidas por el snapshot (wp-snapshot abre
-            // ~30 métricas extra que el analyzer público no puede ver).
-            $projectRow = $db->queryOne("SELECT project_id FROM audits WHERE id = ?", [$auditId]);
-            $projectIdOfAudit = $projectRow && $projectRow['project_id'] !== null ? (int) $projectRow['project_id'] : null;
-            if ($projectIdOfAudit !== null) {
-                try {
-                    Project::reconcileChecklist($db, $projectIdOfAudit, Project::flattenMetrics($reauditResult));
-                } catch (Throwable $e) {
-                    Logger::warning('reconcileChecklist post-snapshot falló: ' . $e->getMessage());
-                }
-            }
-
-            Logger::info("Re-audit con snapshot completada para audit $auditId: score {$reauditResult['globalScore']}");
-        }
+        $report = SnapshotModule::apply($db, $auditId, $snapshotData);
     } catch (Throwable $e) {
-        Logger::error("Re-audit con snapshot falló para audit $auditId: " . $e->getMessage());
-    } finally {
-        $db->execute('DELETE FROM audit_jobs WHERE audit_id = ?', [$slot]);
-        if (QueueManager::queuedCount() > 0) QueueManager::kickDrain();
+        Logger::error("No se pudo añadir el análisis interno al informe $auditId: " . $e->getMessage());
     }
 
     Response::success([
         'ok' => true,
         'analysis' => $analysis,
-        'reaudit' => $reauditResult !== null,
-        'newScore' => $reauditResult['globalScore'] ?? null,
+        'newScore' => $report['globalScore'] ?? null,
         'generatedAt' => $snapshotData['generated_at'] ?? null,
         'siteName' => $snapshotData['site_name'] ?? null,
     ]);

@@ -80,6 +80,8 @@ export interface DashboardData {
     cached: boolean
     version: string | null
     checkedAt: string | null
+    /** Versión nueva sin publicar todavía. */
+    available?: string | null
   }
   retention: {
     enabled: boolean

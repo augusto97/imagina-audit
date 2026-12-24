@@ -70,6 +70,21 @@ class Logger {
     }
 
     /**
+     * Quita los valores de las consultas lentas que anotaron las versiones hasta
+     * la 2.10.0: ahí podían quedar contraseñas y claves de API en claro.
+     */
+    public static function scrubOldValues(): int {
+        $changed = 0;
+        foreach (glob(self::getLogDir() . '/*.log') ?: [] as $file) {
+            $text = (string) @file_get_contents($file);
+            $clean = preg_replace('/^(.*SLOW QUERY .*?) \| params: .*$/m', '$1 | values: [redacted]', $text);
+            if ($clean === null || $clean === $text) continue;
+            if (@file_put_contents($file, $clean, LOCK_EX) !== false) $changed++;
+        }
+        return $changed;
+    }
+
+    /**
      * Escribe una entrada en el archivo de log
      */
     private static function log(string $level, string $message, array $context = []): void {

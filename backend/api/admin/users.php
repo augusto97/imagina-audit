@@ -106,7 +106,7 @@ if ($method === 'POST') {
     $body = Response::getJsonBody();
     $email = validateUserEmail($db, (string) ($body['email'] ?? ''));
     $password = (string) ($body['password'] ?? '');
-    $name = trim((string) ($body['name'] ?? ''));
+    $name = mb_substr(trim((string) ($body['name'] ?? '')), 0, 255);
     $planId = isset($body['planId']) ? (int) $body['planId'] : null;
     $isActive = array_key_exists('isActive', $body) ? (!empty($body['isActive']) ? 1 : 0) : 1;
 
@@ -145,7 +145,7 @@ if ($method === 'PUT') {
             $params[] = $email;
         }
         if (array_key_exists('name', $body)) {
-            $name = trim((string) $body['name']);
+            $name = mb_substr(trim((string) $body['name']), 0, 255);
             $fields[] = "name = ?";
             $params[] = $name !== '' ? $name : null;
         }
@@ -184,9 +184,7 @@ if ($method === 'DELETE') {
     if ($id === 0) Response::error(Translator::t('admin_api.common.id_required'), 400);
 
     try {
-        // SQLite no aplica ON DELETE SET NULL automáticamente — lo hacemos explícito
-        $db->execute("UPDATE audits SET user_id = NULL WHERE user_id = ?", [$id]);
-        $db->execute("DELETE FROM users WHERE id = ?", [$id]);
+        UserAuth::deleteAccount($db, $id);
         Response::success(['ok' => true]);
     } catch (Throwable $e) {
         Logger::error('admin/users DELETE falló: ' . $e->getMessage());

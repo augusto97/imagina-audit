@@ -382,7 +382,11 @@ final class SiteAudit {
     /** La misma página escrita de varias formas cuenta una vez. */
     public static function key(string $url): string {
         $p = parse_url($url);
-        $path = rtrim(rawurldecode($p['path'] ?? '/'), '/');
+        $raw = $p['path'] ?? '/';
+        $path = rawurldecode($raw);
+        // Una dirección en otra codificación (/caf%E9) se queda como está escrita:
+        // descodificada no se puede guardar en JSON y se perdía por dónde iba.
+        $path = rtrim(mb_check_encoding($path, 'UTF-8') ? $path : $raw, '/');
         parse_str($p['query'] ?? '', $q);
         foreach (array_keys($q) as $k) if (preg_match('/^(?:utm_|fbclid|gclid|msclkid|_ga)/', (string) $k)) unset($q[$k]);
         ksort($q);

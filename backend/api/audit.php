@@ -59,6 +59,12 @@ if ($lead['leadEmail'] !== '' && !LeadCapture::validEmail($lead['leadEmail'])) {
 $isAdmin = Auth::checkAuth();
 $authUser = !$isAdmin ? UserAuth::currentUser() : null;
 
+// Con la vista previa activa, un contacto incompleto no puede abrir el informe:
+// se ignora, y el visitante lo deja en el formulario que sí lo comprueba.
+if (!$isAdmin && !$authUser && LeadCapture::hasData($lead) && LeadCapture::isGated() && LeadCapture::missing($lead) !== null) {
+    $lead = LeadCapture::clean([]);
+}
+
 // Una vez leídos los datos de sesión, la liberamos. Si NO la cerramos
 // aquí, el lock de sesión se mantiene durante todo el procesamiento de
 // esta request (cache lookup, queue insert, response) y, peor todavía
@@ -182,7 +188,9 @@ try {
         Response::error(Translator::t('api.audit.rate_limit'), 429);
     }
 } catch (Throwable $e) {
+    // Sin poder contar no se deja pasar: si no, un fallo quitaba todos los límites.
     Logger::error('Error aplicando throttle: ' . $e->getMessage());
+    Response::error(Translator::t('api.common.internal_error'), 503);
 }
 
 // Circuit breaker: si esta URL acaba de fallar, devolvemos el mismo error
