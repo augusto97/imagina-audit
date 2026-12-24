@@ -87,13 +87,15 @@ class QueueManager {
 
         try {
             $db = Database::getInstance();
-            $row = $db->queryOne(
-                "SELECT error_message FROM audit_jobs
-                 WHERE url = ? AND status = 'failed'
-                 AND completed_at > ? AND lead_data_json LIKE ?
-                 ORDER BY completed_at DESC LIMIT 1",
-                [$url, $db->nowMinus($windowMin * 60), '%"lang":"' . ($lang ?? Translator::getLang()) . '"%']
-            );
+            $lang ??= Translator::getLang();
+            // El idioma se mira en PHP: MySQL devuelve el JSON con otros espacios.
+            $rows = array_filter($db->query(
+                "SELECT error_message, lead_data_json FROM audit_jobs
+                 WHERE url = ? AND status = 'failed' AND completed_at > ?
+                 ORDER BY completed_at DESC LIMIT 10",
+                [$url, $db->nowMinus($windowMin * 60)]
+            ), fn($r) => (json_decode((string) $r['lead_data_json'], true)['lang'] ?? null) === $lang);
+            $row = reset($rows);
             if ($row && !empty($row['error_message'])) {
                 $msg = $row['error_message'];
                 // No envenenamos el cache con errores de infraestructura.
@@ -191,7 +193,7 @@ class QueueManager {
              SELECT ?, ?, ?, 'running', ?, 1, ?, ?
              FROM (SELECT 1 AS uno) x
              WHERE " . self::freeSlot(),
-            [$auditId, $url, json_encode($leadData, JSON_UNESCAPED_UNICODE), $ip, $now, $now]
+            [$auditId, $url, json_encode($leadData, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), $ip, $now, $now]
         ) > 0;
     }
 
@@ -205,7 +207,7 @@ class QueueManager {
      */
     public static function enqueueOrStart(string $auditId, string $url, array $leadData, string $ip): array {
         $db = Database::getInstance();
-        $leadJson = json_encode($leadData, JSON_UNESCAPED_UNICODE);
+        $leadJson = json_encode($leadData, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
         // Cleanup previo: matar huérfanos antes de evaluar concurrencia
         self::reapStaleRunning();
@@ -214,7 +216,7 @@ class QueueManager {
         $max = self::getMaxConcurrent();
 
         if ($running < $max) {
-            $now = $db->now();
+            $now = self::phpNow();
             $db->execute(
                 "INSERT INTO audit_jobs (audit_id, url, lead_data_json, status, ip_address, started_at) VALUES (?, ?, ?, 'running', ?, $now)",
                 [$auditId, $url, $leadJson, $ip]
@@ -242,7 +244,7 @@ class QueueManager {
      */
     public static function enqueue(string $auditId, string $url, array $leadData, string $ip): array {
         $db = Database::getInstance();
-        $leadJson = json_encode($leadData, JSON_UNESCAPED_UNICODE);
+        $leadJson = json_encode($leadData, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
         self::reapStaleRunning();
 
@@ -427,10 +429,18 @@ class QueueManager {
         return (int) $db->scalar("SELECT COUNT(*) FROM audit_jobs WHERE status = 'queued'");
     }
 
+    /**
+     * Hora de PHP como literal SQL. Los vencimientos se calculan en PHP: si el
+     * servidor de la base lleva otra hora, no se pueden mezclar los dos relojes.
+     */
+    private static function phpNow(): string {
+        return "'" . date('Y-m-d H:i:s') . "'";
+    }
+
     public static function markCompleted(string $auditId): void {
         try {
             $db = Database::getInstance();
-            $now = $db->now();
+            $now = self::phpNow();
             $db->execute(
                 "UPDATE audit_jobs SET status = 'completed', completed_at = $now WHERE audit_id = ?",
                 [$auditId]
@@ -443,7 +453,7 @@ class QueueManager {
     public static function markFailed(string $auditId, string $error): void {
         try {
             $db = Database::getInstance();
-            $now = $db->now();
+            $now = self::phpNow();
             $db->execute(
                 "UPDATE audit_jobs SET status = 'failed', completed_at = $now, error_message = ? WHERE audit_id = ?",
                 [mb_substr($error, 0, 500), $auditId]
@@ -482,7 +492,7 @@ class QueueManager {
                 );
                 if (!$job) return null;
 
-                $now = $db->now();
+                $now = self::phpNow();
                 if (((int) $job['attempts']) >= $maxAttempts) {
                     // El job ya gastó sus intentos — claim condicional para
                     // marcarlo failed y seguir.
@@ -531,7 +541,7 @@ class QueueManager {
         try {
             $db = Database::getInstance();
             $stale = self::getStaleSeconds();
-            $now = $db->now();
+            $now = self::phpNow();
             // Threshold computado en PHP — evita dialect-specific date math
             // (SQLite: datetime('now', '-N seconds'); MySQL: DATE_SUB(NOW(), INTERVAL N SECOND)).
             $threshold = date('Y-m-d H:i:s', time() - $stale);

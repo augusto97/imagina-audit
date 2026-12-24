@@ -25,6 +25,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once dirname(__DIR__) . '/config/env.php';
+require_once dirname(__DIR__) . '/lib/ExposureCheck.php';
 require_once dirname(__DIR__) . '/lib/Database.php';
 require_once dirname(__DIR__) . '/lib/Migrator.php';
 require_once dirname(__DIR__) . '/lib/CrossDbMigrator.php';

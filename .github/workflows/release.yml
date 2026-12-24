@@ -1,12 +1,18 @@
 # Publica un release en GitHub cada vez que cambia el archivo VERSION en main.
 #
-#   1. Corre las pruebas (PHPUnit) y compila (deploy/build.sh, que incluye el
-#      typecheck de TypeScript).
-#   2. Si el tag vX.Y.Z ya existe, no hace nada (re-merges sin cambiar
-#      VERSION no publican nada).
-#   3. Empaqueta deploy/output en imagina-audit-X.Y.Z.zip, calcula su
-#      .sha256 y publica el release con: zip, .sha256, manifest.json e
-#      installer.php. Las notas salen de la sección "## vX.Y.Z" de CHANGELOG.md.
+#   test     Corre las pruebas (PHPUnit y vitest).
+#   build    Compila (deploy/build.sh, que incluye el typecheck), prueba el
+#            paquete en un Apache real y lo empaqueta.
+#   publish  Publica el release con: zip, .sha256, manifest.json e
+#            installer.php. Las notas salen de la sección "## vX.Y.Z" de
+#            CHANGELOG.md.
+#
+# Si el tag vX.Y.Z ya existe no hace nada (re-merges sin cambiar VERSION).
+#
+# Solo `publish` puede escribir en el repositorio, y ese trabajo no ejecuta
+# nada del proyecto ni de sus dependencias: recoge lo que dejó `build`. Las
+# acciones van fijadas por su commit, porque una etiqueta (v4) la puede mover su
+# dueño. Para actualizarlas: cambiar el commit y la versión del comentario.
 #
 # Las instalaciones consultan este release desde /admin/updates.
 name: Release
@@ -17,65 +23,87 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  release:
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      exists: ${{ steps.ver.outputs.exists }}
     steps:
-      - uses: actions/checkout@v4
-
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - name: Leer VERSION
         id: ver
         run: |
           V="$(tr -d ' \r\n' < VERSION)"
           if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "VERSION inválida: '$V'"; exit 1; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then
+          # Aparte, para que un fallo de red pare el trabajo y no parezca «no existe».
+          TAG="$(git ls-remote --tags origin "refs/tags/v$V")"
+          if [ -n "$TAG" ]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
             echo "El release v$V ya existe: no se publica nada."
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: shivammathur/setup-php@v2
-        if: steps.ver.outputs.exists == 'false'
+  test:
+    needs: version
+    if: needs.version.outputs.exists == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
           extensions: zip, pdo_sqlite, sqlite3, curl, mbstring, openssl
           tools: composer
-
-      - uses: actions/setup-node@v4
-        if: steps.ver.outputs.exists == 'false'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-
       - name: Pruebas backend (PHPUnit)
-        if: steps.ver.outputs.exists == 'false'
         working-directory: backend
         run: |
           composer install --no-interaction --no-progress
           ./vendor/bin/phpunit
+      - name: Pruebas del frontend
+        working-directory: frontend
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm test
+
+  build:
+    needs: version
+    if: needs.version.outputs.exists == 'false'
+    runs-on: ubuntu-latest
+    env:
+      V: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
 
       - name: Compilar (typecheck + build)
-        if: steps.ver.outputs.exists == 'false'
         run: bash deploy/build.sh
 
       # Con los .htaccess de verdad: si falla, no se publica nada.
       - name: Probar el paquete en Apache
-        if: steps.ver.outputs.exists == 'false'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq apache2 libapache2-mod-php php-sqlite3 php-curl php-mbstring php-xml
           sudo bash deploy/smoke-apache.sh deploy/output
 
       - name: Empaquetar
-        if: steps.ver.outputs.exists == 'false'
         run: |
-          V="${{ steps.ver.outputs.version }}"
           test "$(cat deploy/output/VERSION)" = "$V"
           test -f deploy/output/manifest.json
           mkdir -p dist-release
@@ -84,17 +112,37 @@ jobs:
           cp deploy/output/manifest.json dist-release/manifest.json
           cp deploy/installer.php dist-release/installer.php
           # Notas: sección "## vX.Y.Z" de CHANGELOG.md (hasta la siguiente "## v")
-          awk -v v="## v$V" 'index($0, v) == 1 {p=1; next} /^## v/ {if (p) exit} p' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then echo "Versión $V" > notes.md; fi
+          mkdir -p notes
+          awk -v v="## v$V" 'index($0, v) == 1 {p=1; next} /^## v/ {if (p) exit} p' CHANGELOG.md > notes/notes.md
+          if [ ! -s notes/notes.md ]; then echo "Versión $V" > notes/notes.md; fi
           ls -la dist-release
 
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: |
+            dist-release/
+            notes/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: [version, test, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release
       - name: Publicar release
-        if: steps.ver.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          V: ${{ needs.version.outputs.version }}
         run: |
-          V="${{ steps.ver.outputs.version }}"
+          (cd dist-release && sha256sum -c "imagina-audit-$V.zip.sha256")
           gh release create "v$V" dist-release/* \
             --title "v$V" \
-            --notes-file notes.md \
+            --notes-file notes/notes.md \
             --target "$GITHUB_SHA"

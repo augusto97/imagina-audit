@@ -11,4 +11,6 @@ return [
     'env'            => 'No se pudo escribir el archivo .env. Revisa sus permisos.',
     'migrations'     => 'No se pudieron crear las tablas: {{details}}',
     'credentials'    => 'No se pudo guardar la cuenta del administrador: {{details}}',
+    'unreachable'    => 'La base de datos no responde o da un error. Espera a que vuelva o revisa los datos DB_ del archivo .env. Si quieres instalar de cero, borra antes ese archivo.',
+    'code'           => 'Entra desde el enlace que te dio el instalador. Si lo perdiste, borra el archivo data/setup-code.php desde el administrador de archivos de tu hosting y vuelve a intentarlo.',
 ];

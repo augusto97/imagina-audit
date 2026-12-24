@@ -27,7 +27,7 @@ interface Props {
   onChange?: () => void
 }
 
-type ProgressStep = 'uploading' | 'analyzing' | 'reauditing' | null
+type ProgressStep = 'uploading' | 'analyzing' | null
 
 export default function SnapshotUploader({ auditId, onChange }: Props) {
   const { t, i18n } = useTranslation()
@@ -57,9 +57,8 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
   useEffect(() => {
     if (!submitting) { setProgressStep(null); return }
     setProgressStep('uploading')
-    const t1 = setTimeout(() => setProgressStep('analyzing'), 2000)
-    const t2 = setTimeout(() => setProgressStep('reauditing'), 8000)
-    return () => { clearTimeout(t1); clearTimeout(t2) }
+    const timer = setTimeout(() => setProgressStep('analyzing'), 1500)
+    return () => clearTimeout(timer)
   }, [submitting])
 
   const submitFile = async (file: File) => {
@@ -68,13 +67,8 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
     try {
       const text = await file.text()
       const parsed = JSON.parse(text)
-      const res = await api.post('/admin/snapshot.php', { auditId, jsonData: parsed })
-      const data = res.data?.data
-      if (data?.reaudit) {
-        toast.success(t('settings.uploader_success_reaudit', { score: data.newScore }))
-      } else {
-        toast.success(t('settings.uploader_success'))
-      }
+      await api.post('/admin/snapshot.php', { auditId, jsonData: parsed })
+      toast.success(t('settings.uploader_success'))
       await load()
       onChange?.()
       setSelectedFile(null)
@@ -211,8 +205,7 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
             <p className="text-xs font-semibold text-blue-900 mb-2">{t('settings.uploader_processing')}</p>
             <div className="space-y-1.5 text-[11px]">
               <ProgressLine label={t('settings.uploader_step_upload')} active={progressStep === 'uploading'} done={progressStep !== 'uploading' && progressStep !== null} />
-              <ProgressLine label={t('settings.uploader_step_analyze')} active={progressStep === 'analyzing'} done={progressStep === 'reauditing'} />
-              <ProgressLine label={t('settings.uploader_step_reaudit')} active={progressStep === 'reauditing'} done={false} />
+              <ProgressLine label={t('settings.uploader_step_analyze')} active={progressStep === 'analyzing'} done={false} />
             </div>
             <p className="mt-2 text-[11px] text-blue-700">
               {t('settings.uploader_duration_note')}

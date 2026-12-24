@@ -7,17 +7,23 @@ on:
   pull_request:
     branches: [main]
 
+# Solo lectura: aquí se ejecuta código de dependencias.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
           extensions: zip, pdo_sqlite, sqlite3, curl, mbstring, openssl
           tools: composer
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: PHPUnit
@@ -28,7 +34,7 @@ jobs:
       - name: Typecheck frontend
         working-directory: frontend
         run: |
-          npm install --legacy-peer-deps --no-audit --no-fund
+          npm ci --legacy-peer-deps --no-audit --no-fund
           ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json
       - name: Pruebas del frontend
         working-directory: frontend
@@ -38,7 +44,9 @@ jobs:
   apache:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
       - name: Probar el paquete en Apache
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq apache2 libapache2-mod-php php-sqlite3 php-curl php-mbstring php-xml
@@ -64,8 +72,10 @@ jobs:
       TEST_DB_USER: root
       TEST_DB_PASSWORD: ci-root
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
           extensions: zip, pdo_mysql, pdo_sqlite, sqlite3, curl, mbstring, openssl

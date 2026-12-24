@@ -61,7 +61,7 @@ class Cache {
             'expires_at' => time() + $effectiveTtl,
         ];
 
-        @file_put_contents($filePath, json_encode($data, JSON_UNESCAPED_UNICODE), LOCK_EX);
+        @file_put_contents($filePath, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), LOCK_EX);
     }
 
     /**
@@ -145,7 +145,7 @@ class Cache {
             'expires_at' => time() + $effectiveTtl,
         ];
 
-        @file_put_contents($filePath, json_encode($data, JSON_UNESCAPED_UNICODE), LOCK_EX);
+        @file_put_contents($filePath, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), LOCK_EX);
     }
 
     /**

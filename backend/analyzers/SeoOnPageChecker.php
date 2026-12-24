@@ -156,7 +156,7 @@ class SeoOnPageChecker {
             if ($img['loading'] === 'lazy' || $img['dataSrc'] !== '') $lazy++;
             if (!$img['hasAlt']) {
                 $src = $img['dataSrc'] !== '' ? $img['dataSrc'] : $img['src'];
-                $missing[] = str_starts_with($src, 'data:') ? 'data:' : (rawurldecode(basename((string) parse_url($src, PHP_URL_PATH))) ?: $src);
+                $missing[] = str_starts_with($src, 'data:') ? 'data:' : (PageLoader::toUtf8(rawurldecode(basename((string) parse_url($src, PHP_URL_PATH))), '') ?: $src);
             }
         }
         $withAlt = $total - count($missing);

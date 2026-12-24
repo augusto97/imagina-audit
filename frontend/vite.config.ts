@@ -21,8 +21,26 @@ function asciiWidget(): Plugin {
   }
 }
 
+/**
+ * Política de contenido: solo se ejecutan los scripts de la propia app. Va en
+ * el HTML porque así vale en cualquier servidor. Solo al compilar: en desarrollo
+ * Vite mete sus propios scripts en línea.
+ */
+function contentPolicy(): Plugin {
+  const policy = [
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+    'img-src * data: blob:', "font-src 'self' data:", "connect-src 'self' https:", "worker-src 'self' blob:",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+  ].join('; ')
+  return {
+    name: 'imagina-content-policy',
+    apply: 'build',
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' }],
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), localesPlugin(), asciiWidget()],
+  plugins: [react(), tailwindcss(), localesPlugin(), asciiWidget(), contentPolicy()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

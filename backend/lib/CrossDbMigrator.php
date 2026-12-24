@@ -186,6 +186,14 @@ class CrossDbMigrator
 
     // ─── Internos ──────────────────────────────────────────────────────
 
+    /** SQLite admite cualquier texto en una fecha; MySQL, solo su propio formato. */
+    private static function portable(string $col, mixed $value): mixed
+    {
+        if (!is_string($value) || !str_ends_with($col, '_at') || !preg_match('/^\d{4}-\d\d-\d\dT/', $value)) return $value;
+        $ts = strtotime($value);
+        return $ts === false ? null : gmdate('Y-m-d H:i:s', $ts);
+    }
+
     private function countTable(PDO $pdo, string $table): ?int
     {
         try {
@@ -236,7 +244,7 @@ class CrossDbMigrator
             $params = [];
             foreach ($batch as $row) {
                 foreach ($columns as $col) {
-                    $params[] = $row[$col];
+                    $params[] = self::portable($col, $row[$col]);
                 }
             }
             $stmt->execute($params);

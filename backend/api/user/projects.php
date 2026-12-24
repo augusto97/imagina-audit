@@ -134,11 +134,11 @@ if ($method === 'GET' && isset($_GET['id'])) {
 
 if ($method === 'POST') {
     $body = Response::getJsonBody();
-    $name = trim((string) ($body['name'] ?? ''));
+    $name = mb_substr(trim((string) ($body['name'] ?? '')), 0, 255);
     $urlRaw = trim((string) ($body['url'] ?? ''));
     $notes = trim((string) ($body['notes'] ?? ''));
-    $icon = trim((string) ($body['icon'] ?? ''));
-    $color = trim((string) ($body['color'] ?? ''));
+    $icon = mb_substr(trim((string) ($body['icon'] ?? '')), 0, 64);
+    $color = (string) Project::color($body['color'] ?? null);
 
     if ($name === '') Response::error(Translator::t('projects.name_required'), 400);
     if ($urlRaw === '') Response::error(Translator::t('projects.url_required'), 400);
@@ -168,11 +168,7 @@ if ($method === 'POST') {
     }
 
     // Evitar duplicado por URL exacta
-    $dup = $db->queryOne(
-        "SELECT id FROM projects WHERE user_id = ? AND LOWER(url) = ?",
-        [$userId, $normalizedUrl]
-    );
-    if ($dup) {
+    if (Project::findMatchingProject($db, $userId, $normalizedUrl) !== null) {
         Response::error(Translator::t('projects.url_duplicate'), 409);
     }
 
@@ -251,7 +247,7 @@ if ($method === 'PUT') {
         $fields = [];
         $params = [];
         if (array_key_exists('name', $body)) {
-            $n = trim((string) $body['name']);
+            $n = mb_substr(trim((string) $body['name']), 0, 255);
             if ($n === '') Response::error(Translator::t('projects.name_required'), 400);
             $fields[] = 'name = ?'; $params[] = $n;
         }
@@ -260,12 +256,11 @@ if ($method === 'PUT') {
             $fields[] = 'notes = ?'; $params[] = $n !== '' ? $n : null;
         }
         if (array_key_exists('icon', $body)) {
-            $n = trim((string) $body['icon']);
+            $n = mb_substr(trim((string) $body['icon']), 0, 64);
             $fields[] = 'icon = ?'; $params[] = $n !== '' ? $n : null;
         }
         if (array_key_exists('color', $body)) {
-            $n = trim((string) $body['color']);
-            $fields[] = 'color = ?'; $params[] = $n !== '' ? $n : null;
+            $fields[] = 'color = ?'; $params[] = Project::color($body['color']);
         }
         if (empty($fields)) Response::success(['ok' => true]);
 

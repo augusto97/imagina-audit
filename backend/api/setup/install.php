@@ -16,8 +16,7 @@
  *   6. Crea el primer admin: guarda password_hash + email en settings.
  *   7. Crea el flag data/.installed con metadata.
  *
- * Solo se ejecuta si la app NO está instalada. Tras el primer success,
- * devuelve 403 a llamadas subsecuentes para evitar re-instalaciones.
+ * Solo se ejecuta si la app NO está instalada (ver SetupGuard).
  *
  * Body JSON:
  *   {
@@ -26,63 +25,18 @@
  *     sqlitePath?,                                       // si driver=sqlite
  *     adminEmail: string,
  *     adminPassword: string,                             // min 10 chars
- *     adminName?: string
+ *     adminName?: string,
+ *     setupCode?: string                                 // el del instalador web
  *   }
  */
 require_once dirname(__DIR__) . '/bootstrap.php';
 
-$installFlag = dirname(__DIR__, 2) . '/data/.installed';
-
-// Guard de instalación: chequear el flag NO es suficiente. El archivo se
-// pierde en re-uploads del zip, hosts que limpian /data/, restore desde
-// backup. Si lo dejáramos solo en el flag, un atacante no autenticado
-// podría llamar /api/setup/install tras esos escenarios y sobrescribir
-// admin_password_hash. Replicamos el check funcional de status.php:
-// si la DB está viva + migraciones aplicadas + admin existe, la app ya
-// está instalada — el wizard se rechaza independientemente del flag.
-// (Bonus: auto-recreamos el flag para no caer en el mismo loop la próxima.)
-function setupIsAlreadyInstalled(string $installFlag): bool {
-    if (is_file($installFlag)) return true;
-    try {
-        $db = Database::getInstance();
-        // Migraciones aplicadas
-        try {
-            $migrator = new Migrator($db);
-            $migrator->bootstrap();
-            $applied = $migrator->status()['totalApplied'] ?? 0;
-            if ($applied <= 0) return false;
-        } catch (Throwable $e) {
-            return false; // sin schema_migrations no podemos decir que está instalada
-        }
-        // Admin con password
-        $envHash = function_exists('env') ? env('ADMIN_PASSWORD_HASH', '') : '';
-        if ($envHash !== '') return true;
-        $row = $db->queryOne("SELECT value FROM settings WHERE `key` = 'admin_password_hash'");
-        return $row !== null && !empty($row['value']);
-    } catch (Throwable $e) {
-        return false; // sin DB, no podemos asegurar nada → permite continuar
-    }
-}
-
-if (setupIsAlreadyInstalled($installFlag)) {
-    // Auto-restaurar el flag si la app está funcional pero el archivo se
-    // perdió. Idéntico patrón al de status.php.
-    if (!is_file($installFlag)) {
-        @mkdir(dirname($installFlag), 0755, true);
-        @file_put_contents($installFlag, json_encode([
-            'installedAt' => date('c'),
-            'restoredFromState' => true,
-            'note' => 'Reconstructed by install guard: app already functional.',
-        ], JSON_PRETTY_PRINT));
-        @chmod($installFlag, 0600);
-    }
-    Response::error(Translator::t('setup.done'), 403);
-}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
 $body = Response::getJsonBody();
+SetupGuard::requireOpen($body);
 $driver = strtolower((string) ($body['driver'] ?? ''));
 $adminEmail = trim((string) ($body['adminEmail'] ?? ''));
 $adminPassword = (string) ($body['adminPassword'] ?? '');
@@ -102,10 +56,10 @@ if (strlen($adminPassword) < 10) {
 try {
     if ($driver === 'sqlite') {
         $path = trim((string) ($body['sqlitePath'] ?? ''));
-        if ($path === '') $path = dirname(__DIR__, 3) . '/imagina_audit_data/audit.db';
-        $dir = dirname($path);
-        if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
-            Response::error(Translator::t('setup.sqlite_dir', ['dir' => $dir]), 400);
+        // Fuera de la carpeta pública y con un nombre que nadie pueda adivinar.
+        if ($path === '') $path = Database::newSqlitePath(dirname(__DIR__, 2));
+        if (!Database::prepareSqliteDir($path)) {
+            Response::error(Translator::t('setup.sqlite_dir', ['dir' => dirname($path)]), 400);
         }
         new PDO("sqlite:$path");
     } else {
@@ -138,8 +92,8 @@ if ($driver === 'mysql') {
     $envUpdates['DB_PASSWORD'] = (string) ($body['password'] ?? '');
     $envUpdates['DB_CHARSET'] = (string) ($body['charset'] ?? 'utf8mb4');
 } else {
-    $sqlitePath = trim((string) ($body['sqlitePath'] ?? ''));
-    if ($sqlitePath !== '') $envUpdates['DB_SQLITE_PATH'] = $sqlitePath;
+    @chmod($path, 0600);
+    $envUpdates['DB_SQLITE_PATH'] = $path;
 }
 
 if (!EnvWriter::update($envUpdates)) {
@@ -196,15 +150,7 @@ try {
 }
 
 // ─── 6. Flag installed ──────────────────────────────────────────────
-@mkdir(dirname($installFlag), 0755, true);
-$payload = json_encode([
-    'installedAt' => date('c'),
-    'driver' => $driver,
-    'migrationsApplied' => $applied,
-    'version' => AppVersion::current(),
-], JSON_PRETTY_PRINT);
-file_put_contents($installFlag, $payload);
-@chmod($installFlag, 0600);
+SetupGuard::markInstalled(['driver' => $driver, 'migrationsApplied' => $applied, 'version' => AppVersion::current()]);
 
 Logger::info('Setup completed — driver=' . $driver . ', migrations applied=' . count($applied));
 

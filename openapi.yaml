@@ -780,7 +780,7 @@ paths:
                     - { type: object, additionalProperties: true }
       responses:
         '200':
-          description: OK — incluye reaudit si se regeneró
+          description: OK — la nota nueva del informe
           content:
             application/json:
               schema:
@@ -792,7 +792,6 @@ paths:
                         properties:
                           ok: { type: boolean }
                           analysis: { type: object, additionalProperties: true }
-                          reaudit: { type: boolean }
                           newScore: { type: integer, nullable: true }
                           generatedAt: { type: string, nullable: true }
                           siteName: { type: string, nullable: true }

@@ -176,6 +176,7 @@ return [
     'export.yes' => 'Sí', 'export.no' => 'No',
 
     // ——— Configuración: avisos e impacto ——————————————————————————
+    'settings.current_password'       => 'Escribe tu contraseña actual para cambiar la contraseña o el correo de recuperación.',
     'settings.invalid_adminEmail'     => 'El correo de recuperación no es válido.',
     'settings.invalid_appUrl'         => 'La dirección pública no es válida. Ejemplo: https://audit.tudominio.com',
     'settings.invalid_leadWebhookUrl' => 'La dirección del webhook no es válida. Debe empezar por https://',

@@ -5,6 +5,33 @@ Cada versión se publica automáticamente como GitHub Release al fusionar a
 correspondiente de este archivo. El historial anterior a v2.6.0 está en el
 README de la rama `release`.
 
+## v2.10.1
+
+Correcciones de una revisión de seguridad y de fallos de toda la app. Instálala cuanto antes.
+
+**Después de instalarla:** si el panel te muestra un aviso rojo, cambia la contraseña ese mismo día.
+
+### Seguridad
+- **Aviso si sigues usando la contraseña de fábrica del panel.** La de las primeras versiones se puede encontrar en el historial público del código.
+- **Para cambiar la contraseña del panel o el correo de recuperación se pide la contraseña actual.** Así, quien encuentre tu sesión abierta no se queda con el panel.
+- **El asistente de instalación no se puede volver a abrir en una app ya instalada**, tampoco si falta un archivo o si la base de datos deja de responder un momento.
+- Las contraseñas y claves de API ya no aparecen en los registros ni en Diagnóstico. Las que hubiera en registros antiguos se borran al actualizar.
+- Las instalaciones nuevas con SQLite guardan la base fuera de cualquier carpeta pública y con un nombre que no se puede adivinar. Actualizaciones avisa si la tuya está dentro de la carpeta de otro sitio de tu hosting.
+- **El plugin de análisis interno ya no se renueva solo.** Lo hace otra persona, así que ahora te avisa de que hay una versión nueva y tus clientes la reciben cuando tú la publiques.
+- El panel, la cuenta de cliente y los accesos no se pueden usar dentro de otra página, y el navegador solo ejecuta los archivos de la propia app.
+- Al cancelar una cuenta de cliente, sus informes siguen siendo privados: ya no se reutilizan para otros visitantes ni salen en el historial público del sitio.
+- Las versiones se publican con un proceso más cerrado: lo que compila y prueba no tiene permiso para publicar.
+
+### Correcciones
+- **Con MySQL, marcar una tarea del informe técnico no se guardaba.**
+- **Un solo carácter mal codificado en el sitio analizado podía dejar el informe vacío** o repetir sin fin el análisis del sitio completo.
+- Si el hosting corta la conexión con la base durante un análisis largo, la app se vuelve a conectar y el informe se guarda.
+- Una actualización de la base interrumpida a la mitad continúa donde quedó.
+- **Subir el análisis interno tarda un momento, no un minuto:** se añade al informe sin repetir el análisis entero.
+- El formulario de contacto no acepta un envío vacío ni un WhatsApp sin números.
+- /Tienda y /tienda se tratan como páginas distintas también con MySQL.
+- Si la base falla, la app lo dice en vez de quitar los límites de uso o mostrar cero análisis usados.
+
 ## v2.10.0
 
 Quien olvida su contraseña ya puede recuperarla sin pedírtelo, y tú también la del panel.

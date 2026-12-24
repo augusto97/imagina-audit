@@ -1282,7 +1282,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK — incluye reaudit si se regeneró */
+                /** @description OK — la nota nueva del informe */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1294,7 +1294,6 @@ export interface paths {
                                 analysis?: {
                                     [key: string]: unknown;
                                 };
-                                reaudit?: boolean;
                                 newScore?: number | null;
                                 generatedAt?: string | null;
                                 siteName?: string | null;

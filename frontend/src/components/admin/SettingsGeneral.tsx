@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
+import { useAuthStore } from '@/store/authStore'
 import { apiError } from '@/lib/share'
 
 export default function SettingsGeneral() {
@@ -16,6 +17,8 @@ export default function SettingsGeneral() {
   const { fetchSettings, updateSettings } = useAdmin()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [savedEmail, setSavedEmail] = useState('')
+  const setPublishedPassword = useAuthStore((s) => s.setPublishedPassword)
   const [origins, setOrigins] = useState<string[]>([])
   const [originInput, setOriginInput] = useState('')
   const { register, handleSubmit, reset, watch, setValue } = useForm()
@@ -23,6 +26,7 @@ export default function SettingsGeneral() {
   useEffect(() => {
     fetchSettings().then((data: Record<string, unknown>) => {
       reset(data)
+      setSavedEmail(((data.adminEmail as string) || '').trim())
       const raw = (data.allowedOrigins as string) || '*'
       if (raw !== '*') {
         setOrigins(raw.split(',').map(s => s.trim()).filter(Boolean))
@@ -71,11 +75,17 @@ export default function SettingsGeneral() {
 
       await updateSettings(payload)
       toast.success(t('settings.general_saved'))
+      if (newPass) setPublishedPassword(false)
+      setSavedEmail(((data.adminEmail as string) || '').trim())
+      for (const field of ['newPassword', 'confirmPassword', 'currentPassword']) setValue(field, '')
     } catch (err) {
       toast.error(apiError(err, t('settings.save_error')))
     }
     setSaving(false)
   }
+
+  // Cambiar la contraseña o a dónde llega el enlace para recuperarla pide la actual.
+  const needsPassword = !!watch('newPassword') || (savedEmail !== '' && ((watch('adminEmail') as string) || '').trim() !== savedEmail)
 
   if (loading) return <div className="space-y-4">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
 
@@ -303,6 +313,13 @@ export default function SettingsGeneral() {
               <label htmlFor="f-general-password-confirm" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_password_confirm')}</label>
               <Input id="f-general-password-confirm" {...register('confirmPassword')} type="password" autoComplete="new-password" />
             </div>
+            {needsPassword && (
+              <div className="space-y-1.5 border-t border-[var(--border-default)] pt-3">
+                <label htmlFor="f-general-password-current" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_password_current')}</label>
+                <Input id="f-general-password-current" {...register('currentPassword')} type="password" autoComplete="current-password" required aria-describedby="f-general-password-current-hint" />
+                <p id="f-general-password-current-hint" className="text-xs text-[var(--text-secondary)]">{t('settings.general_password_current_hint')}</p>
+              </div>
+            )}
           </CardContent>
         </Card>
 

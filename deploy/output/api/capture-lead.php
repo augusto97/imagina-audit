@@ -31,23 +31,9 @@ if ($auditId === '') {
 }
 
 $lead = LeadCapture::clean($body);
-$required = LeadCapture::config();
-if ($required['requireEmail'] && $lead['leadEmail'] === '') {
-    Response::error(Translator::t('api.lead.email_required'), 400);
-}
-if ($lead['leadEmail'] !== '' && !LeadCapture::validEmail($lead['leadEmail'])) {
-    Response::error(Translator::t('api.lead.email_invalid'), 400);
-}
-if ($required['requireName'] && $lead['leadName'] === '') {
-    Response::error(Translator::t('api.lead.name_required'), 400);
-}
-if ($required['requireWhatsapp'] && $lead['leadWhatsapp'] === '') {
-    Response::error(Translator::t('api.lead.whatsapp_required'), 400);
-}
-// Sin campos obligatorios, un envío vacío no puede desbloquear nada: no
-// dejaría contacto y el informe seguiría cerrado.
-if (!LeadCapture::isCaptured(['lead_name' => $lead['leadName'], 'lead_email' => $lead['leadEmail'], 'lead_whatsapp' => $lead['leadWhatsapp']])) {
-    Response::error(Translator::t('api.lead.contact_required'), 400);
+$missing = LeadCapture::missing($lead);
+if ($missing !== null) {
+    Response::error(Translator::t($missing), 400);
 }
 
 try {
@@ -58,10 +44,13 @@ try {
 
     $db = Database::getInstance();
     $audit = $db->queryOne(
-        "SELECT id FROM audits WHERE id = ? AND is_deleted = 0",
+        "SELECT id, user_id, monitor_id, was_private FROM audits WHERE id = ? AND is_deleted = 0",
         [$auditId]
     );
-    if (!$audit) {
+    // El informe de un cliente solo pide contacto con el modo de vista previa.
+    // En el otro, quien tuviera el enlace podía apuntar datos falsos en él.
+    $owned = $audit && ($audit['user_id'] !== null || $audit['monitor_id'] !== null || (int) $audit['was_private'] === 1);
+    if (!$audit || ($owned && !LeadCapture::isGated())) {
         Response::error(Translator::t('api.audit.not_found'), 404);
     }
 

@@ -83,15 +83,47 @@ class Database {
     /** Conexión SQLite single-file (camino histórico). */
     private function connectSqlite(): PDO {
         $dbPath = self::getDatabasePath();
-        $dbDir = dirname($dbPath);
-        if (!is_dir($dbDir)) {
-            @mkdir($dbDir, 0755, true);
-        }
-        return new PDO("sqlite:$dbPath", null, null, [
+        self::prepareSqliteDir($dbPath);
+        $isNew = !is_file($dbPath);
+        $pdo = new PDO("sqlite:$dbPath", null, null, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        if ($isNew) @chmod($dbPath, 0600);
+        return $pdo;
+    }
+
+    /** Crea la carpeta de la base, solo para esta cuenta, y la cierra a la web. */
+    public static function prepareSqliteDir(string $dbPath): bool {
+        $dir = dirname($dbPath);
+        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) return false;
+        if (basename($dir) === 'imagina_audit_data') ExposureCheck::closeDir($dir);
+        return true;
+    }
+
+    /**
+     * Dónde guardar la base SQLite de una instalación nueva: fuera de cualquier
+     * carpeta pública y con un nombre que no se adivina. Si la app está en
+     * public_html/audit/, la carpeta de al lado sigue siendo pública y Nginx no
+     * lee el .htaccess que la cierra. Las bases que ya existen no se mueven.
+     */
+    public static function newSqlitePath(string $appRoot): string {
+        $file = 'imagina_audit_data/audit-' . bin2hex(random_bytes(8)) . '.db';
+        $dirs = [];
+        for ($dir = dirname($appRoot); $dir !== '/' && $dir !== '.' && $dir !== dirname($dir); $dir = dirname($dir)) $dirs[] = $dir;
+        $lastPublic = -1;
+        foreach ($dirs as $i => $dir) {
+            if (ExposureCheck::looksPublic($dir)) $lastPublic = $i;
+        }
+        // Primero lo que queda por encima de la carpeta pública; si ahí no se
+        // puede escribir, lo más arriba posible.
+        $order = array_merge(array_slice($dirs, $lastPublic + 1), array_reverse(array_slice($dirs, 0, $lastPublic + 1)));
+        foreach ($order as $dir) {
+            $data = "$dir/imagina_audit_data";
+            if (is_dir($data) ? @is_writable($data) : (@is_dir($dir) && @is_writable($dir))) return "$dir/$file";
+        }
+        return dirname($appRoot) . "/$file";
     }
 
     /**
@@ -173,7 +205,7 @@ class Database {
         }
         $outsidePath = dirname(__DIR__, 2) . '/imagina_audit_data/audit.db';
         $outsideDir = dirname($outsidePath);
-        if (is_dir($outsideDir) || @mkdir($outsideDir, 0755, true)) {
+        if (is_dir($outsideDir) || @mkdir($outsideDir, 0700, true)) {
             return $outsidePath;
         }
         return dirname(__DIR__) . '/database/audit.db';
@@ -266,6 +298,16 @@ class Database {
                 $backoffMs = 100 * (1 << $attempt);
                 usleep($backoffMs * 1000);
                 $attempt++;
+                // Conexión caída (2006/2013): la misma ya no sirve, hay que abrir
+                // otra. Pasa al guardar un análisis largo si el hosting corta las
+                // conexiones inactivas. Tras un 2013 el servidor pudo haber hecho
+                // ya la escritura: esa no se repite.
+                $code = $e->errorInfo[1] ?? null;
+                if ($this->driver === 'mysql' && in_array($code, [2006, 2013], true)) {
+                    $this->pdo = $this->connectMysql();
+                    $this->postConnect();
+                    if ($code === 2013 && !preg_match('/^\s*SELECT\b/i', $sql)) throw $e;
+                }
             }
         }
         if ($result === $sentinel) {
@@ -276,12 +318,11 @@ class Database {
         $elapsedMs = (microtime(true) - $start) * 1000;
         $threshold = function_exists('env') ? (int) env('SLOW_QUERY_THRESHOLD_MS', '200') : 200;
         if ($threshold > 0 && $elapsedMs >= $threshold && class_exists('Logger')) {
-            $sanitized = $this->sanitizeParams($params);
             Logger::warning(sprintf(
-                'SLOW QUERY %dms — %s | params: %s',
+                'SLOW QUERY %dms — %s | values: %s',
                 (int) $elapsedMs,
                 trim(preg_replace('/\s+/', ' ', $sql) ?? $sql),
-                json_encode($sanitized, JSON_UNESCAPED_UNICODE)
+                self::describeParams($params)
             ));
         }
         if ($attempt > 0 && class_exists('Logger')) {
@@ -313,24 +354,16 @@ class Database {
     }
 
     /**
-     * Sanitiza params para el log: trunca valores largos y enmascara
-     * claves que parezcan sensibles (password, token, hash). Esto
-     * evita filtrar credenciales en los logs de slow queries.
+     * Qué se pasó a una consulta, sin decir el valor: `string(14), int, null`.
+     * Los valores pueden ser contraseñas, claves de API o datos de clientes, y
+     * los registros se copian en el diagnóstico que se manda a soporte.
      */
-    private function sanitizeParams(array $params): array
+    public static function describeParams(array $params): string
     {
-        $out = [];
-        foreach ($params as $k => $v) {
-            $key = is_string($k) ? strtolower($k) : (string) $k;
-            if (is_string($v) && preg_match('/pass|token|hash|secret|key/i', $key)) {
-                $out[$k] = '***';
-            } elseif (is_string($v) && strlen($v) > 200) {
-                $out[$k] = substr($v, 0, 200) . '…';
-            } else {
-                $out[$k] = $v;
-            }
-        }
-        return $out;
+        return implode(', ', array_map(
+            fn($v) => is_string($v) ? 'string(' . strlen($v) . ')' : get_debug_type($v),
+            array_values($params)
+        ));
     }
 
     public function getPdo(): PDO { return $this->pdo; }

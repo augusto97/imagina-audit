@@ -25,20 +25,26 @@ class Project {
         return $host;
     }
 
+    /** Color de la etiqueta: solo hexadecimal, porque acaba en el estilo de la página. */
+    public static function color(mixed $value): ?string {
+        $value = is_string($value) ? trim($value) : '';
+        return preg_match('/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $value) ? $value : null;
+    }
+
     /**
      * Busca un proyecto del user cuya URL matchee exactamente la URL del audit.
-     * Retorna el project_id o null. El match es por URL exacta (case-insensitive
-     * en el host + path). No caemos al dominio general porque el modelo A que
-     * elegimos es 1 proyecto = 1 URL.
+     * Retorna el project_id o null. La ruta distingue mayúsculas: /Tienda y
+     * /tienda pueden ser páginas distintas. Se compara en PHP porque MySQL no
+     * las distingue y SQLite sí. No caemos al dominio general porque el modelo A
+     * que elegimos es 1 proyecto = 1 URL.
      */
     public static function findMatchingProject(Database $db, int $userId, string $url): ?int {
         $normalizedUrl = self::normalizeUrl($url);
         try {
-            $row = $db->queryOne(
-                "SELECT id FROM projects WHERE user_id = ? AND LOWER(url) = ? LIMIT 1",
-                [$userId, $normalizedUrl]
-            );
-            return $row ? (int) $row['id'] : null;
+            foreach ($db->query("SELECT id, url FROM projects WHERE user_id = ? AND url = ?", [$userId, $normalizedUrl]) as $row) {
+                if ($row['url'] === $normalizedUrl) return (int) $row['id'];
+            }
+            return null;
         } catch (Throwable $e) {
             return null;
         }
@@ -289,10 +295,6 @@ class Project {
      * de plans.max_projects (0=ilimitado) al crear nuevos.
      */
     public static function countForUser(Database $db, int $userId): int {
-        try {
-            return (int) $db->scalar("SELECT COUNT(*) FROM projects WHERE user_id = ?", [$userId]);
-        } catch (Throwable $e) {
-            return 0;
-        }
+        return (int) $db->scalar("SELECT COUNT(*) FROM projects WHERE user_id = ?", [$userId]);
     }
 }

@@ -135,9 +135,13 @@ final class EnvFile
             . "\n# Añadidas automáticamente por el actualizador" . ($note !== '' ? " ($note)" : '') . ' — ' . gmdate('Y-m-d H:i') . " UTC\n"
             . implode("\n", $lines) . "\n";
 
+        // Las copias llevan las mismas claves: nacen ya sin permiso para otras cuentas.
+        $umask = umask(0077);
         @copy($envPath, dirname($envPath) . '/.env.bak-' . gmdate('Ymd-His'));
         $tmp = $envPath . '.tmp.' . bin2hex(random_bytes(4));
-        if (file_put_contents($tmp, $original . $block) === false) {
+        $written = file_put_contents($tmp, $original . $block);
+        umask($umask);
+        if ($written === false) {
             throw new RuntimeException('No se pudo escribir el .env');
         }
         @chmod($tmp, 0600);

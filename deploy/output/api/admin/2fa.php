@@ -25,10 +25,9 @@ $db = Database::getInstance();
 
 function twoFaGetSetting(string $key): ?string {
     global $db;
-    try {
-        $row = $db->queryOne("SELECT value FROM settings WHERE `key` = ?", [$key]);
-        return $row ? (string) $row['value'] : null;
-    } catch (Throwable $e) { return null; }
+    // Si la base falla, que falle la petición: «no se pudo leer» no es «no está».
+    $row = $db->queryOne("SELECT value FROM settings WHERE `key` = ?", [$key]);
+    return $row ? (string) $row['value'] : null;
 }
 
 function twoFaSetSetting(string $key, string $value): void {

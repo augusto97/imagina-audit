@@ -36,6 +36,7 @@ return [
     'lead.email_invalid'     => 'The email is not valid.',
     'lead.name_required'     => 'Name is required.',
     'lead.whatsapp_required' => 'WhatsApp is required.',
+    'lead.whatsapp_invalid'  => 'That WhatsApp number does not look like a phone number.',
     'lead.contact_required'  => 'Leave us an email or a WhatsApp number to send you the report.',
     'lead.rate_limit'        => 'Too many attempts. Wait a few minutes and try again.',
     'lead.capture_error'     => 'Could not save your details. Please try again.',

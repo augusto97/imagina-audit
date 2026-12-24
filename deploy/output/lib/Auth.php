@@ -52,6 +52,20 @@ class Auth {
         return substr(hash('sha256', "session|$hash"), 0, 32);
     }
 
+    /**
+     * ¿Sigue puesta la contraseña que traían las primeras versiones? Está en el
+     * historial público del código. Se mira una vez por sesión y contraseña.
+     */
+    public static function usesPublishedPassword(): bool {
+        self::ensureSession();
+        $hash = self::passwordHash();
+        $key = self::fingerprint($hash);
+        if (($_SESSION['published_pwd'][0] ?? '') !== $key) {
+            $_SESSION['published_pwd'] = [$key, $hash !== '' && password_verify('imagina2024', $hash)];
+        }
+        return $_SESSION['published_pwd'][1];
+    }
+
     /** Tras cambiar la contraseña: se cierran las demás sesiones y sigue esta. */
     public static function keepSession(): void {
         self::ensureSession();
@@ -114,7 +128,7 @@ class Auth {
         $headerToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
 
         if (empty($sessionToken) || empty($headerToken) || !hash_equals($sessionToken, $headerToken)) {
-            Response::error(Translator::t('api.common.csrf'), 403);
+            Response::error(Translator::t('api.common.csrf'), 403, ['code' => 'csrf']);
         }
     }
 

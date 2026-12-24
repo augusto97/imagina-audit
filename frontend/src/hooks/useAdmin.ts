@@ -152,9 +152,9 @@ export function useAdmin() {
     } catch (err) { handleError(err) }
   }, [handleError])
 
-  const refreshPluginVault = useCallback(async (slug: string, force = false) => {
+  const refreshPluginVault = useCallback(async (slug: string, force = false, approved?: string) => {
     try {
-      const res = await api.post('/admin/plugin-vault.php', { slug, force })
+      const res = await api.post('/admin/plugin-vault.php', { slug, force, approved })
       return res.data.data
     } catch (err) { handleError(err) }
   }, [handleError])

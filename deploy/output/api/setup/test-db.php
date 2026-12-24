@@ -14,38 +14,13 @@
  */
 require_once dirname(__DIR__) . '/bootstrap.php';
 
-$installFlag = dirname(__DIR__, 2) . '/data/.installed';
-
-// Mismo guard que install.php (ver explicación allí). Sin esto, si el flag
-// desaparece, este endpoint se vuelve un escáner de puertos interno
-// no-autenticado: cualquiera puede probar conexiones MySQL a host:port
-// arbitrarios y el error de conexión filtra info de reachability.
-function _testDbAlreadyInstalled(string $installFlag): bool {
-    if (is_file($installFlag)) return true;
-    try {
-        $db = Database::getInstance();
-        try {
-            $migrator = new Migrator($db);
-            $migrator->bootstrap();
-            $applied = $migrator->status()['totalApplied'] ?? 0;
-            if ($applied <= 0) return false;
-        } catch (Throwable $e) { return false; }
-        $envHash = function_exists('env') ? env('ADMIN_PASSWORD_HASH', '') : '';
-        if ($envHash !== '') return true;
-        $row = $db->queryOne("SELECT value FROM settings WHERE `key` = 'admin_password_hash'");
-        return $row !== null && !empty($row['value']);
-    } catch (Throwable $e) { return false; }
-}
-
-if (_testDbAlreadyInstalled($installFlag)) {
-    Response::error(Translator::t('setup.done'), 403);
-}
-
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
 $body = Response::getJsonBody();
+// Sin este corte sería un escáner de puertos interno abierto a cualquiera.
+SetupGuard::requireOpen($body);
 $driver = strtolower((string) ($body['driver'] ?? ''));
 
 if (!in_array($driver, ['mysql', 'sqlite'], true)) {
@@ -55,10 +30,14 @@ if (!in_array($driver, ['mysql', 'sqlite'], true)) {
 try {
     if ($driver === 'sqlite') {
         $path = trim((string) ($body['sqlitePath'] ?? ''));
-        if ($path === '') $path = dirname(__DIR__, 3) . '/imagina_audit_data/audit.db';
-        $dir = dirname($path);
-        if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
-            Response::error(Translator::t('setup.sqlite_dir', ['dir' => $dir]), 400);
+        // Sin ruta elegida se prueba en memoria: el archivo lo crea la instalación.
+        if ($path === '') {
+            if (!is_writable(dirname(Database::newSqlitePath(dirname(__DIR__, 2)), 2))) {
+                Response::error(Translator::t('setup.sqlite_dir', ['dir' => 'imagina_audit_data']), 400);
+            }
+            $path = ':memory:';
+        } elseif (!Database::prepareSqliteDir($path)) {
+            Response::error(Translator::t('setup.sqlite_dir', ['dir' => dirname($path)]), 400);
         }
         $pdo = new PDO("sqlite:$path", null, null, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

@@ -199,6 +199,7 @@ try {
                 'cached'    => (bool) ($st['fileExists'] ?? false),
                 'version'   => $st['version'] ?? null,
                 'checkedAt' => $st['checkedAt'] ?? null,
+                'available' => $st['available']['version'] ?? null,
             ];
         }
     } catch (Throwable $e) { /* ignore */ }

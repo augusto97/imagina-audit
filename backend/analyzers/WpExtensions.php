@@ -181,7 +181,7 @@ class WpExtensions {
     }
 
     private static function parseStyle(string $slug, array $response): array {
-        $css = $response['statusCode'] === 200 ? $response['body'] : '';
+        $css = $response['statusCode'] === 200 ? PageLoader::toUtf8($response['body'], '') : '';
         $field = function (string $label) use ($css): ?string {
             return preg_match("/^[ \\t\\/*#@]*$label:[ \\t]*(.+)$/mi", $css, $m) ? trim($m[1], " \t\r*/") : null;
         };

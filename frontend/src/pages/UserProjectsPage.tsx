@@ -113,7 +113,7 @@ export default function UserProjectsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
-                      {p.color && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} aria-hidden="true" />}
+                      {p.color && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden="true" />}
                       <Link to={`/account/projects/${p.id}`} className="truncate after:absolute after:inset-0">{p.name}</Link>
                     </h2>
                     <p className="mt-0.5 truncate text-sm text-[var(--text-secondary)]">{p.domain}</p>

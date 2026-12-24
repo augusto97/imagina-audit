@@ -30,6 +30,8 @@ return [
 
     // Comprobaciones de la pantalla Diagnóstico
     'check_exposure' => 'Carpetas internas cerradas al público',
+    'check_password' => 'Contraseña del panel cambiada',
+    'password_published' => 'Sigue puesta la contraseña que traían las primeras versiones de la app. Cámbiala en Ajustes generales.',
 
     // Salud del sistema (/api/diag.php)
     'sys.php'             => 'Versión de PHP',

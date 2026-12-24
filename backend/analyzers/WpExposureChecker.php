@@ -53,7 +53,7 @@ class WpExposureChecker {
         $slug = null;
         if ($author['statusCode'] >= 300 && $author['statusCode'] < 400) {
             $location = (string) parse_url($author['headers']['location'] ?? '', PHP_URL_PATH);
-            if (preg_match('#/author/([^/]+)/?$#i', $location, $m)) $slug = rawurldecode($m[1]);
+            if (preg_match('#/author/([^/]+)/?$#i', $location, $m)) $slug = PageLoader::toUtf8(rawurldecode($m[1]), '');
         } elseif ($author['statusCode'] === 200 && preg_match('/<body[^>]+class=["\'][^"\']*\bauthor author-([\w.\-]+) author-\d+\b/i', $author['body'], $m)) {
             // La página de autor lleva el usuario en la clase del <body>. Un
             // enlace suelto a /author/ en la portada no demuestra nada.

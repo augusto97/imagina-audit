@@ -92,7 +92,7 @@ class UserAuth {
         $headerToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
 
         if (empty($sessionToken) || empty($headerToken) || !hash_equals($sessionToken, $headerToken)) {
-            Response::error(Translator::t('user_api.csrf_invalid'), 403);
+            Response::error(Translator::t('user_api.csrf_invalid'), 403, ['code' => 'csrf']);
         }
     }
 
@@ -180,15 +180,11 @@ class UserAuth {
      * públicos) no cuentan, y tampoco los informes servidos desde la caché.
      */
     public static function currentMonthAuditCount(int $userId): int {
-        try {
-            $db = Database::getInstance();
-            return (int) $db->scalar(
-                "SELECT COUNT(*) FROM audits WHERE user_id = ? AND source_audit_id IS NULL AND created_at >= ?",
-                [$userId, $db->startOfMonth()]
-            );
-        } catch (Throwable $e) {
-            return 0;
-        }
+        $db = Database::getInstance();
+        return (int) $db->scalar(
+            "SELECT COUNT(*) FROM audits WHERE user_id = ? AND source_audit_id IS NULL AND created_at >= ?",
+            [$userId, $db->startOfMonth()]
+        );
     }
 
     /** Análisis a la vez por cuenta: que una sola no ocupe la cola de todos. */
@@ -196,11 +192,7 @@ class UserAuth {
 
     /** Análisis de este user que esperan turno o están en marcha. */
     public static function pendingAuditCount(int $userId): int {
-        try {
-            $rows = Database::getInstance()->query("SELECT lead_data_json FROM audit_jobs WHERE status IN ('queued', 'running')");
-        } catch (Throwable $e) {
-            return 0;
-        }
+        $rows = Database::getInstance()->query("SELECT lead_data_json FROM audit_jobs WHERE status IN ('queued', 'running')");
         return count(array_filter($rows, fn($r) => (int) (json_decode((string) $r['lead_data_json'], true)['userId'] ?? 0) === $userId));
     }
 
@@ -233,6 +225,18 @@ class UserAuth {
         self::ensureSession();
         $_SESSION['user_pwd'] = Auth::fingerprint($newHash);
         return true;
+    }
+
+    /**
+     * Borra la cuenta. Sus análisis se quedan (son del historial del admin)
+     * pero marcados como privados: sin dueño parecerían de un visitante, y
+     * esos los puede ver cualquiera.
+     */
+    public static function deleteAccount(Database $db, int $userId): void {
+        $db->transaction(function () use ($db, $userId) {
+            $db->execute('UPDATE audits SET user_id = NULL, was_private = 1 WHERE user_id = ?', [$userId]);
+            $db->execute('DELETE FROM users WHERE id = ?', [$userId]);
+        });
     }
 
     /** Cierra solo la sesión de user (deja intacta la de admin). */

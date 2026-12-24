@@ -112,7 +112,7 @@ if ($method === 'GET') {
 if ($method === 'PUT') {
     $body = Response::getJsonBody();
     $projectId = (int) ($body['projectId'] ?? 0);
-    $metricId = trim((string) ($body['metricId'] ?? ''));
+    $metricId = mb_substr(trim((string) ($body['metricId'] ?? '')), 0, 128);
     $status = trim((string) ($body['status'] ?? ''));
     $note = array_key_exists('note', $body) ? trim((string) $body['note']) : null;
 

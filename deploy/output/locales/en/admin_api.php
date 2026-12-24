@@ -176,6 +176,7 @@ return [
     'export.yes' => 'Yes', 'export.no' => 'No',
 
     // ——— Settings: notifications and impact ————————————————————————
+    'settings.current_password'       => 'Enter your current password to change the password or the recovery email.',
     'settings.invalid_adminEmail'     => 'The recovery email is not valid.',
     'settings.invalid_appUrl'         => 'The public address is not valid. Example: https://audit.yourdomain.com',
     'settings.invalid_leadWebhookUrl' => 'The webhook address is not valid. It must start with https://',

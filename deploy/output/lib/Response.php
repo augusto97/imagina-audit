@@ -22,7 +22,7 @@ class Response {
             $response['data'] = $data;
         }
 
-        echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -68,7 +68,7 @@ class Response {
             $response['details'] = $details;
         }
 
-        echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -159,6 +159,16 @@ class Response {
             header('Access-Control-Max-Age: 86400');
         }
         // Si no hay match: sin cabeceras CORS. Mismo-origen sigue funcionando normalmente.
+    }
+
+    /**
+     * Exige que el cuerpo venga como JSON. Un formulario de otra web no puede
+     * enviarlo así sin permiso: evita que inicie una sesión ajena en el navegador.
+     */
+    public static function requireJson(): void {
+        if (!str_starts_with(strtolower(trim((string) ($_SERVER['CONTENT_TYPE'] ?? ''))), 'application/json')) {
+            self::error(Translator::t('api.common.bad_json'), 415);
+        }
     }
 
     /**

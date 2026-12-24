@@ -3,7 +3,7 @@
 
 ---
 
-## 0. SESSION HANDOFF — Estado actual del proyecto (2026-12-24, v2.10.0)
+## 0. SESSION HANDOFF — Estado actual del proyecto (2026-12-24, v2.10.1)
 
 > Esta sección la mantiene Claude al final de cada conversación larga para
 > que la siguiente sesión retome sin reconstruir contexto. Reemplazar
@@ -11,7 +11,7 @@
 
 ### Versión y ramas
 
-- Publicada: **v2.10.0** (recuperar y cambiar contraseñas). La anterior, v2.9.0 (rediseño + seguridad + estabilidad).
+- Publicada: **v2.10.1** (correcciones de la revisión de seguridad). La anterior, v2.10.0 (recuperar y cambiar contraseñas).
 - **Publicar sin preguntar**: el usuario lo pidió el 2026-12-24 («si ya terminaste una versión, publica de una»). Vale para
   versiones terminadas y con toda la verificación de abajo en verde; publicar puede instalarse solo en su servidor. Lo que
   borre datos, cambie una decisión suya o quede a medias se sigue consultando.
@@ -20,7 +20,8 @@
   instalar en `deploy/release-notices.json`.
 - **Publicar:** subir `VERSION` + sección en `CHANGELOG.md` → fusionar a `main` → `.github/workflows/release.yml`
   corre pruebas + build y crea el release (`zip`, `.sha256`, `manifest.json`, `installer.php`). Si el tag existe no
-  hace nada. `ci.yml` corre PHPUnit (SQLite), typecheck, vitest y PHPUnit con MariaDB en ramas de trabajo.
+  hace nada. Son trabajos separados: solo `publish` tiene permiso de escritura y no ejecuta código del proyecto ni de
+  dependencias. Acciones fijadas por commit, `npm ci` y `composer.lock` en git. `ci.yml` corre PHPUnit (SQLite), typecheck, vitest y PHPUnit con MariaDB en ramas de trabajo.
 - `deploy/output/` SÍ está en git: reconstruirlo y confirmarlo con cada entrega.
 - Rama de trabajo: `claude/analyze-wordpress-audit-app-D9hQR`.
 - **Rama `release`** (orphan, zip + README): en transición, luego se retira. Usar un `git worktree` aparte y añadir
@@ -47,7 +48,8 @@
 
 - **DB cross-driver** vía `Database` + Dialects. `$db->setting($k,$v)` es SETTER; leer con `$db->scalar(...)`.
   Placeholders de migración: `{{AUTO_PK}} {{NOW}} {{INT}} {{BOOL}} {{JSON}} {{TEXT_LONG}} {{BLOB}} {{TABLE_OPTIONS}}`.
-  Blobs gzip (JsonStore) SIEMPRE en `{{BLOB}}`. Migraciones 0001–0008.
+  Blobs gzip (JsonStore) SIEMPRE en `{{BLOB}}`. Migraciones 0001–0009. En MySQL una migración cortada continúa donde
+  quedó (tolera 1050/1060/1061) y `traced()` reconecta tras 2006/2013 sin repetir escrituras dudosas.
 - **Cola queue-only**: `audit.php` encola y responde 202; `QueueManager::kickDrain()` (llamada interna firmada,
   `SelfCall`) + `cron/drain-queue.php`; `scan-progress.php` re-kickea. Si la app se actualiza a mitad de un análisis,
   el proceso lo detecta (`appWasUpdated()`) y lo devuelve a la cola sin gastar intento; el instalador automático y el
@@ -66,6 +68,19 @@
 - **Privacidad**: `PublicReport::teaser()` recorta en el servidor el modo gated (solo visitantes sin sesión); cada
   visitante tiene su propia fila aunque el resultado salga de la caché (`AuditCache`, `source_audit_id`); borrar un
   lead borra sus copias; las IP caducan a los 30 días.
+- **Cuentas borradas**: sus informes quedan con `was_private = 1`: nunca se reutilizan ni se listan para otros.
+- **Análisis interno**: `SnapshotModule::apply()` pone o quita ese módulo y recalcula la nota; no repite el análisis.
+- **Asistente de instalación** (`SetupGuard`): cerrado si la app está instalada aunque falte `data/.installed`, y si la base
+  configurada no responde. `deploy/installer.php` deja un código (`data/setup-code.php`) que viaja en `/setup#código`.
+- **Plugin para clientes** (`PluginVault`): `check()` solo anota la versión nueva (`available`); la publica el admin con
+  `refresh($slug, true, $approved)`.
+- **Contraseña de fábrica**: `Auth::usesPublishedPassword()` → aviso rojo en el panel y fallo en Diagnóstico.
+- **Ajustes** (`api/admin/settings.php`): cambiar la contraseña o el correo de recuperación pide `currentPassword`; las
+  claves internas (2FA, cron, secretos, actualizador) no se pueden escribir desde ahí.
+- **Registros**: nunca llevan los valores de las consultas (`Database::describeParams`).
+- **Navegador**: la política de contenido la inyecta `vite.config.ts` al compilar (solo scripts propios: nada de scripts en
+  línea, tampoco en iframes `srcdoc`); `FrameGuard` cierra panel, cuenta y accesos dentro de otra página. Los informes,
+  enlaces compartidos y el widget sí se pueden incrustar.
 - **Avisos**: todo envío pasa por `Outbox` (correo SMTP y webhook firmado, con reintentos, `/admin/notifications`).
   `LeadNotifier` avisa al equipo y al prospecto en ambos modos.
 - **Vigilancia** (`Monitor`, `/admin/monitoring`, página del cliente `/progress/{token}`), **Sitio completo**
@@ -111,12 +126,17 @@
 5. No usar `isset()` para detectar éxito si la función puede devolver null válido (sentinel).
 6. No añadir cleanup en unmount que cancele polling compartido entre componentes (bug v2.3.4).
 7. Los enlaces que salen de la app (correo, webhook) usan `app_url`, nunca la cabecera Host.
+8. Un fallo de la base nunca se convierte en 0, [] o «no existe» si con eso se abre un límite o un permiso.
+9. MySQL compara textos sin distinguir mayúsculas ni tildes: si importa (URL), comparar otra vez en PHP.
 
 ### Pendientes / ideas
 
 - Seguimiento de leads (estados, notas, recordatorios, origen de campaña): el usuario lo descartó por ahora.
 - Firma ed25519 de las versiones: descartada por ahora.
 - Ideas propuestas en 2.9.0, sin hacer hasta que el usuario elija: informe mensual automático en PDF, aviso de caídas, comparativa con competidores en el informe.
+- Revisión de seguridad de diciembre de 2026: revisados permisos y privacidad, actualizador e instalación, navegador y
+  robustez del código. **Sin revisar**: sitios analizados hostiles y descargas, inyección y archivos, abuso y límites; a
+  medias: accesos y sesiones, ataques encadenados. Tampoco se probó nginx real, MySQL de Oracle ni PHP 8.0.
 - Probar PageSpeed en vivo con la clave del usuario (en el sandbox solo se probó con respuestas simuladas).
 
 ---

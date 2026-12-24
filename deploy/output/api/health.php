@@ -1,11 +1,14 @@
 <?php
 /**
  * GET /api/health — Healthcheck del backend
+ *
+ * Sin sesión de admin solo dice si cada pieza funciona: ni versiones ni motor
+ * de base de datos.
  */
 require_once __DIR__ . '/bootstrap.php';
 
 $checks = [
-    'php' => PHP_VERSION,
+    'php' => PHP_VERSION_ID >= 80000,
     'sqlite' => extension_loaded('pdo_sqlite'),
     'curl' => extension_loaded('curl'),
     'dom' => extension_loaded('dom'),
@@ -79,14 +82,21 @@ if (isset($_GET['ready'])) {
     exit;
 }
 
+$isAdmin = false;
+try {
+    $isAdmin = Auth::checkAuth();
+} catch (Throwable $e) { /* sin base de datos no hay sesión que valga */ }
+
 http_response_code($allOk ? 200 : 503);
 Response::success([
     'status' => $allOk ? 'healthy' : 'degraded',
     'checks' => $checks,
+    'timestamp' => date('c'),
+] + ($isAdmin ? [
+    'phpVersion' => PHP_VERSION,
     'db' => [
         'driver' => $dbDriver,
         'pingMs' => $dbPingMs,
         'migrationsPending' => $migrationsPending,
     ],
-    'timestamp' => date('c'),
-]);
+] : []));

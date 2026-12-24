@@ -329,9 +329,15 @@ $run(Translator::t('diagnostics.check_exposure'), function () {
     $r = ExposureCheck::run(dirname(__DIR__, 2), QueueManager::appBaseUrl(), null, true, ExposureCheck::dataTargets(dirname(__DIR__, 2)));
     $bad = $r['exposed'] || $r['envExposed'];
     return [
-        'status' => !$r['reachable'] ? 'skip' : ($bad ? 'fail' : 'ok'),
+        'status' => $bad ? 'fail' : ($r['unverified'] ? 'warn' : ($r['reachable'] ? 'ok' : 'skip')),
         'detail' => $r,
     ];
+});
+
+// ─── Contraseña del panel ───────────────────────────────────────────
+$run(Translator::t('diagnostics.check_password'), function () {
+    $published = Auth::usesPublishedPassword();
+    return ['status' => $published ? 'fail' : 'ok', 'detail' => $published ? ['message' => Translator::t('diagnostics.password_published')] : null];
 });
 
 $summary = [

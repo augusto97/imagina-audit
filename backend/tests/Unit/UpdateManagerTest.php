@@ -34,6 +34,8 @@ final class UpdateManagerTest extends TestCase
     private string $app;
     private string $work;
     private array $healthResult;
+    /** El proceso muere al comprobar la versión nueva. */
+    private bool $dieOnHealth = false;
     private array $migrated = [];
     private float|false $diskFree = 50e9;
 
@@ -152,7 +154,7 @@ final class UpdateManagerTest extends TestCase
                 file_put_contents($p, 'dump');
                 return $p;
             },
-            'health' => fn(string $v) => $this->healthResult,
+            'health' => fn(string $v) => $this->dieOnHealth ? throw new Error('proceso cortado') : $this->healthResult,
             'diskFree' => fn(string $p) => $this->diskFree,
             'inodesFree' => fn(string $p) => null,
             'dbSize' => fn() => 1000,
@@ -367,7 +369,7 @@ final class UpdateManagerTest extends TestCase
         copy(dirname(__DIR__, 2) . '/update-rescue.php', $this->app . '/update-rescue.php');
         file_put_contents($this->app . '/.env', "UPDATE_WORK_DIR={$this->work}\n", FILE_APPEND);
         $runner = $this->base . '/run-rescue.php';
-        file_put_contents($runner, '<?php $_GET = ["token" => $argv[1], "format" => "json"]; include ' . var_export($this->app . '/update-rescue.php', true) . ';');
+        file_put_contents($runner, '<?php $_GET = $_REQUEST = ["token" => $argv[1], "format" => "json"]; $_SERVER["REQUEST_METHOD"] = $argv[2] ?? "GET"; include ' . var_export($this->app . '/update-rescue.php', true) . ';');
 
         $bad = shell_exec(PHP_BINARY . ' ' . escapeshellarg($runner) . ' tokenmalo');
         $this->assertStringContainsString('token', (string) $bad);
@@ -377,6 +379,46 @@ final class UpdateManagerTest extends TestCase
         $this->assertStringContainsString('"success":true', (string) $out);
         $this->assertOldVersionIntact();
         $this->assertSame('rolled_back', $um->readState()['status']);
+    }
+
+    #[Test]
+    public function without_token_the_rescue_needs_time_and_a_button(): void
+    {
+        $this->healthResult = ['reachable' => false, 'ok' => false, 'detail' => 'sin loopback'];
+        $um = $this->manager($this->makeRelease());
+        $this->runUntilSettled($um);
+        copy(dirname(__DIR__, 2) . '/update-rescue.php', $this->app . '/update-rescue.php');
+        file_put_contents($this->app . '/.env', "UPDATE_WORK_DIR={$this->work}\n", FILE_APPEND);
+        $runner = $this->base . '/run-rescue.php';
+        file_put_contents($runner, '<?php $_GET = $_REQUEST = []; $_SERVER["REQUEST_METHOD"] = $argv[1]; include ' . var_export($this->app . '/update-rescue.php', true) . ';');
+        $run = fn(string $method) => (string) shell_exec(PHP_BINARY . ' ' . escapeshellarg($runner) . " $method");
+
+        $this->assertStringContainsString('15 minutos', $run('POST'));
+        $this->assertSame('NEW-INDEX', file_get_contents($this->app . '/index.html'), 'recién cambiada, sin token no');
+
+        $file = "{$this->work}/state.json";
+        $state = json_decode((string) file_get_contents($file), true);
+        file_put_contents($file, json_encode(['switchedAt' => time() - 1000] + $state));
+        $this->assertStringContainsString('<form method="post">', $run('GET'));
+        $this->assertSame('NEW-INDEX', file_get_contents($this->app . '/index.html'), 'abrir la dirección no cambia nada');
+        $run('POST');
+        $this->assertOldVersionIntact();
+    }
+
+    #[Test]
+    public function a_switch_cut_short_is_finished_by_the_first_visit(): void
+    {
+        // El proceso muere justo después de cambiar los archivos: no llegó a comprobar nada.
+        $this->dieOnHealth = true;
+        $um = $this->manager($this->makeRelease());
+        try {
+            $this->runUntilSettled($um);
+        } catch (Error $e) {
+            $this->assertSame('proceso cortado', $e->getMessage());
+        }
+        $this->assertSame('switched', $um->readState()['status']);
+        $um->maintenance();
+        $this->assertSame('completed', $um->readState()['status']);
     }
 
     #[Test]

@@ -46,7 +46,7 @@ if ($method === 'GET') {
 
 if ($method === 'POST') {
     $body = Response::getJsonBody();
-    $name = trim((string) ($body['name'] ?? ''));
+    $name = mb_substr(trim((string) ($body['name'] ?? '')), 0, 128);
     $limit = (int) ($body['monthlyLimit'] ?? 0);
     $maxProjects = (int) ($body['maxProjects'] ?? 0);
     $description = trim((string) ($body['description'] ?? ''));
@@ -76,7 +76,7 @@ if ($method === 'PUT') {
     $id = (int) ($body['id'] ?? 0);
     if ($id === 0) Response::error(Translator::t('admin_api.common.id_required'), 400);
 
-    $name = trim((string) ($body['name'] ?? ''));
+    $name = mb_substr(trim((string) ($body['name'] ?? '')), 0, 128);
     $limit = (int) ($body['monthlyLimit'] ?? 0);
     $maxProjects = (int) ($body['maxProjects'] ?? 0);
     $description = trim((string) ($body['description'] ?? ''));

@@ -118,8 +118,11 @@ class Migrator
         try {
             $rows = $this->db->query("SELECT version, name, applied_at FROM schema_migrations ORDER BY version");
             return $rows;
-        } catch (Throwable $e) {
-            return [];
+        } catch (PDOException $e) {
+            // Solo «la tabla no existe» significa que no hay ninguna. Con cualquier
+            // otro error, decir [] haría repetir todas las migraciones.
+            if (($e->errorInfo[1] ?? null) === 1146 || str_contains($e->getMessage(), 'no such table')) return [];
+            throw $e;
         }
     }
 
@@ -180,10 +183,20 @@ class Migrator
         if (basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === 'update-migrate.php') {
             $this->waitForRunningScans();
         }
+        if (!$this->pending()) return [];
+        // Tras actualizar llegan varias visitas a la vez: que migre solo una.
+        $lock = $this->driver === 'mysql' ? 'migrate_' . md5((string) $this->db->scalar('SELECT DATABASE()')) : null;
+        if ($lock !== null && (int) $this->db->scalar('SELECT GET_LOCK(?, 30)', [$lock]) !== 1) {
+            throw new RuntimeException('Another process is applying the migrations');
+        }
         $applied = [];
-        foreach ($this->pending() as $mig) {
-            $this->applyMigration($mig);
-            $applied[] = sprintf('%04d_%s', $mig['version'], $mig['name']);
+        try {
+            foreach ($this->pending() as $mig) {
+                $this->applyMigration($mig);
+                $applied[] = sprintf('%04d_%s', $mig['version'], $mig['name']);
+            }
+        } finally {
+            if ($lock !== null) $this->db->scalar('SELECT RELEASE_LOCK(?)', [$lock]);
         }
         return $applied;
     }
@@ -297,7 +310,13 @@ class Migrator
                     'CREATE $1INDEX ',
                     $stmt
                 ) ?? $stmt;
-                $pdo->exec($stmt);
+                try {
+                    $pdo->exec($stmt);
+                } catch (PDOException $e) {
+                    // Tabla, columna o índice que ya están: la migración se cortó
+                    // a la mitad la vez anterior. Se sigue desde ahí.
+                    if (!in_array($e->errorInfo[1] ?? null, [1050, 1060, 1061], true)) throw $e;
+                }
             }
             // MySQL DDL es autocommit — no podemos meter el INSERT a
             // schema_migrations en la misma transacción que el schema.

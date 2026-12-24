@@ -68,7 +68,7 @@ final class Housekeeping {
     /** @return array<string, ?array> Estado de cada plugin, o null si no se pudo descargar. */
     public static function pluginVault(): array {
         $results = [];
-        foreach (array_keys(PluginVault::catalog()) as $slug) $results[$slug] = PluginVault::refresh($slug);
+        foreach (array_keys(PluginVault::catalog()) as $slug) $results[$slug] = PluginVault::check($slug);
         CronHealth::markRun('refresh-plugin-vault', null, implode(',', array_map(fn($slug) => $slug . '=' . ($results[$slug] ? 'ok' : 'fail'), array_keys($results))));
         return $results;
     }
@@ -146,6 +146,7 @@ final class Housekeeping {
             $count = fn() => count(glob("$root/logs/*.log") ?: []);
             $before = $count();
             Logger::rotate();
+            Logger::scrubOldValues();
             return max(0, $before - $count());
         });
 

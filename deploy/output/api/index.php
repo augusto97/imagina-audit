@@ -17,6 +17,7 @@ spl_autoload_register(function (string $class) {
     $paths = [
         dirname(__DIR__) . '/lib/' . $class . '.php',
         dirname(__DIR__) . '/lib/db/' . $class . '.php',
+        dirname(__DIR__) . '/lib/providers/' . $class . '.php',
         dirname(__DIR__) . '/analyzers/' . $class . '.php',
     ];
 
@@ -254,5 +255,10 @@ switch ($endpoint) {
         break;
 
     default:
+        // Las que no están en la lista: mismo nombre que su archivo.
+        if (preg_match('#^[a-z0-9-]+(?:/[a-z0-9-]+)?$#', $endpoint) && !in_array($endpoint, ['index', 'bootstrap'], true) && is_file(__DIR__ . "/$endpoint.php")) {
+            require __DIR__ . "/$endpoint.php";
+            break;
+        }
         Response::error(Translator::t('api.common.endpoint_not_found'), 404);
 }

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
-import { Routes, Route, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
+import FrameGuard from './components/FrameGuard'
 import { Toaster } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import HomePage from './pages/HomePage'
@@ -51,25 +52,27 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/results/:auditId" element={<ResultsPage />} />
             <Route path="/compare" element={<ComparePage />} />
-            <Route path="/admin/forgot-password" element={<ForgotPasswordPage admin />} />
-            <Route path="/admin/reset-password" element={<ResetPasswordPage admin />} />
-            <Route path="/admin/*" element={<AdminPage />} />
-            <Route path="/login" element={<UserLoginPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/account" element={<UserAccountPage />} />
-            <Route path="/account/projects" element={<UserProjectsPage />} />
-            <Route path="/account/projects/:id" element={<UserProjectDetailPage />} />
-            <Route path="/account/audits/:id" element={<UserAuditViewPage view="detail" />} />
-            <Route path="/account/audits/:id/report" element={<UserAuditViewPage view="report" />} />
-            <Route path="/account/audits/:id/internal" element={<UserAuditViewPage view="internal" />} />
-            <Route path="/account/audits/:id/waterfall" element={<UserAuditViewPage view="waterfall" />} />
+            <Route element={<FrameGuard><Outlet /></FrameGuard>}>
+              <Route path="/admin/forgot-password" element={<ForgotPasswordPage admin />} />
+              <Route path="/admin/reset-password" element={<ResetPasswordPage admin />} />
+              <Route path="/admin/*" element={<AdminPage />} />
+              <Route path="/setup" element={<SetupPage />} />
+              <Route path="/login" element={<UserLoginPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/account" element={<UserAccountPage />} />
+              <Route path="/account/projects" element={<UserProjectsPage />} />
+              <Route path="/account/projects/:id" element={<UserProjectDetailPage />} />
+              <Route path="/account/audits/:id" element={<UserAuditViewPage view="detail" />} />
+              <Route path="/account/audits/:id/report" element={<UserAuditViewPage view="report" />} />
+              <Route path="/account/audits/:id/internal" element={<UserAuditViewPage view="internal" />} />
+              <Route path="/account/audits/:id/waterfall" element={<UserAuditViewPage view="waterfall" />} />
+            </Route>
             <Route path="/shared/:token" element={<SharedProjectPage />} />
             <Route path="/waterfall/:token" element={<SharedWaterfallPage />} />
             <Route path="/progress/:token" element={<ProgressPage />} />
             <Route path="/site/:token" element={<SharedSitePage />} />
             <Route path="/proposal/:token" element={<ProposalPage />} />
-            <Route path="/setup" element={<SetupPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>

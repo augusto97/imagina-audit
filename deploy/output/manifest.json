@@ -1,7 +1,7 @@
 {
     "name": "imagina-audit",
-    "version": "2.10.0",
-    "builtAt": "2026-12-24T02:55:14+00:00",
+    "version": "2.10.1",
+    "builtAt": "2026-12-24T06:12:28+00:00",
     "minPhp": "8.0.0",
     "requiredExtensions": [
         "curl",
@@ -30,11 +30,12 @@
         "update-rescue.php",
         "widget"
     ],
-    "fileCount": 413,
-    "uncompressedBytes": 4924879,
+    "fileCount": 416,
+    "uncompressedBytes": 4954175,
     "htaccessSha256": "1c1ff02cc06a64b01d048822426d21ba0697394168c27225f49b882d7aeb9a27",
     "autoInstall": true,
     "notices": [
-        "Después de instalarla, abre Ajustes generales → Contraseña del panel y comprueba que el correo de recuperación es el tuyo: ahí llegará el enlace si olvidas la contraseña. Los enlaces se envían con el correo que tengas configurado en Avisos y correo."
+        "Si después de instalarla el panel muestra un aviso rojo sobre la contraseña, cámbiala ese mismo día.",
+        "Las versiones nuevas del plugin de análisis interno ya no se publican solas: te avisamos en Plugin de análisis interno y tú decides cuándo las reciben tus clientes."
     ]
 }

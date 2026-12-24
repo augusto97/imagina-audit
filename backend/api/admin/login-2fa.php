@@ -18,7 +18,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error(Translator::t('api.common.method_not_allowed'), 405);
 }
 
-Auth::ensureSession();
+// Sin cookie no hay nada que validar, y abrir una sesión nueva pisaría la que
+// tuviera el navegador: es lo que llega cuando lo pide otra web.
+if (Auth::hasSession()) Auth::ensureSession();
 
 // ─── Validar estado pending ─────────────────────────────────────────
 if (empty($_SESSION['pending_2fa']) || $_SESSION['pending_2fa'] !== true) {

@@ -169,10 +169,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
     $body = Response::getJsonBody();
 
+    // La contraseña y el correo que la recupera dan acceso para siempre: con una
+    // sesión que se quedó abierta no basta.
+    $savedEmail = (string) Database::getInstance()->scalar("SELECT value FROM settings WHERE `key` = 'admin_email'");
+    $newEmail = is_string($body['adminEmail'] ?? null) ? trim($body['adminEmail']) : $savedEmail;
+    if (!empty($body['adminPassword']) || ($savedEmail !== '' && $newEmail !== $savedEmail)) {
+        if (!RateLimiter::allow('admin-password', RateLimiter::ip(), 10, 900)) {
+            Response::error(Translator::t('user_api.password.too_many'), 429);
+        }
+        $given = $body['currentPassword'] ?? null;
+        if (!is_string($given) || !password_verify($given, Auth::passwordHash())) {
+            Response::error(Translator::t('admin_api.settings.current_password'), 400);
+        }
+        RateLimiter::clear('admin-password', RateLimiter::ip());
+    }
+
     try {
         $texts = [];
         foreach ($body as $key => $value) {
-            if ($key === 'textsLang') continue;
+            if ($key === 'textsLang' || $key === 'currentPassword') continue;
             if ($key === 'salesMessages' && is_array($value)) {
                 foreach ($value as $id => $text) $texts["sales_$id"] = $text;
                 continue;
@@ -240,6 +255,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
 
             // Convertir camelCase a snake_case para la DB
             $dbKey = strtolower(preg_replace('/[A-Z]/', '_$0', $key));
+
+            // Lo que tiene su propia pantalla y sus propias comprobaciones (2FA,
+            // claves internas, actualizador) no se escribe desde aquí.
+            if (preg_match('/^(admin_?2fa|admin_password|cron_|self_call_|update_|plugin_vault_|public_texts_)|secret|token/', $dbKey)) continue;
 
             if (PublicTexts::isText($dbKey) && is_scalar($value)) {
                 $texts[$dbKey] = $value;
