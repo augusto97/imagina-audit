@@ -1,7 +1,7 @@
 {
     "name": "imagina-audit",
-    "version": "2.8.0",
-    "builtAt": "2026-12-23T10:31:12+00:00",
+    "version": "2.8.1",
+    "builtAt": "2026-12-24T02:02:36+00:00",
     "minPhp": "8.0.0",
     "requiredExtensions": [
         "curl",
@@ -31,10 +31,8 @@
         "widget"
     ],
     "fileCount": 400,
-    "uncompressedBytes": 5212906,
+    "uncompressedBytes": 5212539,
     "htaccessSha256": "1c1ff02cc06a64b01d048822426d21ba0697394168c27225f49b882d7aeb9a27",
     "autoInstall": true,
-    "notices": [
-        "La nota se calcula con una fórmula nueva: los informes guardados cambiarán de puntuación. No hay que hacer nada, se recalculan solos."
-    ]
+    "notices": []
 }

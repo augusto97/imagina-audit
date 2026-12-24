@@ -34,6 +34,16 @@ jobs:
         working-directory: frontend
         run: npm test
 
+  # El paquete que se entrega, en un Apache real con sus .htaccess.
+  apache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar el paquete en Apache
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq apache2 libapache2-mod-php php-sqlite3 php-curl php-mbstring php-xml
+          sudo bash deploy/smoke-apache.sh deploy/output
+
   # Migraciones, copias de seguridad y permisos contra MariaDB real.
   mariadb:
     runs-on: ubuntu-latest

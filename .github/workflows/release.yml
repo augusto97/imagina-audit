@@ -65,6 +65,13 @@ jobs:
         if: steps.ver.outputs.exists == 'false'
         run: bash deploy/build.sh
 
+      # Con los .htaccess de verdad: si falla, no se publica nada.
+      - name: Probar el paquete en Apache
+        if: steps.ver.outputs.exists == 'false'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq apache2 libapache2-mod-php php-sqlite3 php-curl php-mbstring php-xml
+          sudo bash deploy/smoke-apache.sh deploy/output
+
       - name: Empaquetar
         if: steps.ver.outputs.exists == 'false'
         run: |

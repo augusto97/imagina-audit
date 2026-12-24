@@ -9,5 +9,9 @@
     "notices": [
       "La nota se calcula con una fórmula nueva: los informes guardados cambiarán de puntuación. No hay que hacer nada, se recalculan solos."
     ]
+  },
+  "2.8.1": {
+    "autoInstall": true,
+    "notices": []
   }
 }

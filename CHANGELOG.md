@@ -5,6 +5,14 @@ Cada versión se publica automáticamente como GitHub Release al fusionar a
 correspondiente de este archivo. El historial anterior a v2.6.0 está en el
 README de la rama `release`.
 
+## v2.8.1
+
+Corrección urgente para servidores con Apache u OpenLiteSpeed. Instálala cuanto antes.
+
+- **Los enlaces de los informes vuelven a abrir.** En la 2.8.0, al abrir el enlace de un informe (desde el correo, WhatsApp o recargando la página) se quedaba en «Cargando…».
+- **El widget funciona en otros dominios.** El navegador rechazaba las respuestas de la app cuando el widget estaba en una web distinta.
+- Cada versión se prueba ahora en un Apache real antes de publicarse.
+
 ## v2.8.0
 
 Versión grande: copias de seguridad fiables, una nota que refleja los problemas reales, informe y panel renovados y herramientas nuevas para vender mantenimiento.
