@@ -11,10 +11,10 @@
 
 ### Versión y ramas
 
-- Publicada: **v2.9.0** (rediseño + seguridad + estabilidad).
-- **v2.10.0** (recuperar y cambiar contraseñas) terminada en la rama de trabajo. Comprobar con `git log origin/main` qué
-  se publicó: `main` solo se actualiza cuando el usuario lo autoriza para esa versión (publicar puede instalarse solo en
-  su servidor).
+- Publicada: **v2.10.0** (recuperar y cambiar contraseñas). La anterior, v2.9.0 (rediseño + seguridad + estabilidad).
+- **Publicar sin preguntar**: el usuario lo pidió el 2026-12-24 («si ya terminaste una versión, publica de una»). Vale para
+  versiones terminadas y con toda la verificación de abajo en verde; publicar puede instalarse solo en su servidor. Lo que
+  borre datos, cambie una decisión suya o quede a medias se sigue consultando.
 - Versión: fuente única en el archivo **`VERSION`** (raíz). `deploy/build.sh` la copia al paquete y genera
   `lib/BuildInfo.php`; `AppVersion::current()` la lee. Notas en **`CHANGELOG.md`** (`## vX.Y.Z`) y avisos previos a
   instalar en `deploy/release-notices.json`.
