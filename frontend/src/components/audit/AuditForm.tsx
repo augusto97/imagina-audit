@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Globe, User, Mail, Phone, Search } from 'lucide-react'
+import { Check, Globe, User, Mail, Phone, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Card, CardContent } from '@/components/ui/card'
@@ -98,8 +98,8 @@ export default function AuditForm() {
   }
 
   return (
-    <Card className="mx-auto w-full max-w-lg shadow-lg border-[var(--border-default)]">
-      <CardContent className="p-6 sm:p-8">
+    <Card className="mx-auto w-full max-w-xl text-left shadow-[var(--shadow-raised)] lg:mx-0">
+      <CardContent className="p-5 sm:p-7">
         <form ref={formRef} onSubmit={onSubmit} className="space-y-4" noValidate>
           <Field
             {...bind('url')}
@@ -141,11 +141,11 @@ export default function AuditForm() {
           </Button>
 
           {/* Micro-copy */}
-          <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-[var(--text-tertiary)]">
+          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-[var(--text-secondary)]">
             {microItems.map((item) => (
-              <span key={item}>{item}</span>
+              <li key={item} className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 shrink-0 text-emerald-700" strokeWidth={2.5} aria-hidden="true" />{item}</li>
             ))}
-          </div>
+          </ul>
         </form>
       </CardContent>
     </Card>

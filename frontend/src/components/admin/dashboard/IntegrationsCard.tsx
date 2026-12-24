@@ -20,14 +20,14 @@ export function IntegrationsCard({
 }) {
   const { t, i18n } = useTranslation()
   return (
-    <Card className="border-0 shadow-sm">
-      <CardHeader className="pb-2">
+    <Card className="h-full">
+      <CardHeader>
         <CardTitle className="text-base">{t('dashboard.section_integrations')}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="px-3">
         <MetricRow
           to="/admin/leads"
-          icon={<Database className="h-4 w-4 text-emerald-700" strokeWidth={1.5} />}
+          icon={<Database className="h-4 w-4" strokeWidth={1.5} />}
           label={t('dashboard.integrations_snapshots_label')}
           value={String(snapshots.connected)}
           hint={snapshots.connected > 0
@@ -36,7 +36,7 @@ export function IntegrationsCard({
         />
         <MetricRow
           to="/admin/vulnerabilities"
-          icon={<ShieldAlert className="h-4 w-4 text-red-700" strokeWidth={1.5} />}
+          icon={<ShieldAlert className="h-4 w-4" strokeWidth={1.5} />}
           label={t('dashboard.integrations_cves_label')}
           value={String(vulnerabilities.total)}
           hint={vulnerabilities.lastUpdate
@@ -45,7 +45,7 @@ export function IntegrationsCard({
         />
         <MetricRow
           to="/admin/retention"
-          icon={<Pin className="h-4 w-4 fill-amber-500 text-amber-800" strokeWidth={1.5} />}
+          icon={<Pin className="h-4 w-4" strokeWidth={1.5} />}
           label={t('dashboard.integrations_pinned_label')}
           value={String(pinned)}
           hint={pinned > 0
@@ -69,14 +69,14 @@ function MetricRow({
   return (
     <Link
       to={to}
-      className="flex items-center gap-3 rounded-lg border border-[var(--border-default)] bg-white px-3 py-2.5 transition-colors hover:border-[var(--text-tertiary)]"
+      className="flex items-center gap-3.5 rounded-xl px-3 py-3.5 transition-colors hover:bg-[var(--bg-secondary)]"
     >
-      <div className="shrink-0">{icon}</div>
+      <span className="icon-tile h-9 w-9 rounded-[10px]">{icon}</span>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-xs font-medium text-[var(--text-secondary)]">{label}</div>
-        <div className="truncate text-[10px] text-[var(--text-tertiary)]">{hint}</div>
+        <div className="text-sm font-medium text-[var(--text-primary)]">{label}</div>
+        <div className="mt-0.5 text-xs text-[var(--text-secondary)]">{hint}</div>
       </div>
-      <div className="shrink-0 text-xl font-bold text-[var(--text-primary)] tabular-nums">{value}</div>
+      <div className="shrink-0 text-xl font-semibold text-[var(--text-primary)] tabular-nums">{value}</div>
     </Link>
   )
 }

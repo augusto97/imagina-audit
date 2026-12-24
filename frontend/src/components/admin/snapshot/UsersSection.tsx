@@ -30,7 +30,7 @@ export default function UsersSection({ report }: { report: SnapshotReport }) {
 
       <div className="mb-4 overflow-hidden rounded-lg border border-[var(--border-default)]">
         <table className="w-full text-xs">
-          <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+          <thead className="table-head">
             <tr>
               <th className="px-3 py-2">{t('report.snap_col_role')}</th>
               <th className="px-3 py-2">{t('report.snap_col_slug')}</th>
@@ -44,7 +44,7 @@ export default function UsersSection({ report }: { report: SnapshotReport }) {
               return (
                 <tr key={r.slug} className={isAdmin ? 'bg-amber-50/40' : 'hover:bg-[var(--bg-secondary)]'}>
                   <td className="px-3 py-1.5 font-medium">{r.name}</td>
-                  <td className="px-3 py-1.5 font-mono text-[10px] text-[var(--text-tertiary)]">{r.slug}</td>
+                  <td className="px-3 py-1.5 font-mono text-[11px] text-[var(--text-tertiary)]">{r.slug}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums font-semibold">{r.userCount}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums text-[var(--text-tertiary)]">{r.capCount}</td>
                 </tr>

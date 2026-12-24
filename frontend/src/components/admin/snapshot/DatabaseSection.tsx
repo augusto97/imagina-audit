@@ -57,7 +57,7 @@ export default function DatabaseSection({ report }: { report: SnapshotReport }) 
       </h4>
       <div className="relative mb-4 overflow-x-auto rounded-lg border border-[var(--border-default)]">
         <table className="w-full text-xs">
-          <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+          <thead className="table-head">
             <tr>
               <th className="px-3 py-2">{t('report.snap_col_table')}</th>
               <th className="px-3 py-2 text-right">{t('report.snap_col_rows')}</th>
@@ -73,11 +73,11 @@ export default function DatabaseSection({ report }: { report: SnapshotReport }) 
                 <td className="px-3 py-1.5 text-right tabular-nums">{formatRows(Number(tbl.rows ?? 0))}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums font-medium">{Number(tbl.sizeMb ?? 0)} MB</td>
                 <td className="px-3 py-1.5">
-                  <span className={`font-mono text-[10px] ${String(tbl.engine).toLowerCase() === 'myisam' ? 'text-amber-800' : 'text-[var(--text-secondary)]'}`}>
+                  <span className={`font-mono text-[11px] ${String(tbl.engine).toLowerCase() === 'myisam' ? 'text-amber-800' : 'text-[var(--text-secondary)]'}`}>
                     {String(tbl.engine || '—')}
                   </span>
                 </td>
-                <td className="px-3 py-1.5 text-[10px] text-[var(--text-tertiary)]">{String(tbl.collation || '—')}</td>
+                <td className="px-3 py-1.5 text-[11px] text-[var(--text-tertiary)]">{String(tbl.collation || '—')}</td>
               </tr>
             ))}
           </tbody>
@@ -95,7 +95,7 @@ export default function DatabaseSection({ report }: { report: SnapshotReport }) 
           </p>
           <div className="flex flex-wrap gap-1">
             {report.database.myisamTables.map((tbl) => (
-              <code key={tbl.name} className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px]">{tbl.name}</code>
+              <code key={tbl.name} className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px]">{tbl.name}</code>
             ))}
           </div>
         </div>
@@ -112,7 +112,7 @@ export default function DatabaseSection({ report }: { report: SnapshotReport }) 
 function InfoBox({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="rounded-lg border border-[var(--border-default)] px-3 py-2">
-      <div className="text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">{label}</div>
+      <div className="text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">{label}</div>
       <div className={`text-sm font-medium text-[var(--text-primary)] ${mono ? 'font-mono' : ''}`}>{value}</div>
     </div>
   )

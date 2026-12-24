@@ -30,6 +30,7 @@ spl_autoload_register(function (string $class) {
 try {
     $db = Database::getInstance();
     $path = Backup::create($db);
+    CronHealth::markRun('backup', null, basename($path)); // así no la repite el cron de la cola
     $sizeMb = round(filesize($path) / 1024 / 1024, 2);
     $line = sprintf('[%s] OK driver=%s file=%s size=%sMB', date('c'), $db->driver(), basename($path), $sizeMb);
     Logger::info($line);

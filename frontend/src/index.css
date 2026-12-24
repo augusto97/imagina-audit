@@ -72,6 +72,15 @@
 
   --radius: 16px;
   --radius-sm: 10px;
+
+  /* Superficies: borde casi invisible + dos sombras cortas. Da relieve sin
+     que la página parezca una tabla de cajas. */
+  --canvas: #F6F7F9;
+  --ink: #0B1220;
+  --border-card: rgb(15 23 42 / 0.08);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 6px 20px -8px rgb(15 23 42 / 0.08);
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.05), 0 12px 32px -10px rgb(15 23 42 / 0.16);
+  --shadow-float: 0 2px 6px rgb(15 23 42 / 0.05), 0 32px 64px -20px rgb(15 23 42 / 0.24);
 }
 
 /* === Estilos base === */
@@ -86,34 +95,78 @@ body {
   padding: 0;
 }
 
-/* === Glass card === */
-.glass-card {
-  background: var(--bg-glass);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border-default);
+/* Títulos más apretados y sin una palabra suelta en la última línea. */
+h1, h2, h3 { letter-spacing: -0.018em; text-wrap: balance; }
+h1 { letter-spacing: -0.028em; }
+p { text-wrap: pretty; }
+::selection { background: color-mix(in srgb, var(--accent-primary) 28%, white); }
+
+/* === Superficies === */
+.surface {
+  background: #fff;
+  border: 1px solid var(--border-card);
   border-radius: var(--radius);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--shadow-card);
 }
 
-/* === Glow === */
-.glow {
-  box-shadow: 0 4px 20px var(--accent-glow);
+/* Cuadro de icono con el color de marca */
+.table-head { background: var(--bg-secondary); color: var(--text-secondary); font-size: 0.75rem; text-align: left; }
+.table-head th { font-weight: 500; white-space: nowrap; }
+
+.icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent-strong);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 9%, white), color-mix(in srgb, var(--accent-primary) 16%, white));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-primary) 20%, transparent);
 }
 
-.glow-hover:hover {
-  box-shadow: 0 4px 24px var(--accent-glow);
-}
-
-/* === Gradiente hero === */
+/* === Fondos === */
+/* Luz de color de marca arriba y una trama de puntos que se desvanece. */
 .hero-gradient {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 7%, white) 0%, #FFFFFF 100%);
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(60rem 28rem at 12% -12%, color-mix(in srgb, var(--accent-primary) 20%, transparent), transparent 70%),
+    radial-gradient(48rem 26rem at 92% -4%, color-mix(in srgb, var(--accent-yellow) 26%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 6%, white) 0%, #fff 85%);
 }
+.hero-gradient::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgb(15 23 42 / 0.13) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(180deg, #000, transparent 62%);
+}
+
+/* Banda oscura para el cierre del informe */
+.ink-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  color: #fff;
+  background:
+    radial-gradient(36rem 20rem at 14% 0%, color-mix(in srgb, var(--accent-primary) 48%, transparent), transparent 70%),
+    radial-gradient(28rem 18rem at 96% 110%, color-mix(in srgb, var(--accent-primary) 34%, transparent), transparent 70%),
+    var(--ink);
+  box-shadow: var(--shadow-raised);
+  /* El color de marca, aclarado para leerse sobre oscuro */
+  --accent-strong: color-mix(in srgb, var(--accent-primary) 45%, white);
+}
+.ink-panel .highlight-yellow { background-image: linear-gradient(transparent 88%, var(--accent-yellow) 88%); }
 
 /* === Subrayado decorativo amarillo (estilo Imagina WP) === */
 .highlight-yellow {
   background-image: linear-gradient(transparent 60%, var(--accent-yellow) 60%);
   background-size: 100% 100%;
   padding: 0 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* === Scrollbar personalizado === */
@@ -166,6 +219,15 @@ body {
 @keyframes gauge { from { stroke-dashoffset: var(--gauge-length); } }
 .gauge-arc { animation: gauge 0.9s ease-out; }
 
+@keyframes float-in {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.animate-float-in { animation: float-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both; }
+
+@keyframes grow-x { from { transform: scaleX(0); } }
+.animate-grow-x { transform-origin: left; animation: grow-x 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
 @keyframes slide-in-left {
   from { transform: translateX(-100%); }
   to { transform: none; }
@@ -177,6 +239,18 @@ body {
   outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
 }
+/* Los campos ya marcan el foco con borde y halo: dos anillos se veían dobles. */
+[data-slot="input"]:focus-visible, [data-slot="textarea"]:focus-visible, [data-slot="select-trigger"]:focus-visible { outline: none; }
+
+/* === Ventanas y menús que aparecen === */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.97) translateY(4px); } }
+[data-slot="dialog-overlay"][data-state="open"] { animation: fade-in 0.15s ease-out; }
+/* Aire entre la etiqueta y su campo, esté o no dentro de una rejilla. */
+label + [data-slot="input"], label + [data-slot="textarea"], label + [data-slot="select-trigger"], label + div > [data-slot="input"]:first-child { margin-top: 6px; }
+
+[data-slot="dialog-content"][data-state="open"] { animation: pop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+[data-slot="select-content"][data-state="open"], [data-slot="tooltip-content"] { animation: fade-in 0.12s ease-out; }
 
 /* === Enlace para saltar al contenido === */
 .skip-link {

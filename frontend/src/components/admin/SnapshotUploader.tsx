@@ -169,7 +169,7 @@ export default function SnapshotUploader({ auditId, onChange }: Props) {
                 <Download className="h-3 w-3" strokeWidth={2} />
                 {t('settings.uploader_plugin_download')}
               </a>
-              <span className="text-[10px] text-gray-600">{t('settings.uploader_plugin_download_hint')}</span>
+              <span className="text-[11px] text-gray-600">{t('settings.uploader_plugin_download_hint')}</span>
             </div>
           </div>
           {replaceMode && (

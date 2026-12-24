@@ -143,18 +143,6 @@ export function delta(key: MetricKey, current: number | null | undefined, previo
   return { text, better }
 }
 
-/** Fechas del servidor: 'Y-m-d H:i:s' en UTC (env.php fuerza UTC). */
-export function parseServerDate(s: string | null | undefined): Date | null {
-  if (!s) return null
-  const iso = s.includes('T') ? s : s.replace(' ', 'T') + 'Z'
-  const d = new Date(iso)
-  return isNaN(d.getTime()) ? null : d
-}
-
-export function formatDateTime(s: string | null | undefined, lang: string): string {
-  const d = parseServerDate(s)
-  if (!d) return '—'
-  return d.toLocaleString(lang, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
-}
+export { parseServerDate, formatDateTime } from '@/lib/dates'
 
 export const METRIC_ORDER: MetricKey[] = ['score', 'lcp', 'fcp', 'tbt', 'cls', 'si', 'ttfb', 'requests', 'bytes']

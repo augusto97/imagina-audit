@@ -626,4 +626,60 @@ trait FeatureCases
         $this->assertSame('We take you to page one.', $english['modules'][0]['salesMessage']);
         $this->assertSame('es', Translator::getLang());
     }
+
+    // ─── Tareas de mantenimiento ────────────────────────────────────────
+
+    #[Test]
+    public function maintenance_runs_one_overdue_task_at_a_time(): void
+    {
+        foreach (['update-vulnerabilities', 'vacuum', 'refresh-plugin-vault'] as $task) CronHealth::markRun($task);
+        $this->db->setting('backup_auto_days', '0');
+        $this->db->execute('INSERT INTO rate_limits (ip_address, endpoint, request_time) VALUES (?, ?, ?)', ['x', 'viejo#1', date('Y-m-d H:i:s', time() - 9000)]);
+
+        QueueManager::enqueue('11111111-1111-4111-8111-111111111111', 'https://a.test', [], 'x');
+        $this->assertNull(Housekeeping::tick(), 'con análisis esperando no se hace nada');
+        $this->db->execute('DELETE FROM audit_jobs');
+
+        $this->assertSame('cleanup', Housekeeping::tick());
+        $this->assertSame(0, (int) $this->db->scalar("SELECT COUNT(*) FROM rate_limits WHERE endpoint = 'viejo#1'"));
+        $this->assertStringContainsString('errors=0', (string) CronHealth::getLastRun('cleanup')['note']);
+        $this->assertNull(Housekeeping::tick(), 'ya está hecha');
+    }
+
+    #[Test]
+    public function other_tasks_do_not_alarm_while_the_queue_cron_runs(): void
+    {
+        $this->assertFalse(CronHealth::summary()['overallOk'], 'sin el cron de la cola no se hace nada');
+        CronHealth::markRun('drain-queue');
+        $s = CronHealth::summary();
+        $this->assertTrue($s['overallOk'], 'la cola lanza las demás');
+        $this->assertGreaterThan(0, $s['counts']['never']);
+        $this->db->setting('cron_last_run_cleanup', json_encode(['at' => date('c', time() - 20 * 86400)]));
+        $this->assertFalse(CronHealth::summary()['overallOk'], 'una tarea que dejó de hacerse sí avisa');
+    }
+
+    #[Test]
+    public function automatic_backups_have_their_own_retention(): void
+    {
+        $dir = sys_get_temp_dir() . '/bk-' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        Backup::useDir($dir);
+        try {
+            foreach (['cleanup', 'update-vulnerabilities', 'vacuum', 'refresh-plugin-vault'] as $task) CronHealth::markRun($task);
+            $this->assertSame(7, Housekeeping::backupDays());
+            $this->assertSame('backup', Housekeeping::tick());
+            $this->assertNull(Housekeeping::tick(), 'hasta dentro de una semana no toca otra');
+            $this->assertSame(['auto'], array_column(Backup::list(), 'kind'));
+
+            foreach (range(1, 6) as $i) touch("$dir/auto-2026010{$i}_000000.db.gz", time() - $i * 86400);
+            touch("$dir/20260101_000000.db.gz", time() - 90 * 86400);
+            Backup::rotate();
+            $kinds = array_count_values(array_column(Backup::list(), 'kind'));
+            $this->assertSame(Backup::AUTO_KEEP, $kinds['auto']);
+            $this->assertSame(1, $kinds['manual'], 'las hechas a mano no las borran las automáticas');
+        } finally {
+            Backup::useDir(null);
+            BackupFixtures::removeDir($dir);
+        }
+    }
 }

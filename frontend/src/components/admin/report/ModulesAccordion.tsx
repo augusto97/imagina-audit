@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Blocks, Shield, Gauge, Search, Smartphone, Server, BarChart3, Activity, Database, HelpCircle, AlertCircle, AlertTriangle, CheckCircle2, Info, type LucideIcon } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react'
+import { ModuleIcon } from '@/components/ModuleIcon'
 import { Accordion, AccordionRadixItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { getLevelColor } from '@/lib/utils'
@@ -23,18 +24,6 @@ import { StepGuide } from './StepGuide'
  *     dos últimos ahora son sub-acordeones colapsados por defecto para
  *     reducir densidad visual.
  */
-
-const MODULE_ICONS: Record<string, LucideIcon> = {
-  wordpress: Blocks,
-  security: Shield,
-  performance: Gauge,
-  seo: Search,
-  mobile: Smartphone,
-  infrastructure: Server,
-  conversion: BarChart3,
-  page_health: Activity,
-  wp_internal: Database,
-}
 
 export function ModulesAccordion({
   modules,
@@ -93,26 +82,25 @@ function ModuleAccordionItem({
   const passed    = m.metrics.filter(mt => mt.level === 'good' || mt.level === 'excellent')
   const info      = m.metrics.filter(mt => !['critical', 'warning', 'good', 'excellent'].includes(mt.level))
 
-  const Icon = MODULE_ICONS[m.id] ?? HelpCircle
   const color = getLevelColor(m.level)
 
   return (
     <AccordionRadixItem
       ref={itemRef}
       value={m.id}
-      className="scroll-mt-6 rounded-2xl border border-[var(--border-default)] bg-white data-[state=open]:shadow-sm"
+      className="scroll-mt-6 surface data-[state=open]:shadow-sm"
     >
       <AccordionTrigger className="px-5 py-4 hover:no-underline">
         <div className="flex flex-1 items-center gap-3 text-left">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: color + '20', color }}>
-            <Icon className="h-4 w-4" strokeWidth={1.75} />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: `color-mix(in srgb, ${color} 12%, white)`, color }}>
+            <ModuleIcon id={m.id} className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h2 className="truncate text-base font-bold text-[var(--text-primary)]">{m.name}</h2>
               <Badge
                 variant={m.level === 'critical' ? 'destructive' : m.level === 'warning' ? 'warning' : 'success'}
-                className="shrink-0 text-[10px]"
+                className="shrink-0 text-[11px]"
               >
                 {m.score ?? '—'}/100
               </Badge>

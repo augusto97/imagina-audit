@@ -24,14 +24,14 @@ export default function EconomicImpact({ impact }: { impact: EconomicImpactData 
   const n = (v: number) => v.toLocaleString(i18n.language, { maximumFractionDigits: 1 })
 
   return (
-    <section aria-labelledby={`${uid}-t`} className="rounded-xl border border-amber-300 bg-amber-50 p-5 sm:p-6">
+    <section aria-labelledby={`${uid}-t`} className="rounded-2xl border border-amber-300/70 bg-gradient-to-br from-amber-50 to-[#FFF9E8] p-5 shadow-[var(--shadow-card)] sm:p-7">
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)] sm:gap-8">
         <div>
           <h2 id={`${uid}-t`} className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
             <TrendingDown className="h-5 w-5 text-amber-800" strokeWidth={1.75} aria-hidden="true" />
             {t('public.economic_impact_title')}
           </h2>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-amber-900" aria-live="polite">
+          <p className="mt-3 text-4xl font-bold tracking-tight tabular-nums text-amber-900" aria-live="polite">
             {t('public.economic_impact_unit', { amount: formatCurrency(loss, impact.currency) })}
           </p>
           <p className="mt-2 text-sm text-[var(--text-secondary)]">

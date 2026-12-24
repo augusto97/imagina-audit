@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Search, ChevronLeft, ChevronRight, SearchX, Download, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -36,8 +36,9 @@ type Dimensional = 'any' | 'yes' | 'no'
  * (un solo filtro activo a la vez, para que sea fácil entender el estado).
  */
 export default function LeadsTable() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { fetchLeads, deleteLead, pinAudit, bulkLeads } = useAdmin()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
@@ -49,7 +50,7 @@ export default function LeadsTable() {
   const [pageSize, setPageSize] = useState(20)
   const [loading, setLoading] = useState(true)
 
-  const [mainFilter, setMainFilter] = useState<MainFilter>('all')
+  const [mainFilter, setMainFilter] = useState<MainFilter>(() => (searchParams.get('filter') === 'with_contact' ? 'with_contact' : 'all'))
   const [filterWp, setFilterWp] = useState<Dimensional>('any')
   const [filterSnap, setFilterSnap] = useState<Dimensional>('any')
   const [filterPinned, setFilterPinned] = useState<Dimensional>('any')
@@ -316,7 +317,7 @@ export default function LeadsTable() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[40px]">
+                  <TableHead className="hidden w-[40px] sm:table-cell">
                     <input
                       type="checkbox"
                       checked={allOnPageSelected}
@@ -326,12 +327,12 @@ export default function LeadsTable() {
                       className="h-4 w-4 cursor-pointer accent-[var(--accent-primary)]"
                     />
                   </TableHead>
-                  <TableHead className="w-[110px]">{t('leads.col_date')}</TableHead>
+                  <TableHead className="hidden w-[110px] sm:table-cell">{t('leads.col_date')}</TableHead>
                   <TableHead>{t('leads.col_domain')}</TableHead>
                   <TableHead className="hidden lg:table-cell">{t('leads.col_email')}</TableHead>
                   <TableHead className="hidden lg:table-cell">{t('leads.col_whatsapp')}</TableHead>
                   <TableHead className="w-[80px]">{t('leads.col_score')}</TableHead>
-                  <TableHead className="text-right">{t('common.actions')}</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -341,32 +342,35 @@ export default function LeadsTable() {
                     onClick={() => handleOpen(lead)}
                     className={`cursor-pointer hover:bg-[var(--bg-tertiary)]/40 ${selected.has(lead.id) ? 'bg-[var(--accent-primary)]/5' : ''}`}
                   >
-                    <TableCell className="w-[40px]" onClick={(e) => e.stopPropagation()}>
+                    <TableCell className="hidden w-[40px] sm:table-cell" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={selected.has(lead.id)}
                         onChange={() => toggleRow(lead.id)}
-                        aria-label={`Seleccionar ${lead.domain}`}
+                        aria-label={t('leads.select_one', { domain: lead.domain })}
                         className="h-4 w-4 cursor-pointer accent-[var(--accent-primary)]"
                       />
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-xs text-[var(--text-tertiary)]">
+                    <TableCell className="hidden whitespace-nowrap text-xs sm:table-cell text-[var(--text-tertiary)]">
                       <div>
-                        <span>{new Date(lead.createdAt).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
-                        <span className="block text-[10px] text-gray-600">
-                          {new Date(lead.createdAt).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+                        <span>{new Date(lead.createdAt).toLocaleDateString(i18n.language, { day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
+                        <span className="block text-[11px] text-[var(--text-tertiary)]">
+                          {new Date(lead.createdAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
                     </TableCell>
                     <TableCell>
                       <DomainCell lead={lead} />
+                      <span className="ml-[46px] mt-1 block text-[11px] text-[var(--text-tertiary)] sm:hidden">
+                        {new Date(lead.createdAt).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </span>
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">
                       {lead.leadEmail ? (
                         <button
                           onClick={(e) => copyEmail(lead.leadEmail!, e)}
                           className="group inline-flex items-center gap-1 text-xs text-blue-700 hover:underline"
-                          title="Copiar email"
+                          title={t('leads.copy_email')}
                         >
                           <span className="max-w-[180px] truncate">{lead.leadEmail}</span>
                           <Copy className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
@@ -389,7 +393,7 @@ export default function LeadsTable() {
                     <TableCell>
                       <ScorePill score={lead.globalScore} level={lead.globalLevel} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="hidden text-right sm:table-cell">
                       <LeadActionsCell
                         lead={lead}
                         onOpen={handleOpen}

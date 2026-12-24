@@ -65,15 +65,16 @@ export default function PerformanceSection({ report }: { report: SnapshotReport 
 }
 
 function CacheTile({ icon, label, active, detail }: { icon: React.ReactNode; label: string; active: boolean; detail: string }) {
+  const { t } = useTranslation()
   return (
     <div className={`rounded-lg border p-3 ${active ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
       <div className="flex items-center gap-1.5">
         <span className={active ? 'text-emerald-700' : 'text-amber-800'}>{icon}</span>
-        <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">{label}</span>
-        <span className={`ml-auto rounded px-1.5 py-0.5 text-[10px] font-bold ${
+        <span className="text-[11px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">{label}</span>
+        <span className={`ml-auto rounded px-1.5 py-0.5 text-[11px] font-bold ${
           active ? 'bg-emerald-200 text-emerald-900' : 'bg-amber-200 text-amber-900'
         }`}>
-          {active ? 'ON' : 'OFF'}
+          {active ? t('report.snap_on') : t('report.snap_off')}
         </span>
       </div>
       <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">{detail}</p>
@@ -85,7 +86,7 @@ function InfoRow({ icon, label, value, good, mono }: { icon: React.ReactNode; la
   return (
     <div className="flex items-center gap-2 rounded-lg border border-[var(--border-default)] px-3 py-2">
       <span className="text-[var(--text-tertiary)]">{icon}</span>
-      <span className="text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">{label}</span>
+      <span className="text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">{label}</span>
       <span className={`ml-auto text-xs ${mono ? 'font-mono' : ''} ${good ? 'text-emerald-700 font-medium' : 'text-[var(--text-primary)]'}`}>
         {value}
       </span>

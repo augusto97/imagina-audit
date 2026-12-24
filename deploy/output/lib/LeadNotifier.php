@@ -9,6 +9,9 @@
  */
 final class LeadNotifier {
 
+    /** Correos automáticos a prospectos, entre todos. A mano no hay tope. */
+    private const PROSPECT_EMAILS_PER_HOUR = 60;
+
     /**
      * @param string $origin public | user | admin. Si el análisis lo lanza el
      *   equipo (una llamada de venta), al prospecto no se le escribe solo:
@@ -103,6 +106,11 @@ final class LeadNotifier {
         if (!LeadCapture::validEmail($to) || $link === null) return null;
         // El formulario es público: que no sirva para llenar el buzón de otro.
         if (!$manual && !RateLimiter::allow('prospect-email', 'mail:' . mb_strtolower($to), 3)) return null;
+        // Ni para enviar correos en masa a nombre de la empresa.
+        if (!$manual && !RateLimiter::allow('prospect-email-all', 'all', self::PROSPECT_EMAILS_PER_HOUR)) {
+            Logger::warning('LeadNotifier: tope de correos a prospectos por hora alcanzado', ['audit_id' => $report['id']]);
+            return null;
+        }
 
         return ReportSummary::inLang($report['lang'], function () use ($report, $lead, $to, $link) {
             // El nombre lo escribe el visitante: solo se usa si parece un nombre.

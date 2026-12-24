@@ -78,6 +78,7 @@ return [
     'snapshot.audit_id_required'    => 'auditId is required',
     'snapshot.missing_sections'     => 'The JSON does not have the expected wp-snapshot structure (missing "sections").',
     'snapshot.too_many_sections'    => 'The snapshot has too many sections (possibly a malicious payload).',
+    'snapshot.rate_limit'           => 'You have uploaded several files in a row. Wait an hour before uploading another one.',
     'snapshot.analyze_error'        => 'Failed to analyze the snapshot: {{details}}',
     'snapshot.json_invalid_reason'  => 'Invalid JSON: {{reason}}',
     'snapshot.json_invalid'         => 'Invalid JSON',

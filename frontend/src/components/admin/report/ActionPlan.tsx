@@ -80,7 +80,7 @@ export function ActionPlan({
   const nothingToShow = !showingCritical && !showingWarning
 
   return (
-    <div className="rounded-2xl border border-[var(--border-default)] bg-white">
+    <div className="surface">
       {/* Header sticky con progreso + filtros */}
       <div className="sticky top-0 z-10 rounded-t-2xl border-b border-[var(--border-default)] bg-white/95 px-6 py-4 backdrop-blur">
         <div className="mb-2 flex items-center justify-between gap-3">
@@ -92,7 +92,7 @@ export function ActionPlan({
             <span className="text-xs text-[var(--text-tertiary)]">
               ({Math.round((doneCount / total) * 100)}%)
             </span>
-            {doneCount === total && <Badge variant="success" className="text-[10px]">{t('report.plan_complete')}</Badge>}
+            {doneCount === total && <Badge variant="success" className="text-[11px]">{t('report.plan_complete')}</Badge>}
           </div>
         </div>
 
@@ -184,7 +184,7 @@ function FilterChip({
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${active ? activeTones[tone] : inactiveTones[tone]}`}
     >
       {label}
-      <span className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums ${active ? 'bg-white/20' : 'bg-white/60'}`}>
+      <span className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[11px] font-bold tabular-nums ${active ? 'bg-white/20' : 'bg-white/60'}`}>
         {count}
       </span>
     </button>
@@ -218,8 +218,8 @@ function ActionItem({
             <span className={`text-sm font-semibold ${checked ? 'text-[var(--text-tertiary)] line-through' : 'text-[var(--text-primary)]'}`}>
               {metric.name}
             </span>
-            <Badge variant="secondary" className="text-[10px]">{metric.moduleName}</Badge>
-            <span className="text-[10px] text-[var(--text-tertiary)]">#{index}</span>
+            <Badge variant="secondary" className="text-[11px]">{metric.moduleName}</Badge>
+            <span className="text-[11px] text-[var(--text-tertiary)]">#{index}</span>
           </div>
           {!checked && (
             <>

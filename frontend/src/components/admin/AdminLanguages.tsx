@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Loader2, Plus, Trash2, Globe2, Languages as LanguagesIcon, Wand2, CheckCircle2, XCircle, FileJson, Eye, EyeOff, Download, Upload, Info } from 'lucide-react'
+import { Loader2, Plus, Trash2, Globe2, Wand2, CheckCircle2, XCircle, FileJson, Eye, EyeOff, Download, Upload, Info } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -147,8 +147,7 @@ export default function AdminLanguages() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <LanguagesIcon className="h-6 w-6 text-[var(--accent-strong)]" />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             {t('admin_languages.title')}
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">{t('admin_languages.subtitle')}</p>
@@ -199,13 +198,13 @@ export default function AdminLanguages() {
                         <span className="font-mono text-xs uppercase bg-[var(--bg-secondary)] rounded px-1.5 py-0.5 text-[var(--text-tertiary)]">{lang.code}</span>
                         <span className="font-semibold text-sm text-[var(--text-primary)] truncate">{lang.nativeName || lang.name}</span>
                         {isDefault && (
-                          <Badge variant="secondary" className="text-[9px]">{t('admin_languages.badge_default')}</Badge>
+                          <Badge variant="secondary" className="text-[11px]">{t('admin_languages.badge_default')}</Badge>
                         )}
                       </div>
                       {lang.name && lang.name !== lang.nativeName && (
                         <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5">{lang.name}</p>
                       )}
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-[var(--text-tertiary)]">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-tertiary)]">
                         {lang.hasFrontendBundle ? (
                           <span className="inline-flex items-center gap-1 text-emerald-700"><FileJson className="h-3 w-3" /> {t('admin_languages.bundle_present')}</span>
                         ) : (
@@ -399,8 +398,8 @@ function CreateLanguageDialog({
               maxLength={2}
               className="uppercase font-mono"
             />
-            <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">{t('admin_languages.field_code_hint')}</p>
-            {errors.code && <p className="mt-1 text-[10px] text-red-700">{t('admin_languages.field_code_invalid')}</p>}
+            <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('admin_languages.field_code_hint')}</p>
+            {errors.code && <p className="mt-1 text-[11px] text-red-700">{t('admin_languages.field_code_invalid')}</p>}
           </div>
           <div>
             <Label htmlFor="f-field-name">{t('admin_languages.field_name')}</Label>
@@ -627,25 +626,25 @@ function ImportLanguageDialog({
                           <div key={i} className="px-2 py-1.5 flex items-start gap-2">
                             <Badge
                               variant={c.action === 'add' ? 'success' : c.action === 'change' ? 'warning' : 'outline'}
-                              className="text-[9px] shrink-0"
+                              className="text-[11px] shrink-0"
                             >
                               {t(`admin_languages.import_action_${c.action}`)}
                             </Badge>
                             <div className="flex-1 min-w-0">
-                              <p className="font-mono text-[10px] text-[var(--text-tertiary)] truncate">
+                              <p className="font-mono text-[11px] text-[var(--text-tertiary)] truncate">
                                 [{c.namespace}] {c.key}
                               </p>
                               {c.action === 'change' && (
-                                <p className="text-[10px]">
+                                <p className="text-[11px]">
                                   <span className="text-red-700 line-through">{c.currentValue}</span>{' '}
                                   → <span className="text-emerald-700">{c.incomingValue}</span>
                                 </p>
                               )}
                               {c.action === 'add' && (
-                                <p className="text-[10px] text-emerald-700 truncate">{c.incomingValue}</p>
+                                <p className="text-[11px] text-emerald-700 truncate">{c.incomingValue}</p>
                               )}
                               {c.action === 'skip' && (
-                                <p className="text-[10px] text-[var(--text-tertiary)] italic">
+                                <p className="text-[11px] text-[var(--text-tertiary)] italic">
                                   {c.reason === 'reviewed'
                                     ? t('admin_languages.import_skip_reviewed')
                                     : t('admin_languages.import_skip_override')}
@@ -659,7 +658,7 @@ function ImportLanguageDialog({
                       <p className="text-[11px] text-[var(--text-tertiary)]">{t('admin_languages.import_no_changes')}</p>
                     )}
                     {preview.truncated && (
-                      <p className="text-[10px] italic text-[var(--text-tertiary)]">{t('admin_languages.import_preview_truncated')}</p>
+                      <p className="text-[11px] italic text-[var(--text-tertiary)]">{t('admin_languages.import_preview_truncated')}</p>
                     )}
                   </>
                 ) : null}

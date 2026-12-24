@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
 
@@ -152,8 +151,8 @@ export default function Settings2FA() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             {enabled
-              ? <><ShieldCheck className="h-5 w-5 text-emerald-700" strokeWidth={1.5} /> {t('settings.twofa_on')} <Badge variant="success" className="ml-1 text-[10px]">ON</Badge></>
-              : <><ShieldOff className="h-5 w-5 text-[var(--text-tertiary)]" strokeWidth={1.5} /> {t('settings.twofa_off')} <Badge variant="secondary" className="ml-1 text-[10px]">OFF</Badge></>}
+              ? <><ShieldCheck className="h-5 w-5 text-emerald-700" strokeWidth={1.5} /> {t('settings.twofa_on')}</>
+              : <><ShieldOff className="h-5 w-5 text-[var(--text-tertiary)]" strokeWidth={1.5} /> {t('settings.twofa_off')}</>}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -254,7 +253,7 @@ function SetupView({
             {/* QR */}
             <div className="flex flex-col items-center gap-3 rounded-lg border border-[var(--border-default)] bg-white p-4">
               <QRCodeSVG value={data.otpauthUri} size={200} level="M" />
-              <p className="text-[10px] text-[var(--text-tertiary)]">{t('settings.twofa_setup_qr_note')}</p>
+              <p className="text-[11px] text-[var(--text-tertiary)]">{t('settings.twofa_setup_qr_note')}</p>
             </div>
 
             {/* Manual entry */}
@@ -269,7 +268,7 @@ function SetupView({
                     {copiedSecret ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
                   </Button>
                 </div>
-                <p className="mt-1 text-[10px] text-[var(--text-tertiary)]">{t('settings.twofa_setup_manual_hint')}</p>
+                <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">{t('settings.twofa_setup_manual_hint')}</p>
               </div>
 
               <div>

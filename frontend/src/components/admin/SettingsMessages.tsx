@@ -13,7 +13,7 @@ import { useAdmin } from '@/hooks/useAdmin'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MODULE_NAMES } from '@/lib/constants'
 import { useConfigStore } from '@/store/configStore'
-import { ModuleIcon } from './ModuleIcon'
+import { ModuleIcon } from '@/components/ModuleIcon'
 import TextsLanguage from './TextsLanguage'
 
 const moduleIds = ['wordpress', 'security', 'performance', 'seo', 'mobile', 'infrastructure', 'conversion', 'page_health']

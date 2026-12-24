@@ -70,7 +70,7 @@ export function MoreFiltersPopover({
           />
 
           <div className="mt-2 border-t border-[var(--border-default)] pt-2">
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
               {t('leads.more_filters_section_temporal')}
             </p>
             <div className="flex flex-wrap gap-1">
@@ -94,7 +94,7 @@ export function MoreFiltersPopover({
               ))}
             </div>
 
-            <p className="mt-2 mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+            <p className="mt-2 mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
               {t('leads.more_filters_section_score')}
             </p>
             <div className="flex flex-wrap gap-1">

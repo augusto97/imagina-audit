@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ShieldCheck, ShieldOff, Clock, Package, Archive, Server, CheckCircle2, AlertCircle, type LucideIcon } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
 import type { DashboardData } from '@/types/dashboard'
 
 /**
@@ -35,9 +34,8 @@ export function SystemStatusBanner({ data }: { data: DashboardData }) {
     : 'ok'
 
   return (
-    <Card className="border-0 shadow-sm">
-      <CardContent className="p-3 sm:p-4">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="surface overflow-hidden">
+        <div className="-m-px grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           <StatusTile
             to="/admin/security"
             icon={data.security.twoFaEnabled ? ShieldCheck : ShieldOff}
@@ -95,8 +93,7 @@ export function SystemStatusBanner({ data }: { data: DashboardData }) {
             tone="neutral"
           />
         </div>
-      </CardContent>
-    </Card>
+    </div>
   )
 }
 
@@ -113,25 +110,23 @@ function StatusTile({
   tone: Tone
 }) {
   const tones = {
-    ok:       { text: 'text-emerald-700', icon: 'text-emerald-700', dot: <CheckCircle2 className="h-3 w-3 text-emerald-700" /> },
-    warning:  { text: 'text-amber-800',   icon: 'text-amber-800',   dot: <AlertCircle className="h-3 w-3 text-amber-800" /> },
-    critical: { text: 'text-red-700',     icon: 'text-red-700',     dot: <AlertCircle className="h-3 w-3 text-red-700" /> },
+    ok:       { text: 'text-emerald-700', icon: 'text-emerald-700', dot: <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" /> },
+    warning:  { text: 'text-amber-800',   icon: 'text-amber-800',   dot: <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-800" /> },
+    critical: { text: 'text-red-700',     icon: 'text-red-700',     dot: <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-700" /> },
     neutral:  { text: 'text-[var(--text-primary)]', icon: 'text-[var(--text-tertiary)]', dot: null },
   }[tone]
   return (
     <Link
       to={to}
-      className="group flex items-start gap-2 rounded-lg border border-[var(--border-default)] bg-white p-2.5 transition-colors hover:border-[var(--text-tertiary)]"
+      className="group flex items-start gap-3 border border-[var(--border-card)] p-4 transition-colors hover:bg-[var(--bg-secondary)]"
     >
       <div className="mt-0.5 shrink-0">
         <Icon className={`h-4 w-4 ${tones.icon}`} strokeWidth={1.5} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
-          {label} {tones.dot}
-        </div>
-        <div className={`truncate text-sm font-semibold ${tones.text}`}>{value}</div>
-        <div className="truncate text-[10px] text-[var(--text-tertiary)]">{hint}</div>
+        <div className="text-xs text-[var(--text-secondary)]">{label}</div>
+        <div className={`mt-0.5 flex items-center gap-1.5 text-sm font-semibold ${tones.text}`}><span className="truncate">{value}</span> {tones.dot}</div>
+        <div className="mt-0.5 text-xs text-[var(--text-tertiary)]">{hint}</div>
       </div>
     </Link>
   )

@@ -1,6 +1,8 @@
 <?php
 /**
- * GET /api/history.php?domain=ejemplo.com — Historial de auditorías de un dominio
+ * GET /api/history.php?domain=ejemplo.com&audit=ID — Historial de auditorías de un dominio.
+ * Con `audit`, el historial termina en ese informe: si no, la nota «actual» podía
+ * ser la de otro análisis (los de vigilancia y las copias no se listan).
  */
 require_once __DIR__ . '/bootstrap.php';
 
@@ -26,6 +28,10 @@ try {
     $user = $isAdmin ? null : UserAuth::currentUser();
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
+    $auditId = is_string($_GET['audit'] ?? null) ? $_GET['audit'] : '';
+    $current = $auditId === '' ? null
+        : $db->queryOne('SELECT id, created_at FROM audits WHERE id = ? AND domain = ? AND is_deleted = 0', [$auditId, $domain]);
+
     $scope = '';
     $params = [$domain];
     if ($user) {
@@ -37,6 +43,12 @@ try {
         $scope = ' AND user_id IS NULL AND source_audit_id IS NULL AND monitor_id IS NULL';
     } else {
         $scope = ' AND source_audit_id IS NULL';
+    }
+    if ($current) {
+        // El propio informe siempre entra; de los demás, solo los anteriores.
+        // La copia y su original son el mismo análisis: se queda el informe abierto.
+        $scope = " AND (id = ? OR (created_at <= ? AND id <> COALESCE((SELECT c.source_audit_id FROM audits c WHERE c.id = ?), '')$scope))";
+        array_splice($params, 1, 0, [$current['id'], $current['created_at'], $current['id']]);
     }
     $rows = $db->query(
         "SELECT id, global_score, global_level, result_json, created_at FROM audits

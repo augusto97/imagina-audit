@@ -115,7 +115,7 @@ class WpExposureChecker {
      * Los ejemplos dentro de <pre>, <code> o <textarea> son contenido, no errores.
      */
     public static function phpErrors(string $html): array {
-        $html = preg_replace('#<(pre|code|textarea|script)\b[^>]*>.*?</\1>#is', '', $html) ?? $html;
+        $html = HtmlParser::withoutBlocks($html, ['pre', 'code', 'textarea', 'script']);
         $types = '(Fatal error|Parse error|Recoverable fatal error|Warning|Notice|Deprecated)';
         $errors = [];
         preg_match_all("#<b>$types</b>:\\s+(.{3,1500}?)\\s+in\\s+<b>((?:/|[A-Z]:[\\\\/])[^<]+)</b>\\s+on\\s+line\\s+<b>(\\d+)</b>#is", $html, $m, PREG_SET_ORDER);
@@ -126,7 +126,7 @@ class WpExposureChecker {
         foreach ($m as $e) {
             $errors[] = ['type' => $e[1], 'message' => mb_substr(trim(strip_tags($e[2])), 0, 200), 'file' => trim($e[3]), 'line' => (int) $e[4]];
         }
-        if (preg_match('#<(?:p|div)[^>]*class=["\']wpdberror["\'][^>]*>(.{5,500}?)</#is', $html, $e)) {
+        if (preg_match('#<(?:p|div)[^>]{0,200}class=["\']wpdberror["\'][^>]{0,200}>(.{5,500}?)</#is', $html, $e)) {
             $errors[] = ['type' => 'WordPress database error', 'message' => mb_substr(trim(strip_tags($e[1])), 0, 200), 'file' => 'wp-includes/class-wpdb.php', 'line' => 0];
         }
         return $errors;

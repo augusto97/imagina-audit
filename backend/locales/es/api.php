@@ -30,11 +30,11 @@ return [
     'progress.not_found'   => 'Progreso no encontrado o expirado',
 
     // ——— /api/capture-lead.php ————————————————————————————————
-    'lead.email_required'    => 'El email es obligatorio.',
-    'lead.email_invalid'     => 'El email no es válido.',
+    'lead.email_required'    => 'El correo es obligatorio.',
+    'lead.email_invalid'     => 'El correo no es válido.',
     'lead.name_required'     => 'El nombre es obligatorio.',
     'lead.whatsapp_required' => 'El WhatsApp es obligatorio.',
-    'lead.contact_required'  => 'Déjanos un email o un WhatsApp para enviarte el informe.',
+    'lead.contact_required'  => 'Déjanos un correo o un WhatsApp para enviarte el informe.',
     'lead.rate_limit'        => 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
     'lead.capture_error'     => 'No se pudieron guardar tus datos. Intenta nuevamente.',
     'url.invalid'         => 'Esa dirección no es válida. Escríbela como tusitio.com o https://tusitio.com.',

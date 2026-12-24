@@ -26,7 +26,7 @@ export function PerformanceDetails({
           <div className="border border-gray-200 rounded-lg p-4">
             <div className="text-xs text-gray-600 mb-1">{t('settings.wf_lcp_element')}</div>
             <div className="text-sm font-medium text-gray-800 mb-2">{lcpElement.nodeLabel || lcpElement.selector}</div>
-            {lcpElement.snippet && <code className="block text-[10px] text-gray-600 bg-gray-50 p-2 rounded overflow-x-auto whitespace-pre">{lcpElement.snippet}</code>}
+            {lcpElement.snippet && <code tabIndex={0} className="block overflow-x-auto whitespace-pre rounded-lg bg-[var(--bg-secondary)] p-2 text-[11px] text-[var(--text-secondary)]">{lcpElement.snippet}</code>}
           </div>
         )}
         {clsElements.length > 0 && (

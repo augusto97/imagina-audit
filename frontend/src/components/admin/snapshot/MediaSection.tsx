@@ -59,9 +59,9 @@ export default function MediaSection({ report }: { report: SnapshotReport }) {
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
             {t('report.snap_media_kpi_mime_types')}
           </h4>
-          <div className="overflow-hidden rounded-lg border border-[var(--border-default)]">
+          <div className="relative overflow-x-auto rounded-xl border border-[var(--border-card)]">
             <table className="w-full text-[11px]">
-              <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+              <thead className="table-head">
                 <tr>
                   <th className="px-2 py-1.5">{t('report.snap_col_mime')}</th>
                   <th className="px-2 py-1.5 text-right">{t('report.snap_col_files')}</th>

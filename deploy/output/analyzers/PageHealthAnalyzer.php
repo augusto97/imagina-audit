@@ -192,7 +192,7 @@ class PageHealthAnalyzer {
      * Omitir </body> es HTML válido, y los estilos en línea no son un error.
      */
     private function checkHtmlErrors(): array {
-        $markup = preg_replace('#<!--.*?-->|<(script|style|template|textarea|noscript|svg)\b.*?</\1\s*>#is', '', $this->html) ?? $this->html;
+        $markup = HtmlParser::withoutBlocks($this->html, ['!--', 'script', 'style', 'template', 'textarea', 'noscript', 'svg']);
         $count = fn(string $pattern) => (int) preg_match_all($pattern, $markup);
 
         $errors = [];
@@ -222,7 +222,7 @@ class PageHealthAnalyzer {
     }
 
     private function checkDoctype(): array {
-        $found = (bool) preg_match('/^(?:\xEF\xBB\xBF)?\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*)*<!doctype\s+html/is', $this->html);
+        $found = (bool) preg_match('/^(?:\xEF\xBB\xBF)?\s*(?:<\?xml[^>]*>\s*)?<!doctype\s+html/i', HtmlParser::withoutBlocks($this->html, ['!--']));
         $state = $found ? 'ok' : 'none';
         return Scoring::createMetric(
             'doctype',

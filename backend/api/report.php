@@ -49,6 +49,9 @@ if ($meta) {
         . '<meta name="twitter:card" content="summary_large_image">';
 }
 
+// La política de las respuestas JSON prohíbe todo recurso: aquí se sirve la app
+// entera y el navegador bloquearía sus propios scripts.
+header_remove('Content-Security-Policy');
 header('Content-Type: text/html; charset=utf-8');
 header('X-Robots-Tag: noindex'); // el informe de un cliente no es para Google
 header('Cache-Control: no-cache');

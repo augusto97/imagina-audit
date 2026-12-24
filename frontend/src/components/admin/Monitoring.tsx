@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Eye, Loader2, Plus } from 'lucide-react'
+import { Loader2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,8 +37,8 @@ export default function Monitoring() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-primary)]">
-            <Eye className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} aria-hidden="true" /> {t('monitor.title')}
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+            {t('monitor.title')}
           </h1>
           <p className="mt-0.5 max-w-2xl text-sm text-[var(--text-secondary)]">{t('monitor.subtitle')}</p>
         </div>

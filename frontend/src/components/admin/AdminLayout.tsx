@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Menu, X, PanelLeftClose, PanelLeft, ExternalLink, LogOut, Settings, Download } from 'lucide-react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
 import api from '@/lib/api'
 import { Button } from '@/components/ui/button'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/hooks/useAuth'
-import { useConfigStore } from '@/store/configStore'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import AdminSidebar from './AdminSidebar'
+import CommandPalette from './CommandPalette'
+import { NAV_SECTIONS } from './nav'
 
 interface AdminLayoutProps {
   children: React.ReactNode
@@ -18,8 +20,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const [collapsed, setCollapsed] = useState(false)
   const { logout } = useAuth()
   const { t } = useTranslation()
-  const companyName = useConfigStore((s) => s.config.companyName)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const page = NAV_SECTIONS.flatMap((s) => [...s.items]).find((i) => pathname === i.to || pathname.startsWith(`${i.to}/`))
+  usePageTitle(page ? t(page.labelKey) : t('nav.admin_panel'))
   // Aviso de versión nueva: el backend consulta GitHub como mucho 1 vez/hora.
   const [newVersion, setNewVersion] = useState<string | null>(null)
   useEffect(() => {
@@ -42,22 +46,22 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   }, [mobileOpen])
 
   return (
-    <div className="flex h-screen bg-white">
+    <div className="flex h-screen bg-[var(--canvas)]">
       <a href="#contenido" className="skip-link">{t('nav.skip_to_content')}</a>
       {/* Sidebar desktop */}
       <aside
-        className={`hidden md:flex flex-col shrink-0 bg-[#f6f6f6] border-r border-[#e5e5e5] transition-all duration-300 ${collapsed ? 'w-[60px]' : 'w-[210px]'}`}
+        className={`hidden md:flex flex-col shrink-0 border-r border-[var(--border-card)] bg-white transition-[width] duration-200 ${collapsed ? 'w-[60px]' : 'w-[232px]'}`}
       >
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
           <AdminSidebar collapsed={collapsed} />
         </div>
-        <div className="border-t border-[#e5e5e5] p-1.5">
+        <div className="border-t border-[var(--border-card)] p-2">
           <button
             onClick={() => setCollapsed(!collapsed)}
             aria-label={t(collapsed ? 'nav.sidebar_expand' : 'nav.sidebar_collapse')}
-            className={`flex items-center rounded text-xs text-[#595959] hover:text-[#404040] hover:bg-[#ebebeb] transition-colors w-full cursor-pointer ${collapsed ? 'justify-center p-2' : 'gap-2 px-3 py-1.5'}`}
+            className={`flex items-center rounded-lg text-xs text-[var(--text-tertiary)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--text-primary)] transition-colors w-full cursor-pointer ${collapsed ? 'justify-center p-2' : 'gap-2 px-3 py-1.5'}`}
           >
-            {collapsed ? <PanelLeft className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
+            {collapsed ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             {!collapsed && <span>{t('nav.sidebar_collapse')}</span>}
           </button>
         </div>
@@ -66,9 +70,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       {/* Sidebar mobile */}
       {mobileOpen && (
           <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label={t('nav.menu')}>
-            <div className="animate-reveal absolute inset-0 bg-black/30" onClick={() => setMobileOpen(false)} />
-            <aside className="animate-slide-in-left relative z-10 h-full w-[230px] bg-[#f6f6f6] border-r border-[#e5e5e5] shadow-lg">
-              <button ref={closeRef} onClick={() => setMobileOpen(false)} aria-label={t('nav.close_menu')} className="absolute right-1 top-1.5 rounded p-2 text-[#595959] hover:text-[#404040] cursor-pointer">
+            <div className="animate-reveal absolute inset-0 bg-[#0B1220]/40" onClick={() => setMobileOpen(false)} />
+            <aside className="animate-slide-in-left relative z-10 h-full w-[260px] bg-white shadow-[var(--shadow-float)]">
+              <button ref={closeRef} onClick={() => setMobileOpen(false)} aria-label={t('nav.close_menu')} className="absolute right-2 top-2.5 rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
               <AdminSidebar onNavigate={() => setMobileOpen(false)} />
@@ -79,12 +83,12 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       {/* Main */}
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="flex h-11 items-center justify-between border-b border-[#e5e5e5] bg-[#f6f6f6] px-4 sm:px-5">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} aria-label={t('nav.open_menu')} className="rounded p-2 text-[#595959] hover:bg-[#ebebeb] md:hidden cursor-pointer">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-card)] bg-white px-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <button onClick={() => setMobileOpen(true)} aria-label={t('nav.open_menu')} className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] md:hidden cursor-pointer">
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-[13px] font-medium text-[#404040]">{companyName || 'Imagina Audit'}</span>
+            <CommandPalette />
           </div>
           <div className="flex items-center gap-1">
             {newVersion && (
@@ -94,23 +98,23 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               </Link>
             )}
             <LanguageSwitcher variant="compact" align="right" />
-            <Button asChild variant="ghost" size="sm" className="text-[#595959] text-xs h-7 px-2 hover:text-[#404040] hover:bg-[#ebebeb]">
+            <Button asChild variant="ghost" size="sm" className="text-[var(--text-secondary)]">
               <a href="/" target="_blank" rel="noreferrer" aria-label={t('nav.view_app')}>
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-4 w-4" />
                 <span className="hidden sm:inline">{t('nav.view_app')}</span>
               </a>
             </Button>
-            <Button variant="ghost" size="sm" className="text-[#595959] text-xs h-7 px-2 hover:text-[#404040] hover:bg-[#ebebeb]" onClick={() => navigate('/admin/settings')} aria-label={t('nav.general_settings')} title={t('nav.general_settings')}>
-              <Settings className="h-3.5 w-3.5" />
+            <Button variant="ghost" size="sm" className="text-[var(--text-secondary)]" onClick={() => navigate('/admin/settings')} aria-label={t('nav.general_settings')} title={t('nav.general_settings')}>
+              <Settings className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="text-[#595959] text-xs h-7 px-2 hover:text-red-700 hover:bg-red-50" onClick={logout} aria-label={t('nav.logout')} title={t('nav.logout')}>
-              <LogOut className="h-3.5 w-3.5" />
+            <Button variant="ghost" size="sm" className="text-[var(--text-secondary)] hover:bg-red-50 hover:text-red-700" onClick={logout} aria-label={t('nav.logout')} title={t('nav.logout')}>
+              <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </header>
 
-        <main id="contenido" tabIndex={-1} className="flex-1 overflow-y-auto bg-white">
-          <div className="p-5 sm:p-6">
+        <main id="contenido" tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
+          <div className="mx-auto max-w-[1400px] p-4 sm:p-7">
             {children}
           </div>
         </main>

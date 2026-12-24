@@ -21,12 +21,14 @@
  *   pre-update-…   (la crea el actualizador, que también las poda)
  *
  * Retención: las últimas N copias normales (env BACKUP_RETENTION_COUNT,
- * default 10) y las últimas 3 `pre-restore-…`.
+ * default 10), las últimas 3 `pre-restore-…` y las últimas 4 `auto-…`.
  */
 class Backup
 {
     private const NAME_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._+-]*\.(?:sql|db)(?:\.gz)?$/';
     private const PRE_RESTORE_KEEP = 3;
+    /** Copias automáticas (Housekeeping) que se conservan. */
+    public const AUTO_KEEP = 4;
     private const STALE_TEMP_SECONDS = 21600;
 
     private static ?string $dirOverride = null;
@@ -71,10 +73,10 @@ class Backup
      *
      * @return string ruta absoluta del archivo, que existe y ya fue verificado
      */
-    public static function create(Database $db): string
+    public static function create(Database $db, bool $auto = false): string
     {
-        return self::exclusive(function () use ($db) {
-            $path = self::produce($db, '');
+        return self::exclusive(function () use ($db, $auto) {
+            $path = self::produce($db, $auto ? 'auto-' : '');
             self::rotate([$path]);
             return $path;
         });
@@ -152,12 +154,12 @@ class Backup
     {
         $keep = function_exists('env') ? (int) env('BACKUP_RETENTION_COUNT', '10') : 10;
         $protect = array_map(fn($p) => basename($p), $protect);
-        $groups = ['manual' => [], 'pre-restore' => []];
+        $groups = ['manual' => [], 'pre-restore' => [], 'auto' => []];
         foreach (self::files() as $file) {
             $kind = self::kind(basename($file));
             if (isset($groups[$kind])) $groups[$kind][] = $file;
         }
-        $old = array_slice($groups['pre-restore'], self::PRE_RESTORE_KEEP);
+        $old = [...array_slice($groups['pre-restore'], self::PRE_RESTORE_KEEP), ...array_slice($groups['auto'], self::AUTO_KEEP)];
         if ($keep > 0) $old = array_merge($old, array_slice($groups['manual'], $keep));
         foreach ($old as $file) {
             if (!in_array(basename($file), $protect, true)) @unlink($file);
@@ -338,6 +340,7 @@ class Backup
     {
         if (str_starts_with($name, 'pre-update-')) return 'pre-update';
         if (str_starts_with($name, 'pre-restore-')) return 'pre-restore';
+        if (str_starts_with($name, 'auto-')) return 'auto';
         return 'manual';
     }
 

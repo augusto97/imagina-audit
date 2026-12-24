@@ -78,6 +78,7 @@ return [
     'snapshot.audit_id_required'    => 'auditId requerido',
     'snapshot.missing_sections'     => 'El archivo no tiene la estructura de wp-snapshot (falta «sections»).',
     'snapshot.too_many_sections'    => 'El archivo tiene demasiadas secciones y no se aceptó por seguridad.',
+    'snapshot.rate_limit'           => 'Has subido varios archivos seguidos. Espera una hora antes de subir otro.',
     'snapshot.analyze_error'        => 'No se pudieron analizar los datos internos: {{details}}',
     'snapshot.json_invalid_reason'  => 'JSON inválido: {{reason}}',
     'snapshot.json_invalid'         => 'JSON inválido',
@@ -146,9 +147,9 @@ return [
     'users.update_error'  => 'Error al actualizar el usuario.',
     'users.delete_error'  => 'Error al eliminar el usuario.',
     'users.not_found'     => 'Usuario no encontrado.',
-    'users.email_required' => 'El email es obligatorio.',
-    'users.email_invalid' => 'Email inválido.',
-    'users.email_exists'  => 'Ya existe un usuario con ese email.',
+    'users.email_required' => 'El correo es obligatorio.',
+    'users.email_invalid' => 'Correo inválido.',
+    'users.email_exists'  => 'Ya existe un usuario con ese correo.',
     'users.password_too_short' => 'La contraseña debe tener al menos 10 caracteres.',
 
     // ——— /admin/projects.php (P5.3) ——————————————————————————————
@@ -170,7 +171,7 @@ return [
 
     // ——— Exportación CSV de leads ————————————————————————————————
     'export.date' => 'Fecha', 'export.url' => 'URL', 'export.domain' => 'Dominio', 'export.name' => 'Nombre',
-    'export.email' => 'Email', 'export.whatsapp' => 'WhatsApp', 'export.company' => 'Empresa',
+    'export.email' => 'Correo', 'export.whatsapp' => 'WhatsApp', 'export.company' => 'Empresa',
     'export.score' => 'Nota', 'export.level' => 'Nivel', 'export.wordpress' => 'WordPress',
     'export.yes' => 'Sí', 'export.no' => 'No',
 
@@ -183,7 +184,7 @@ return [
     'outbox.mail_failed'  => 'El servidor de correo no aceptó el envío. Revisa la configuración SMTP.',
     'outbox.not_found'    => 'Ese envío ya no está pendiente.',
     'outbox.no_app_url'   => 'Falta la dirección pública de la app en Configuración general.',
-    'outbox.no_email'     => 'Este lead no tiene un email válido.',
+    'outbox.no_email'     => 'Este lead no tiene un correo válido.',
     'outbox.webhook_required' => 'Escribe primero la dirección del webhook.',
 
     // ——— Vigilancia ————————————————————————————————————————————————

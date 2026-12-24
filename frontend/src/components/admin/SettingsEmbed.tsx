@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Copy, Check, Code2, BadgeInfo, MousePointer, LayoutPanelTop, Eye, Mail, User, MessageCircle } from 'lucide-react'
+import { Copy, Check, BadgeInfo, MousePointer, LayoutPanelTop, Eye, Mail, User, MessageCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -187,8 +187,8 @@ export default function SettingsEmbed() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Code2 className="h-6 w-6 text-[var(--accent-strong)]" /> {t('settings.embed_title')}
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+          {t('settings.embed_title')}
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('settings.embed_subtitle')}</p>
       </div>

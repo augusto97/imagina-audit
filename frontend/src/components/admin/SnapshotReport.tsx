@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Loader2, Database, RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useAdmin } from '@/hooks/useAdmin'
@@ -105,8 +105,7 @@ export default function SnapshotReport({ fetcher, basePath, backTo, hideUploader
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Database className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             {t('settings.snapshot_title')}
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

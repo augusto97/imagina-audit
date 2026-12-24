@@ -249,6 +249,27 @@ trait LeadPrivacyCases
         }
     }
 
+    #[Test]
+    public function password_attempts_from_one_ipv6_network_add_up(): void
+    {
+        foreach (range(1, 3) as $i) $last = (new LoginThrottle($this->db, 'login_attempts', "2001:db8:1:2::$i"))->begin();
+        $this->assertGreaterThan(0, $last['wait'], 'cambiar de dirección dentro de la misma red no da intentos nuevos');
+        $this->assertSame(0, (new LoginThrottle($this->db, 'login_attempts', '2001:db8:1:3::1'))->begin()['wait']);
+    }
+
+    #[Test]
+    public function queued_audits_count_against_the_monthly_quota(): void
+    {
+        foreach ([['queued', 7], ['running', 7], ['failed', 7], ['queued', 8], ['queued', null]] as [$status, $user]) {
+            $id = AuditOrchestrator::generateUuid();
+            QueueManager::enqueue($id, 'https://ejemplo.test', ['userId' => $user, 'lang' => 'es'], '203.0.113.7');
+            $this->db->execute('UPDATE audit_jobs SET status = ?, started_at = ? WHERE audit_id = ?', [$status, date('Y-m-d H:i:s'), $id]);
+        }
+        $this->assertSame(2, UserAuth::pendingAuditCount(7));
+        $this->assertSame(['used' => 2, 'limit' => 3, 'remaining' => 1, 'unlimited' => false], UserAuth::quota(7, 3));
+        $this->assertSame(0, UserAuth::quota(7, 2)['remaining']);
+    }
+
     // ─── Segundo paso del admin ─────────────────────────────────────────
 
     private function enable2fa(): string

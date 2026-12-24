@@ -415,7 +415,7 @@ final class SiteAudit {
             foreach ($batch ? Fetcher::multiGet($batch, 12, true, self::MAX_BYTES) : [] as $i => $res) {
                 $read++;
                 $body = SeoTechnicalChecker::sitemapBody($res);
-                if ($body === null || !preg_match_all('#<(?:\w+:)?loc>\s*(?:<!\[CDATA\[)?\s*(.*?)\s*(?:\]\]>)?\s*</(?:\w+:)?loc>#is', $body, $m)) continue;
+                if ($body === null || !preg_match_all('#<(?:\w+:)?loc>\s*+(?:<!\[CDATA\[)?([^<\]]*+)(?:\]\]>)?\s*+</(?:\w+:)?loc>#i', $body, $m)) continue;
                 $locs = array_map(fn($u) => html_entity_decode(trim($u), ENT_QUOTES | ENT_XML1, 'UTF-8'), $m[1]);
                 if (preg_match('/<(?:\w+:)?sitemapindex[\s>]/i', $body)) {
                     // Páginas y entradas antes que etiquetas, categorías o autores.

@@ -28,7 +28,7 @@ export const ReportHeader = memo(function ReportHeader({
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t('report.header_technical_report')}</h2>
           {isPinned && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase tracking-wider">
               <Pin className="h-3 w-3 fill-current" strokeWidth={2} /> {t('report.header_protected')}
             </span>
           )}

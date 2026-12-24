@@ -23,7 +23,7 @@ export default function ThemesSection({ report }: { report: SnapshotReport }) {
     >
       <div className="mb-4 overflow-hidden rounded-lg border border-[var(--border-default)]">
         <table className="w-full text-xs">
-          <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+          <thead className="table-head">
             <tr>
               <th className="px-3 py-2" />
               <th className="px-3 py-2">{t('report.snap_col_theme')}</th>
@@ -53,7 +53,7 @@ export default function ThemesSection({ report }: { report: SnapshotReport }) {
                         </a>
                       ) : null}
                     </div>
-                    <div className="mt-0.5 font-mono text-[10px] text-[var(--text-tertiary)]">{String(th.slug || '')}</div>
+                    <div className="mt-0.5 font-mono text-[11px] text-[var(--text-tertiary)]">{String(th.slug || '')}</div>
                   </td>
                   <td className="px-3 py-2 font-mono tabular-nums">{String(th.version || '—')}</td>
                   <td className="px-3 py-2">
@@ -64,13 +64,13 @@ export default function ThemesSection({ report }: { report: SnapshotReport }) {
                       {!isActive && <Tag label={t('report.snap_themes_tag_inactive')} tone="gray" />}
                     </div>
                     {th.parent ? (
-                      <div className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">{t('report.snap_themes_parent_label')} {String(th.parent)}</div>
+                      <div className="mt-0.5 text-[11px] text-[var(--text-tertiary)]">{t('report.snap_themes_parent_label')} {String(th.parent)}</div>
                     ) : null}
                   </td>
                   <td className="px-3 py-2">
                     {hasUpdate
-                      ? <span className="font-mono text-[10px] text-amber-800">{t('report.snap_themes_update_available')}</span>
-                      : <span className="font-mono text-[10px] text-emerald-700">{t('report.snap_themes_update_ok')}</span>}
+                      ? <span className="font-mono text-[11px] text-amber-800">{t('report.snap_themes_update_available')}</span>
+                      : <span className="font-mono text-[11px] text-emerald-700">{t('report.snap_themes_update_ok')}</span>}
                   </td>
                   <td className="px-3 py-2 truncate max-w-[180px] text-[var(--text-secondary)]" title={String(th.author || '')}>
                     {String(th.author || '—')}
@@ -96,5 +96,5 @@ function Tag({ label, tone }: { label: string; tone: 'blue' | 'gray' | 'purple' 
     gray:   'bg-gray-100 text-gray-700',
     purple: 'bg-purple-100 text-purple-800',
   }
-  return <span className={`rounded px-1 py-0.5 text-[10px] font-medium ${tones[tone]}`}>{label}</span>
+  return <span className={`rounded px-1 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{label}</span>
 }

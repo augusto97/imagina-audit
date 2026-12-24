@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Shield, GitCompareArrows, ExternalLink, LogIn, UserCircle } from 'lucide-react'
+import { GitCompareArrows, ExternalLink, LogIn, UserCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useConfigStore } from '@/store/configStore'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { useUser } from '@/hooks/useUser'
+import { BrandMark } from '@/components/BrandMark'
 
 export default function Header() {
   const { t } = useTranslation()
@@ -15,16 +16,14 @@ export default function Header() {
   const { isAuthenticated, user } = useUser()
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[var(--border-default)] bg-white/90 backdrop-blur-lg">
+    <header className="sticky top-0 z-50 w-full border-b border-[var(--border-card)] bg-white/80 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-2 text-[var(--text-primary)] hover:opacity-90 transition-opacity">
+        <Link to="/" className="flex items-center gap-2.5 text-[var(--text-primary)] hover:opacity-90 transition-opacity">
           {logoUrl ? (
             <img src={logoUrl} alt={companyName} className="h-8 max-w-[200px] object-contain" />
           ) : (
             <>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--accent-primary)] to-[#0a9db8]">
-                <Shield className="h-4.5 w-4.5 text-white" strokeWidth={2} />
-              </div>
+              <BrandMark />
               <span className="text-base font-bold tracking-tight">
                 {companyName.split(' ')[0] || 'Imagina'}{' '}
                 <span className="text-[var(--accent-strong)]">{companyName.split(' ').slice(1).join(' ') || 'Audit'}</span>

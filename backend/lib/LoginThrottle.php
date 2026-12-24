@@ -21,6 +21,8 @@ final class LoginThrottle {
         if (!in_array($table, ['login_attempts', 'user_login_attempts'], true)) {
             throw new InvalidArgumentException('Tabla de intentos no válida.');
         }
+        // En IPv6 cada conexión dispone de millones de direcciones: se cuenta por red.
+        $this->ip = RateLimiter::networkKey($ip);
     }
 
     /**

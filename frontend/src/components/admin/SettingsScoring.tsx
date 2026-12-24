@@ -11,7 +11,7 @@ import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAdmin } from '@/hooks/useAdmin'
 import { getLevelLabel, localNumber } from '@/lib/utils'
-import { ModuleIcon } from './ModuleIcon'
+import { ModuleIcon } from '@/components/ModuleIcon'
 
 type Config = Record<string, unknown>
 
@@ -306,10 +306,10 @@ export default function SettingsScoring() {
                           />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm truncate">{m.name}</p>
-                            <p className="text-[10px] font-mono text-[var(--text-tertiary)]">{fullId}</p>
+                            <p className="text-[11px] font-mono text-[var(--text-tertiary)]">{fullId}</p>
                           </div>
                           <div className="flex items-center gap-1">
-                            <span className="text-[10px] text-[var(--text-tertiary)]">{t('settings.scoring_weight_label')}</span>
+                            <span className="text-[11px] text-[var(--text-tertiary)]">{t('settings.scoring_weight_label')}</span>
                             <Input
                               type="number" min={0} max={5} step={0.1}
                               aria-label={t('settings.scoring_metric_weight_aria', { name: m.name })}

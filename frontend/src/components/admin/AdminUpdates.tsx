@@ -312,8 +312,8 @@ export default function AdminUpdates() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-primary)]">
-          <Download className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} /> {t('updates.title')}
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+          {t('updates.title')}
         </h1>
         <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{t('updates.subtitle')}</p>
       </div>
@@ -327,7 +327,7 @@ export default function AdminUpdates() {
       )}
 
       {/* Versión instalada / disponible */}
-      <Card className="border-0 shadow-sm">
+      <Card>
         <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <p className="text-sm text-[var(--text-secondary)]">
@@ -377,7 +377,7 @@ export default function AdminUpdates() {
 
       {/* Progreso */}
       {active && (
-        <Card className="border-0 shadow-sm">
+        <Card>
           <CardContent className="space-y-3 p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
@@ -408,7 +408,7 @@ export default function AdminUpdates() {
 
       {/* Resultado de la última actualización */}
       {showResult && (
-        <Card className={`border-0 shadow-sm ${state.status === 'completed' ? 'bg-emerald-50' : state.status === 'cancelled' ? 'bg-[var(--bg-secondary)]' : 'bg-red-50'}`}>
+        <Card className={`${state.status === 'completed' ? 'bg-emerald-50' : state.status === 'cancelled' ? 'bg-[var(--bg-secondary)]' : 'bg-red-50'}`}>
           <CardContent className="space-y-2 p-4 text-sm">
             <p className="flex items-center gap-2 font-semibold">
               {state.status === 'completed' ? <CheckCircle2 className="h-4 w-4 text-emerald-700" /> : <XCircle className="h-4 w-4 text-red-700" />}
@@ -436,7 +436,7 @@ export default function AdminUpdates() {
 
       {/* Notas del release */}
       {data.updateAvailable && rel?.body && (
-        <Card className="border-0 shadow-sm">
+        <Card>
           <CardContent className="space-y-2 p-4">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-[var(--text-primary)]">{t('updates.release_notes', { v: rel.version })}</p>
@@ -453,7 +453,7 @@ export default function AdminUpdates() {
 
       {/* Protección de carpetas: comprobación real por HTTP */}
       {exp && (
-        <Card className={`border-0 shadow-sm ${expBad ? 'bg-red-50' : ''}`}>
+        <Card className={`${expBad ? 'bg-red-50' : ''}`}>
           <CardContent className="space-y-2 p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
@@ -496,7 +496,7 @@ export default function AdminUpdates() {
       )}
 
       {/* Ajustes */}
-      <Card className="border-0 shadow-sm">
+      <Card>
         <CardContent className="space-y-4 p-4">
           <p className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]"><Settings2 className="h-4 w-4" /> {t('updates.settings')}</p>
           <div className="flex items-start justify-between gap-4">
@@ -526,7 +526,7 @@ export default function AdminUpdates() {
 
       {/* Volver atrás */}
       {data.previous && (
-        <Card className="border-0 shadow-sm">
+        <Card>
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]"><Undo2 className="h-4 w-4" /> {t('updates.previous_title')}</p>
@@ -541,7 +541,7 @@ export default function AdminUpdates() {
 
       {/* Historial */}
       {data.history.length > 0 && (
-        <Card className="border-0 shadow-sm">
+        <Card>
           <CardContent className="p-4">
             <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]"><History className="h-4 w-4" /> {t('updates.history')}</p>
             <div className="divide-y divide-[var(--border-default)]">

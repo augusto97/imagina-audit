@@ -5,12 +5,24 @@
  * NO requiere autenticación a propósito — si el admin no puede loguearse
  * porque algo está mal, necesita este endpoint para ver qué está roto.
  *
- * Expone solo metadata útil para diagnóstico (nunca datos de leads, nunca
- * contenido de audits, nunca tokens). Cada check es un semáforo verde/
- * amarillo/rojo con un mensaje corto.
+ * Sin sesión de admin solo dice qué está bien y qué falla: ni versiones, ni
+ * rutas, ni estado de los cron, y con un límite de consultas. Nunca expone
+ * datos de leads, contenido de audits ni tokens.
  */
 // Diag debe responder SIEMPRE. Errores los reportamos en el JSON, no como 500.
 require_once __DIR__ . '/bootstrap.php';
+
+$isAdmin = false;
+try {
+    $isAdmin = Auth::checkAuth();
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+} catch (Throwable $e) {}
+try {
+    $allowed = $isAdmin || RateLimiter::allow('diag', RateLimiter::ip(), 30);
+} catch (Throwable $e) {
+    $allowed = true; // sin base de datos es justo cuando más falta hace
+}
+if (!$allowed) Response::error(Translator::t('api.audit.rate_limit'), 429);
 
 $checks = [];
 
@@ -127,18 +139,22 @@ try {
     addCheck($checks, 'cron_drain', $t('queue'), 'warn', $t('unknown'));
 }
 
-// 9. ¿Se llega a Google PageSpeed?
+// 9. Un intermediario desconocido hace que todos los visitantes parezcan uno.
+$proxied = ClientIp::behindUnknownProxy();
+addCheck($checks, 'visitor_ip', $t('visitor_ip'), $proxied ? 'warn' : 'ok', $t($proxied ? 'visitor_ip_warn' : 'visitor_ip_ok', ['ip' => $isAdmin ? ClientIp::get() : '']));
+
+// 10. ¿Se llega a Google PageSpeed? (sale a internet: solo para el admin)
 $reachable = false;
-if (function_exists('curl_init')) {
+if ($isAdmin && function_exists('curl_init')) {
     $ch = curl_init('https://www.googleapis.com/discovery/v1/apis');
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 3, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_NOBODY => true]);
     curl_exec($ch);
     $reachable = curl_errno($ch) === 0;
     curl_close($ch);
 }
-addCheck($checks, 'google_pagespeed', 'Google PageSpeed', $reachable ? 'ok' : 'warn', $t($reachable ? 'google_ok' : 'google_warn'));
+if ($isAdmin) addCheck($checks, 'google_pagespeed', 'Google PageSpeed', $reachable ? 'ok' : 'warn', $t($reachable ? 'google_ok' : 'google_warn'));
 
-// 10. Memoria del servidor
+// 11. Memoria del servidor
 try {
     $snap = SystemInfo::snapshot();
     addCheck($checks, 'system_ram', $t('ram'), 'ok', $snap['totalRamMb'] !== null
@@ -165,7 +181,11 @@ $overall = $summary['fail'] > 0 ? 'fail' : ($summary['warn'] > 0 ? 'warn' : 'ok'
 // completo para saber cuáles están atrasados (sospecha de que el cron del
 // sistema no está configurado correctamente).
 $cronHealth = null;
-try {
+if (!$isAdmin) {
+    // Los mensajes de lo que va bien llevan versiones y cifras; los de lo que
+    // falla se quedan, que son los que ayudan a arreglarlo.
+    $checks = array_map(fn($c) => ['id' => $c['id'], 'label' => $c['label'], 'status' => $c['status'], 'message' => $c['status'] === 'ok' ? '' : $c['message']], $checks);
+} else try {
     $cronHealth = CronHealth::summary();
 } catch (Throwable $e) { /* tolerar ausencia temporal de la clase */ }
 

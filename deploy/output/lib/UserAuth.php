@@ -54,6 +54,7 @@ class UserAuth {
             $_SESSION['user_authenticated'] = true;
             $_SESSION['user_id'] = (int) $row['id'];
             $_SESSION['user_login_time'] = time();
+            $_SESSION['user_pwd'] = Auth::fingerprint($hash);
             $_SESSION['user_csrf_token'] = bin2hex(random_bytes(32));
 
             try {
@@ -136,7 +137,7 @@ class UserAuth {
         try {
             $db = Database::getInstance();
             $row = $db->queryOne(
-                "SELECT u.id, u.email, u.name, u.plan_id, u.is_active,
+                "SELECT u.id, u.email, u.name, u.plan_id, u.is_active, u.password_hash,
                         p.name AS plan_name, p.monthly_limit AS plan_limit,
                         p.max_projects AS plan_max_projects, p.description AS plan_description
                  FROM users u
@@ -148,7 +149,10 @@ class UserAuth {
                 self::logout();
                 return null;
             }
-            if ((int) ($row['is_active'] ?? 0) !== 1) {
+            // Cuenta desactivada, o contraseña cambiada desde que se abrió la sesión.
+            $current = Auth::fingerprint((string) $row['password_hash']);
+            $_SESSION['user_pwd'] ??= $current;
+            if ((int) ($row['is_active'] ?? 0) !== 1 || !hash_equals($_SESSION['user_pwd'], $current)) {
                 self::logout();
                 return null;
             }
@@ -187,12 +191,26 @@ class UserAuth {
         }
     }
 
+    /** Análisis a la vez por cuenta: que una sola no ocupe la cola de todos. */
+    public const MAX_PENDING = 5;
+
+    /** Análisis de este user que esperan turno o están en marcha. */
+    public static function pendingAuditCount(int $userId): int {
+        try {
+            $rows = Database::getInstance()->query("SELECT lead_data_json FROM audit_jobs WHERE status IN ('queued', 'running')");
+        } catch (Throwable $e) {
+            return 0;
+        }
+        return count(array_filter($rows, fn($r) => (int) (json_decode((string) $r['lead_data_json'], true)['userId'] ?? 0) === $userId));
+    }
+
     /**
-     * Cuota del user: {used, limit, remaining, unlimited}.
+     * Cuota del user: {used, limit, remaining, unlimited}. Los que están en la
+     * cola también cuentan: si no, lanzándolos de golpe se saltaba el límite.
      * limit=0 se interpreta como "ilimitado" (flag explícito para el admin).
      */
     public static function quota(int $userId, int $monthlyLimit): array {
-        $used = self::currentMonthAuditCount($userId);
+        $used = self::currentMonthAuditCount($userId) + self::pendingAuditCount($userId);
         $unlimited = $monthlyLimit === 0;
         return [
             'used' => $used,
@@ -209,6 +227,7 @@ class UserAuth {
             $_SESSION['user_authenticated'],
             $_SESSION['user_id'],
             $_SESSION['user_login_time'],
+            $_SESSION['user_pwd'],
             $_SESSION['user_csrf_token']
         );
     }

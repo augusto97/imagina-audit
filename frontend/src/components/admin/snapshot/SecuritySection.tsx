@@ -27,7 +27,7 @@ export default function SecuritySection({ report }: { report: SnapshotReport }) 
       {/* Tabla de checks */}
       <div className="mb-4 overflow-hidden rounded-lg border border-[var(--border-default)]">
         <table className="w-full text-xs">
-          <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+          <thead className="table-head">
             <tr>
               <th className="w-8 px-2 py-2" />
               <th className="px-3 py-2">{t('report.snap_sec_col_check')}</th>
@@ -41,7 +41,7 @@ export default function SecuritySection({ report }: { report: SnapshotReport }) 
                 <td className="px-2 py-2"><SeverityIcon severity={c.status} /></td>
                 <td className="px-3 py-2 font-medium text-[var(--text-primary)]">{c.label}</td>
                 <td className="px-3 py-2">
-                  <span className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                  <span className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${
                     c.status === 'critical' ? 'bg-red-100 text-red-800'
                     : c.status === 'warning' ? 'bg-amber-100 text-amber-800'
                     : c.status === 'good' ? 'bg-emerald-100 text-emerald-800'

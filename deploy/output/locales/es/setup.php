@@ -3,7 +3,7 @@
 return [
     'done'           => 'La app ya está instalada.',
     'driver'         => 'Elige MySQL o SQLite.',
-    'email'          => 'El email del administrador no es válido.',
+    'email'          => 'El correo del administrador no es válido.',
     'password'       => 'La contraseña debe tener al menos 10 caracteres.',
     'sqlite_dir'     => 'No se pudo crear la carpeta de la base: {{dir}}',
     'mysql_required' => 'Escribe el nombre de la base y el usuario de MySQL.',

@@ -28,6 +28,13 @@ export default function ScoreTrend({ points, color, label }: {
           <text x={left - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--text-tertiary)">{v}</text>
         </g>
       ))}
+      <defs>
+        <linearGradient id="relleno-historial" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.2" /><stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon fill="url(#relleno-historial)"
+        points={`${x(0)},${y(0)} ${points.map((p, i) => `${x(i)},${y(p.score)}`).join(' ')} ${x(points.length - 1)},${y(0)}`} />
       <polyline fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"
         points={points.map((p, i) => `${x(i)},${y(p.score)}`).join(' ')} />
       {points.map((p, i) => (

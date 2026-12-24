@@ -28,19 +28,6 @@ export const DEFAULT_CONFIG = {
   },
 }
 
-/** Iconos de módulos (nombres de Lucide) */
-export const MODULE_ICONS: Record<string, string> = {
-  wordpress: 'blocks',
-  security: 'shield',
-  performance: 'gauge',
-  seo: 'search',
-  mobile: 'smartphone',
-  infrastructure: 'server',
-  conversion: 'bar-chart-3',
-  page_health: 'activity',
-  wp_internal: 'database',
-}
-
 /**
  * Nombres de módulos por defecto (fallback). Para el grid de la home y
  * los settings de mensajes preferimos resolver `public.module_name_<id>`
@@ -58,17 +45,3 @@ export const MODULE_NAMES: Record<string, string> = {
   page_health: 'Page health',
   wp_internal: 'Internal analysis',
 }
-
-/** Emojis de módulos para el feature grid */
-export const MODULE_EMOJIS: Record<string, string> = {
-  wordpress: '🧩',
-  security: '🛡️',
-  performance: '⚡',
-  seo: '🔍',
-  mobile: '📱',
-  infrastructure: '🖥️',
-  conversion: '📊',
-  page_health: '🩺',
-  wp_internal: '🗄️',
-}
-

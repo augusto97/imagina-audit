@@ -2,10 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import {
-  FlaskConical, ChartGantt, Share2, Link2Off, Play, Loader2, Smartphone, Monitor, MonitorSmartphone, Zap, Target,
-  Trash2, RotateCw, GitCompareArrows, AlertTriangle, Square, RefreshCw,
-} from 'lucide-react'
+import { Share2, Link2Off, Play, Loader2, Smartphone, Monitor, MonitorSmartphone, Zap, Target, Trash2, RotateCw, GitCompareArrows, AlertTriangle, Square, RefreshCw } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -297,10 +294,7 @@ export default function PerfLab({ kind = 'full' }: { kind?: PerfRun['kind'] }) {
   return (
     <div className="space-y-4" ref={topRef}>
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text-primary)]">
-          {isWaterfall
-            ? <ChartGantt className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} aria-hidden="true" />
-            : <FlaskConical className="h-5 w-5 text-[var(--accent-strong)]" strokeWidth={1.5} aria-hidden="true" />}
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
           {t(isWaterfall ? 'perflab.wf_title' : 'perflab.title')}
         </h1>
         <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{t(isWaterfall ? 'perflab.wf_subtitle' : 'perflab.subtitle')}</p>
@@ -493,7 +487,7 @@ export default function PerfLab({ kind = 'full' }: { kind?: PerfRun['kind'] }) {
                         )}
                         <td className="whitespace-nowrap py-2 pr-2 text-xs text-[var(--text-secondary)]">
                           {formatDateTime(r.createdAt, i18n.language)}
-                          {r.runsRequested > 1 && <Badge variant="secondary" className="ml-1.5 px-1.5 py-0 text-[10px]">×3</Badge>}
+                          {r.runsRequested > 1 && <Badge variant="secondary" className="ml-1.5 px-1.5 py-0 text-[11px]">×3</Badge>}
                         </td>
                         <td className={`${isWaterfall ? 'max-w-[420px]' : 'max-w-[200px]'} py-2 pr-2 text-xs`} title={r.url}>
                           {incomplete ? <span className="block truncate">{r.url.replace(/^https?:\/\//, '')}</span> : (

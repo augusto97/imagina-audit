@@ -46,7 +46,7 @@ export default function CronSection({ report }: { report: SnapshotReport }) {
               <div key={i} className="flex items-center gap-2 text-red-900">
                 <code className="font-mono">{String(e.hook)}</code>
                 <span className="text-red-700">{String(e.diff || '')}</span>
-                <span className="ml-auto text-[10px] text-red-700">{String(e.schedule || '')}</span>
+                <span className="ml-auto text-[11px] text-red-700">{String(e.schedule || '')}</span>
               </div>
             ))}
           </div>
@@ -59,9 +59,9 @@ export default function CronSection({ report }: { report: SnapshotReport }) {
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
             {t('report.snap_cron_upcoming_heading')}
           </h4>
-          <div className="overflow-hidden rounded-lg border border-[var(--border-default)]">
+          <div className="relative overflow-x-auto rounded-xl border border-[var(--border-card)]">
             <table className="w-full text-[11px]">
-              <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+              <thead className="table-head">
                 <tr>
                   <th className="px-2 py-1.5">{t('report.snap_col_hook')}</th>
                   <th className="px-2 py-1.5">{t('report.snap_col_when')}</th>
@@ -71,9 +71,9 @@ export default function CronSection({ report }: { report: SnapshotReport }) {
               <tbody className="divide-y divide-[var(--border-default)]">
                 {report.cron.upcoming.slice(0, 12).map((e, i) => (
                   <tr key={i}>
-                    <td className="px-2 py-1 font-mono text-[10px] max-w-[180px] truncate" title={String(e.hook)}>{String(e.hook)}</td>
+                    <td className="px-2 py-1 font-mono text-[11px] max-w-[180px] truncate" title={String(e.hook)}>{String(e.hook)}</td>
                     <td className="px-2 py-1 text-[var(--text-secondary)]">{String(e.diff)}</td>
-                    <td className="px-2 py-1 text-[10px] text-[var(--text-tertiary)]">{String(e.schedule || '—')}</td>
+                    <td className="px-2 py-1 text-[11px] text-[var(--text-tertiary)]">{String(e.schedule || '—')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -86,9 +86,9 @@ export default function CronSection({ report }: { report: SnapshotReport }) {
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
             {t('report.snap_cron_tophooks_heading')}
           </h4>
-          <div className="overflow-hidden rounded-lg border border-[var(--border-default)]">
+          <div className="relative overflow-x-auto rounded-xl border border-[var(--border-card)]">
             <table className="w-full text-[11px]">
-              <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+              <thead className="table-head">
                 <tr>
                   <th className="px-2 py-1.5">{t('report.snap_col_hook')}</th>
                   <th className="px-2 py-1.5 text-right">{t('report.snap_col_instances')}</th>
@@ -97,7 +97,7 @@ export default function CronSection({ report }: { report: SnapshotReport }) {
               <tbody className="divide-y divide-[var(--border-default)]">
                 {report.cron.topHooks.map((h, i) => (
                   <tr key={i}>
-                    <td className="px-2 py-1 font-mono text-[10px] max-w-[220px] truncate" title={h.hook}>{h.hook}</td>
+                    <td className="px-2 py-1 font-mono text-[11px] max-w-[220px] truncate" title={h.hook}>{h.hook}</td>
                     <td className="px-2 py-1 text-right tabular-nums">
                       <span className={h.count >= 10 ? 'font-bold text-amber-800' : ''}>{h.count}</span>
                     </td>

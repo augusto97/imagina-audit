@@ -13,7 +13,7 @@ interface ScoreGaugeProps {
 const DIMENSIONS = {
   sm: { size: 64, stroke: 5, font: 'text-lg', label: 'text-xs' },
   md: { size: 132, stroke: 8, font: 'text-3xl', label: 'text-sm' },
-  lg: { size: 176, stroke: 10, font: 'text-5xl', label: 'text-base' },
+  lg: { size: 188, stroke: 12, font: 'text-[3.4rem]', label: 'text-base' },
 }
 
 /** Aro con la nota. El arco se dibuja con una animación CSS (index.css). */
@@ -34,7 +34,7 @@ export default function ScoreGauge({ score, level, size = 'md', showLabel = true
     >
       <div className="relative" style={{ width: d.size, height: d.size }} aria-hidden="true">
         <svg width={d.size} height={d.size} className="-rotate-90">
-          <circle cx={d.size / 2} cy={d.size / 2} r={radius} fill="none" stroke="var(--bg-tertiary)" strokeWidth={d.stroke} />
+          <circle cx={d.size / 2} cy={d.size / 2} r={radius} fill="none" stroke="color-mix(in srgb, var(--text-primary) 7%, transparent)" strokeWidth={d.stroke} />
           {score !== null && score > 0 && (
             <circle
               className="gauge-arc"
@@ -47,7 +47,7 @@ export default function ScoreGauge({ score, level, size = 'md', showLabel = true
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-          <span className={`font-bold ${d.font}`} style={{ color: textColor }}>{score ?? '—'}</span>
+          <span className={`font-bold tracking-tight tabular-nums ${d.font}`} style={{ color: textColor }}>{score ?? '—'}</span>
           {size !== 'sm' && score !== null && <span className="mt-1 text-xs text-[var(--text-tertiary)]">/100</span>}
         </div>
       </div>

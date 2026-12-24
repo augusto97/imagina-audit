@@ -47,11 +47,11 @@ export function KpiTile({
   }
   return (
     <div className="rounded-lg border border-[var(--border-default)] bg-white p-3">
-      <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">{label}</div>
+      <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">{label}</div>
       <div className={`mt-1 text-xl font-bold tabular-nums ${tones[tone]}`}>
         {value}{suffix && <span className="text-sm font-normal text-[var(--text-tertiary)] ml-1">{suffix}</span>}
       </div>
-      {hint && <div className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">{hint}</div>}
+      {hint && <div className="mt-0.5 text-[11px] text-[var(--text-tertiary)]">{hint}</div>}
     </div>
   )
 }
@@ -113,7 +113,7 @@ export function StatusBadge({ status }: { status: string }) {
   const m = map[status]
   const label = m ? t(m.labelKey) : status
   const variant = m?.variant ?? 'secondary'
-  return <Badge variant={variant} className="text-[10px] px-1.5 py-0">{label}</Badge>
+  return <Badge variant={variant} className="text-[11px] px-1.5 py-0">{label}</Badge>
 }
 
 export function VulnIcon({ status }: { status: string }) {

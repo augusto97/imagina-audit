@@ -1,18 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Shield, Gauge, Search, Blocks, Smartphone, Server, BarChart3, Database, Activity, HardDrive, ChevronDown,
-  HeartPulse,
-} from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
+import { ModuleIcon } from '@/components/ModuleIcon'
 import SemaphoreIcon from './SemaphoreIcon'
 import ScoreGauge from './ScoreGauge'
 import { useConfigStore } from '@/store/configStore'
 import type { MetricResult, ModuleResult } from '@/types/audit'
-
-const iconMap: Record<string, React.ElementType> = {
-  shield: Shield, gauge: Gauge, search: Search, blocks: Blocks, smartphone: Smartphone,
-  server: Server, 'bar-chart-3': BarChart3, database: Database, activity: Activity, 'heart-pulse': HeartPulse, 'hard-drive': HardDrive,
-}
 
 const isProblem = (m: MetricResult) => m.score !== null && (m.level === 'critical' || m.level === 'warning')
 const isGood = (m: MetricResult) => m.score !== null && !isProblem(m)
@@ -21,7 +14,7 @@ function MetricList({ metrics }: { metrics: MetricResult[] }) {
   const { t } = useTranslation()
   const company = useConfigStore((s) => s.config.companyName)
   return (
-    <div className="divide-y divide-[var(--border-default)]">
+    <div className="divide-y divide-[var(--border-card)]">
       {metrics.map((m) => (
         // <details> nativo: son decenas por informe y no hace falta más.
         <details key={m.id} className="group">
@@ -65,7 +58,7 @@ function Folded({ label, metrics }: { label: string; metrics: MetricResult[] }) 
   const [open, setOpen] = useState(false)
   if (metrics.length === 0) return null
   return (
-    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="border-t border-[var(--border-default)]">
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="border-t border-[var(--border-card)]">
       <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
         {label}
         <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.75} aria-hidden="true" />
@@ -75,9 +68,11 @@ function Folded({ label, metrics }: { label: string; metrics: MetricResult[] }) 
   )
 }
 
+/** Un área sin nada que corregir: ocupa media fila en vez de una tarjeta entera. */
+export const isHealthy = (m: ModuleResult) => m.score !== null && !m.metrics.some(isProblem)
+
 export default function ModuleCard({ module }: { module: ModuleResult }) {
   const { t } = useTranslation()
-  const Icon = iconMap[module.icon] || Shield
   const problems = module.metrics.filter(isProblem).sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
   const good = module.metrics.filter(isGood)
   // Sin nota: datos informativos y mejoras opcionales que no restan puntos.
@@ -88,30 +83,30 @@ export default function ModuleCard({ module }: { module: ModuleResult }) {
       id={`module-${module.id}`}
       tabIndex={-1}
       aria-labelledby={`module-${module.id}-t`}
-      className="scroll-mt-32 rounded-xl border border-[var(--border-default)] bg-white p-5 outline-none sm:p-6"
+      className="surface scroll-mt-32 p-5 outline-none sm:p-6"
     >
       <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h2 id={`module-${module.id}-t`} className="flex items-center gap-2.5 text-lg font-bold text-[var(--text-primary)]">
-            <Icon className="h-5 w-5 shrink-0 text-[var(--accent-strong)]" strokeWidth={1.5} aria-hidden="true" />
-            {module.name}
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">{module.summary}</p>
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="icon-tile h-11 w-11 rounded-xl max-[359px]:hidden"><ModuleIcon id={module.id} className="h-5 w-5" /></span>
+          <div className="min-w-0">
+            <h2 id={`module-${module.id}-t`} className="text-lg font-bold leading-tight text-[var(--text-primary)]">{module.name}</h2>
+            <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{module.summary}</p>
+          </div>
         </div>
         <ScoreGauge score={module.score} level={module.level} size="sm" showLabel={false} />
       </div>
 
-      <div className="mt-3 border-t border-[var(--border-default)]">
+      <div className="mt-4 border-t border-[var(--border-card)]">
         {module.metrics.length === 0 && <p className="py-4 text-sm text-[var(--text-secondary)]">{t('public.module_no_metrics')}</p>}
         {problems.length > 0
           ? <MetricList metrics={problems} />
-          : good.length > 0 && <p className="py-3 text-sm font-medium text-emerald-800">{t('public.module_all_good')}</p>}
+          : module.score !== null && good.length > 0 && <p className="py-3 text-sm font-medium text-emerald-800">{t('public.module_all_good')}</p>}
         <Folded label={t('public.module_good', { count: good.length })} metrics={good} />
         <Folded label={t('public.module_optional', { count: optional.length })} metrics={optional} />
       </div>
 
       {module.salesMessage && problems.length > 0 && (
-        <p className="mt-3 rounded-lg bg-[var(--accent-primary)]/5 p-4 text-sm text-[var(--text-secondary)]">{module.salesMessage}</p>
+        <p className="mt-3 rounded-xl bg-[var(--accent-primary)]/7 p-4 text-sm leading-relaxed text-[var(--text-secondary)]">{module.salesMessage}</p>
       )}
     </section>
   )

@@ -5,6 +5,8 @@ import {
   Mail, KeyRound, ArrowRight, ArrowLeft, Sparkles,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
+import { BrandMark } from '@/components/BrandMark'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -43,6 +45,7 @@ interface AdminConfig {
 
 export default function SetupPage() {
   const { t } = useTranslation()
+  usePageTitle(t('setup.title'))
 
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [statusChecking, setStatusChecking] = useState(true)
@@ -174,13 +177,11 @@ export default function SetupPage() {
     admin.password === admin.confirm
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-[var(--bg-secondary)] via-[var(--bg-primary)] to-[var(--bg-secondary)] py-8 px-4">
+    <main className="hero-gradient min-h-screen px-4 py-10">
       <div className="mx-auto max-w-2xl space-y-6">
         {/* Header */}
         <div className="text-center">
-          <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-[var(--accent-primary)] to-[#0a9db8] mb-3">
-            <Sparkles className="h-6 w-6 text-white" strokeWidth={1.5} />
-          </div>
+          <BrandMark className="mx-auto mb-4 h-12 w-12 rounded-2xl" icon="h-6 w-6" />
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('setup.title')}</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">{t('setup.subtitle')}</p>
         </div>
@@ -251,7 +252,7 @@ export default function SetupPage() {
                     onChange={v => setDb(d => ({ ...d, sqlitePath: v }))}
                     placeholder={t('setup.field_sqlite_path_hint')}
                   />
-                  <p className="text-[10px] text-[var(--text-tertiary)] mt-1">{t('setup.field_sqlite_path_help')}</p>
+                  <p className="text-[11px] text-[var(--text-tertiary)] mt-1">{t('setup.field_sqlite_path_help')}</p>
                 </div>
               )}
 
@@ -407,7 +408,7 @@ function DriverCard({ active, onClick, icon, title, body, recommended }: {
         <span className={active ? 'text-[var(--accent-strong)]' : 'text-[var(--text-tertiary)]'}>{icon}</span>
         <span className="font-semibold text-sm">{title}</span>
         {recommended && (
-          <span className="text-[9px] uppercase font-bold tracking-wider text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
+          <span className="text-[11px] uppercase font-bold tracking-wider text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
             ★
           </span>
         )}

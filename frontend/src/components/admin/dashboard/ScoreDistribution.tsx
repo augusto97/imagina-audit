@@ -1,78 +1,50 @@
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
-import { BarChart3 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import SemaphoreIcon from '@/components/audit/SemaphoreIcon'
+import { getLevelColor } from '@/lib/utils'
 import type { DashboardData } from '@/types/dashboard'
 
 /**
- * Distribución histórica de scores por nivel. Usa los mismos niveles,
- * umbrales y colores que los semáforos del informe público para que la asociación sea
- * inmediata (rojo=crítico, verde oscuro=excelente).
+ * Cuántas auditorías hay en cada nivel, con los mismos umbrales, iconos y
+ * colores que los semáforos del informe.
  */
 export function ScoreDistribution({ data, thresholds }: { data: DashboardData['scoreDistribution']; thresholds: DashboardData['scoreThresholds'] }) {
   const { t } = useTranslation()
-  const chartData = [
-    { name: t('dashboard.score_level_critical'),  range: `0-${thresholds.warning - 1}`, value: data.critical, color: '#EF4444' },
-    { name: t('dashboard.score_level_warning'),   range: `${thresholds.warning}-${thresholds.good - 1}`, value: data.warning, color: '#FBBF24' },
-    { name: t('dashboard.score_level_good'),      range: `${thresholds.good}-${thresholds.excellent - 1}`, value: data.good, color: '#34D399' },
-    { name: t('dashboard.score_level_excellent'), range: `${thresholds.excellent}-100`, value: data.excellent, color: '#059669' },
-  ]
-  const total = chartData.reduce((sum, b) => sum + b.value, 0)
+  const rows = [
+    { level: 'excellent', label: t('dashboard.score_level_excellent'), range: `${thresholds.excellent}–100`, value: data.excellent },
+    { level: 'good', label: t('dashboard.score_level_good'), range: `${thresholds.good}–${thresholds.excellent - 1}`, value: data.good },
+    { level: 'warning', label: t('dashboard.score_level_warning'), range: `${thresholds.warning}–${thresholds.good - 1}`, value: data.warning },
+    { level: 'critical', label: t('dashboard.score_level_critical'), range: `0–${thresholds.warning - 1}`, value: data.critical },
+  ] as const
+  const total = rows.reduce((sum, r) => sum + r.value, 0)
+  const max = Math.max(...rows.map((r) => r.value), 1)
 
   return (
-    <Card className="border-0 shadow-sm">
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-[var(--accent-strong)]" strokeWidth={1.5} />
-            <CardTitle className="text-base">{t('dashboard.section_score_distribution')}</CardTitle>
-          </div>
-          <span className="text-xs text-[var(--text-tertiary)]">{t('public.history_total_audits', { count: total })}</span>
-        </div>
+    <Card className="h-full">
+      <CardHeader className="flex-row items-center justify-between">
+        <CardTitle className="text-base">{t('dashboard.section_score_distribution')}</CardTitle>
+        <span className="text-xs text-[var(--text-secondary)]">{t('public.history_total_audits', { count: total })}</span>
       </CardHeader>
       <CardContent>
         {total === 0 ? (
-          <div className="py-8 text-center text-sm text-[var(--text-tertiary)]">{t('dashboard.section_score_distribution_empty')}</div>
+          <p className="py-10 text-center text-sm text-[var(--text-secondary)]">{t('dashboard.section_score_distribution_empty')}</p>
         ) : (
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={chartData} barCategoryGap="20%" margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <XAxis
-                dataKey="name"
-                tick={{ fontSize: 11, fill: 'var(--text-secondary)' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 10, fill: 'var(--text-tertiary)' }}
-                axisLine={false}
-                tickLine={false}
-                width={30}
-                allowDecimals={false}
-              />
-              <Tooltip
-                cursor={{ fill: 'var(--bg-tertiary)', radius: 6 }}
-                contentStyle={{
-                  background: 'white',
-                  border: 'none',
-                  borderRadius: '12px',
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                  fontSize: '12px',
-                  padding: '8px 12px',
-                }}
-                formatter={((v: unknown, _: unknown, p: unknown) => {
-                  const val = typeof v === 'number' ? v : 0
-                  const payload = (p as { payload?: { range?: string; name?: string } } | undefined)?.payload
-                  return [
-                    `${val} (${total > 0 ? Math.round((val / total) * 100) : 0}%)`,
-                    `${payload?.name ?? ''} ${payload?.range ? `(${payload.range})` : ''}`,
-                  ] as [string, string]
-                }) as never}
-              />
-              <Bar dataKey="value" radius={[6, 6, 2, 2]}>
-                {chartData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <ul className="space-y-5 pt-1">
+            {rows.map((r) => (
+              <li key={r.level}>
+                <div className="flex items-center gap-2 text-sm">
+                  <SemaphoreIcon level={r.level} decorative />
+                  <span className="font-medium text-[var(--text-primary)]">{r.label}</span>
+                  <span className="text-xs tabular-nums text-[var(--text-tertiary)]">{r.range}</span>
+                  <span className="ml-auto font-semibold tabular-nums text-[var(--text-primary)]">{r.value}</span>
+                  <span className="w-10 text-right text-xs tabular-nums text-[var(--text-secondary)]">{Math.round((r.value / total) * 100)} %</span>
+                </div>
+                <div className="mt-2 h-2 rounded-full bg-[var(--bg-tertiary)]" aria-hidden="true">
+                  <div className="animate-grow-x h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: getLevelColor(r.level) }} />
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </CardContent>
     </Card>

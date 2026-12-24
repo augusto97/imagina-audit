@@ -8,11 +8,23 @@ class HtmlParser {
     private ?DOMDocument $dom = null;
     private string $rawHtml = '';
 
+    /** Lo que se analiza de una página. Las normales no pasan de 500 KB. */
+    public const MAX_BYTES = 2 * 1024 * 1024;
+
+    /** Último documento interpretado: cada módulo analiza la misma página. */
+    private static ?string $sharedHtml = null;
+    private static ?DOMDocument $sharedDom = null;
+
     /**
-     * Carga HTML suprimiendo errores de parsing
+     * Carga HTML suprimiendo errores de parsing. El árbol se comparte entre los
+     * módulos que piden la misma página: es de solo lectura.
      */
     public function loadHtml(string $html): self {
-        $this->rawHtml = $html;
+        $this->rawHtml = $html = self::tame($html);
+        if (self::$sharedHtml === $html && self::$sharedDom !== null) {
+            $this->dom = self::$sharedDom;
+            return $this;
+        }
         $this->dom = new DOMDocument();
 
         // Suprimir errores de HTML mal formado
@@ -21,7 +33,70 @@ class HtmlParser {
         libxml_clear_errors();
         libxml_use_internal_errors($prev);
 
+        self::$sharedHtml = $html;
+        self::$sharedDom = $this->dom;
         return $this;
+    }
+
+    /** Suelta el documento compartido al terminar un análisis. */
+    public static function forget(): void {
+        self::$sharedHtml = self::$sharedDom = null;
+    }
+
+    /**
+     * Deja la página en un tamaño y una forma que se puedan analizar en un
+     * tiempo razonable. Una página hecha a propósito (miles de "<meta" sin
+     * cerrar) obliga a las expresiones regulares a releerla entera por cada una.
+     */
+    public static function tame(string $html): string {
+        if (strlen($html) > self::MAX_BYTES) $html = mb_strcut($html, 0, self::MAX_BYTES, 'UTF-8');
+        for ($from = 0, $end = strlen($html); $from < $end; $from = $to + 1) {
+            $to = strpos($html, '>', $from);
+            if ($to === false) $to = $end;
+            $size = $to - $from;
+            if ($size > 1024 && substr_count($html, '<', $from, $size) > 40) {
+                $html = substr_replace($html, str_replace('<', ' ', substr($html, $from, $size)), $from, $size);
+            }
+        }
+        return $html;
+    }
+
+    /**
+     * Quita bloques enteros (<script>…</script>) y, con '!--', los comentarios.
+     * Hecho a mano y no con `<(a|b)…</\1>`: con esa expresión el tiempo crecía
+     * con el cuadrado del tamaño si había muchas etiquetas sin cerrar.
+     */
+    public static function withoutBlocks(string $html, array $tags): string {
+        $lower = strtolower($html);
+        $named = array_diff($tags, ['!--']);
+        $parts = [];
+        if (in_array('!--', $tags, true)) $parts[] = '<!--';
+        if ($named) $parts[] = '<(?:' . implode('|', $named) . ')\b';
+        $opening = '#' . implode('|', $parts) . '#';
+
+        $out = '';
+        $kept = $scan = 0;
+        $last = [];
+        while (preg_match($opening, $lower, $m, PREG_OFFSET_CAPTURE, $scan)) {
+            [$tag, $at] = $m[0];
+            $scan = $at + strlen($tag);
+            $close = $tag === '<!--' ? '-->' : '</' . substr($tag, 1);
+            $last[$close] ??= strrpos($lower, $close);
+            if ($last[$close] === false || $last[$close] < $scan) continue; // sin cerrar: se queda
+            $to = strpos($lower, $close, $scan) + strlen($close);
+            if ($close !== '-->') $to = (strpos($lower, '>', $to) ?: strlen($html) - 1) + 1;
+            $out .= substr($html, $kept, $at - $kept);
+            $kept = $scan = $to;
+        }
+        return $out . substr($html, $kept);
+    }
+
+    /** Texto del primer <title>, sin interpretar el resto del documento. */
+    public static function rawTitle(string $html): string {
+        if (!preg_match('#<title\b[^<>]*>#i', $html, $m, PREG_OFFSET_CAPTURE)) return '';
+        $from = $m[0][1] + strlen($m[0][0]);
+        $to = stripos($html, '</title', $from);
+        return $to === false ? '' : substr($html, $from, $to - $from);
     }
 
     /** Documento ya interpretado, para consultas XPath. */
@@ -36,11 +111,7 @@ class HtmlParser {
         if ($this->dom === null) return null;
 
         $empty = null;
-        $metas = $this->dom->getElementsByTagName('meta');
-        for ($i = 0; $i < $metas->length; $i++) {
-            $meta = $metas->item($i);
-            if ($meta === null) continue;
-
+        foreach ($this->dom->getElementsByTagName('meta') as $meta) {
             $metaName = $meta->getAttribute('name');
             $metaProperty = $meta->getAttribute('property');
             $metaHttpEquiv = $meta->getAttribute('http-equiv');
@@ -151,10 +222,7 @@ class HtmlParser {
         if ($this->dom === null) return [];
 
         $links = [];
-        $tags = $this->dom->getElementsByTagName('a');
-        for ($i = 0; $i < $tags->length; $i++) {
-            $link = $tags->item($i);
-            if ($link === null) continue;
+        foreach ($this->dom->getElementsByTagName('a') as $link) {
             $href = $link->getAttribute('href');
             if (!empty($href)) {
                 $links[] = [
@@ -176,10 +244,7 @@ class HtmlParser {
         if ($this->dom === null) return [];
 
         $scripts = [];
-        $tags = $this->dom->getElementsByTagName('script');
-        for ($i = 0; $i < $tags->length; $i++) {
-            $script = $tags->item($i);
-            if ($script === null) continue;
+        foreach ($this->dom->getElementsByTagName('script') as $script) {
             $scripts[] = [
                 'src' => $script->getAttribute('src'),
                 'type' => $script->getAttribute('type'),
@@ -197,10 +262,7 @@ class HtmlParser {
         if ($this->dom === null) return [];
 
         $styles = [];
-        $tags = $this->dom->getElementsByTagName('link');
-        for ($i = 0; $i < $tags->length; $i++) {
-            $link = $tags->item($i);
-            if ($link === null) continue;
+        foreach ($this->dom->getElementsByTagName('link') as $link) {
             $rel = strtolower($link->getAttribute('rel'));
             if (in_array('stylesheet', preg_split('/\s+/', $rel), true) && $link->getAttribute('href') !== '') {
                 $styles[] = [
@@ -218,10 +280,7 @@ class HtmlParser {
     public function getLinkByRel(string $rel): ?string {
         if ($this->dom === null) return null;
 
-        $tags = $this->dom->getElementsByTagName('link');
-        for ($i = 0; $i < $tags->length; $i++) {
-            $link = $tags->item($i);
-            if ($link === null) continue;
+        foreach ($this->dom->getElementsByTagName('link') as $link) {
             // rel admite varios valores: rel="shortcut icon", rel="preload stylesheet".
             $value = strtolower(trim($link->getAttribute('rel')));
             if ($value === strtolower($rel) || in_array(strtolower($rel), preg_split('/\s+/', $value), true)) {
@@ -260,10 +319,7 @@ class HtmlParser {
         if ($this->dom === null) return [];
 
         $forms = [];
-        $tags = $this->dom->getElementsByTagName('form');
-        for ($i = 0; $i < $tags->length; $i++) {
-            $form = $tags->item($i);
-            if ($form === null) continue;
+        foreach ($this->dom->getElementsByTagName('form') as $form) {
             $forms[] = [
                 'action' => $form->getAttribute('action'),
                 'method' => $form->getAttribute('method'),
@@ -282,10 +338,7 @@ class HtmlParser {
         if ($this->dom === null) return [];
 
         $results = [];
-        $scripts = $this->dom->getElementsByTagName('script');
-        for ($i = 0; $i < $scripts->length; $i++) {
-            $script = $scripts->item($i);
-            if ($script === null) continue;
+        foreach ($this->dom->getElementsByTagName('script') as $script) {
             if (strtolower(trim($script->getAttribute('type'))) === 'application/ld+json') {
                 $data = json_decode(trim(preg_replace('/^\s*(?:<!--|\/\*<!\[CDATA\[\*\/)|(?:-->|\/\*\]\]>\*\/)\s*$/', '', $script->textContent) ?? ''), true);
                 if ($data !== null) {
@@ -333,8 +386,9 @@ class HtmlParser {
         $stack = [$root];
 
         while (!empty($stack)) {
+            // En orden de lectura: primero los hijos, después el siguiente hermano.
             $node = array_pop($stack);
-            if ($node === null) continue;
+            if ($node !== $root && $node->nextSibling !== null) $stack[] = $node->nextSibling;
 
             if ($node->nodeType === XML_TEXT_NODE) {
                 $out .= ' ' . $node->textContent;
@@ -347,14 +401,7 @@ class HtmlParser {
                 }
             }
 
-            // Empujar hijos en reverso para procesarlos en orden natural al pop()
-            if ($node->hasChildNodes()) {
-                $children = [];
-                foreach ($node->childNodes as $child) $children[] = $child;
-                for ($i = count($children) - 1; $i >= 0; $i--) {
-                    $stack[] = $children[$i];
-                }
-            }
+            if ($node->firstChild !== null) $stack[] = $node->firstChild;
         }
 
         return $out;

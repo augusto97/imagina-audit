@@ -139,6 +139,9 @@ try {
 
     // Poner al día las notas guardadas si cambió la fórmula o la configuración.
     ScoreSync::tick(10000);
+
+    // Limpieza y vulnerabilidades, si nadie programó sus propios cron.
+    Housekeeping::tick();
 } catch (Throwable $e) {
     Logger::error('drain-queue cron falló: ' . $e->getMessage());
     if (php_sapi_name() === 'cli') {

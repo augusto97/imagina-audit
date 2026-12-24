@@ -152,14 +152,14 @@ function TechnicalReport({ fetcher, basePath, backTo, readOnlyChecklist = false,
           <TabsTrigger value="plan">
             <ListChecks className="h-4 w-4 mr-1" strokeWidth={1.5} /> {t('report.tab_plan')}
             {totalPlanItems > 0 && (
-              <Badge variant="secondary" className="ml-1.5 text-[10px]">
+              <Badge variant="secondary" className="ml-1.5 text-[11px]">
                 {donePlanItems}/{totalPlanItems}
               </Badge>
             )}
           </TabsTrigger>
           <TabsTrigger value="modules">
             <Boxes className="h-4 w-4 mr-1" strokeWidth={1.5} /> {t('report.tab_modules')}
-            <Badge variant="secondary" className="ml-1.5 text-[10px]">
+            <Badge variant="secondary" className="ml-1.5 text-[11px]">
               {result.modules.length + (snapshotModule ? 1 : 0)}
             </Badge>
           </TabsTrigger>

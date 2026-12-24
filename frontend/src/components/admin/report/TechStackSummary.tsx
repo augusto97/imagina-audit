@@ -31,7 +31,7 @@ export const TechStackSummary = memo(function TechStackSummary({
   if (techStack.analytics?.length) techItems.push({ label: t('report.techstack_analytics'), value: techStack.analytics.join(', ') })
 
   return (
-    <div className="rounded-2xl border border-[var(--border-default)] bg-white p-6 space-y-5">
+    <div className="surface p-6 space-y-5">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">{t('report.techstack_title')}</h2>
         {scanDuration > 0 && <span className="text-xs text-[var(--text-tertiary)]">{t('report.techstack_scan_duration', { seconds: localNumber(scanDuration / 1000, 1) })}</span>}

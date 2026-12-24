@@ -105,6 +105,12 @@ if ($method === 'POST') {
         Response::error(Translator::t('admin_api.snapshot.too_many_sections'), 422);
     }
 
+    // Subirlo repite el análisis entero: a una cuenta de cliente se le limita.
+    $owner = Auth::checkAuth() ? null : UserAuth::currentUser();
+    if ($owner && !RateLimiter::allow('snapshot', "user:{$owner['id']}", 10)) {
+        Response::error(Translator::t('admin_api.snapshot.rate_limit'), 429);
+    }
+
     // Run standalone analyzer for preview
     try {
         $analyzer = new WpSnapshotAnalyzer($snapshotData);
@@ -134,6 +140,12 @@ if ($method === 'POST') {
 
     // Re-run full audit with snapshot data injected
     $reauditResult = null;
+    // Corre dentro de esta petición, así que ocupa un hueco como los demás.
+    $slot = AuditOrchestrator::generateUuid();
+    if (!QueueManager::reserveSlot($slot, 'snapshot', ['source' => 'snapshot'], RateLimiter::ip())) {
+        header('Retry-After: 60');
+        Response::error(Translator::t('api.compare.busy'), 503);
+    }
     try {
         $auditRow = $db->queryOne("SELECT url, lang, result_json FROM audits WHERE id = ?", [$auditId]);
         if ($auditRow && !empty($auditRow['url'])) {
@@ -157,7 +169,6 @@ if ($method === 'POST') {
             $resultJson = JsonStore::encode($reauditResult);
             $waterfallJson = JsonStore::encode($perfData);
 
-
             $db->execute(
                 "UPDATE audits SET global_score = ?, global_level = ?, scan_duration_ms = ?, result_json = ?, waterfall_json = ? WHERE id = ?",
                 [$reauditResult['globalScore'], $reauditResult['globalLevel'], $reauditResult['scanDurationMs'], $resultJson, $waterfallJson, $auditId]
@@ -180,6 +191,9 @@ if ($method === 'POST') {
         }
     } catch (Throwable $e) {
         Logger::error("Re-audit con snapshot falló para audit $auditId: " . $e->getMessage());
+    } finally {
+        $db->execute('DELETE FROM audit_jobs WHERE audit_id = ?', [$slot]);
+        if (QueueManager::queuedCount() > 0) QueueManager::kickDrain();
     }
 
     Response::success([

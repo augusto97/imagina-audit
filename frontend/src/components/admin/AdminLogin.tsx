@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Lock, Shield, Loader2, ArrowRight, Key } from 'lucide-react'
+import { Lock, Loader2, ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import AuthShell from '@/components/layout/AuthShell'
 import { useAuth } from '@/hooks/useAuth'
 import { useConfigStore } from '@/store/configStore'
 
@@ -36,7 +37,7 @@ function LoginForm({
   onNeeds2fa: () => void
 }) {
   const { register, handleSubmit } = useForm<{ password: string; website?: string }>()
-  const { logoUrl, companyName } = useConfigStore((s) => s.config)
+  const { companyName } = useConfigStore((s) => s.config)
   const { t } = useTranslation()
 
   const onSubmit = async (data: { password: string; website?: string }) => {
@@ -55,28 +56,7 @@ function LoginForm({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F4F6F8] px-4">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 h-80 w-80 rounded-full bg-[var(--accent-primary)]/5 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-[var(--accent-yellow)]/10 blur-3xl" />
-      </div>
-
-      <div className="animate-reveal relative w-full max-w-sm">
-        <div className="rounded-2xl border border-[var(--border-default)] bg-white p-8 shadow-xl shadow-black/[0.03]">
-          <div className="mb-8 flex flex-col items-center gap-3">
-            {logoUrl ? (
-              <img src={logoUrl} alt={companyName || 'Logo'} className="h-14 max-w-[200px] object-contain" />
-            ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--accent-primary)] to-[#0a9db8] shadow-lg shadow-[var(--accent-primary)]/25">
-                <Shield className="h-7 w-7 text-white" strokeWidth={2} />
-              </div>
-            )}
-            <div className="text-center">
-              <h1 className="text-xl font-bold text-[var(--text-primary)]">{t('login.welcome')}</h1>
-              <p className="text-sm text-[var(--text-tertiary)] mt-0.5">{t('login.admin_subtitle')}</p>
-            </div>
-          </div>
-
+    <AuthShell title={t('login.welcome')} subtitle={t('login.admin_subtitle')} footer={<>{companyName || 'Imagina Audit'} &middot; {t('nav.admin_panel')}</>}>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" autoComplete="off">
             {/* Honeypot */}
             <div style={{ position: 'absolute', left: '-9999px', top: 0 }} aria-hidden="true">
@@ -91,7 +71,7 @@ function LoginForm({
               </label>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="admin-password" className="text-sm font-medium text-[var(--text-primary)]">{t('login.password_label')}</label>
+              <label htmlFor="admin-password" className="block text-sm font-medium text-[var(--text-primary)]">{t('login.password_label')}</label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" strokeWidth={1.5} />
                 <Input
@@ -100,7 +80,7 @@ function LoginForm({
                   type="password"
                   autoComplete="current-password"
                   placeholder={t('login.password_placeholder')}
-                  className="h-11 pl-10 bg-[var(--bg-secondary)] border-[var(--border-default)]"
+                  className="h-11 pl-10"
                   autoFocus
                   disabled={loading}
                 />
@@ -110,13 +90,7 @@ function LoginForm({
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : (<>{t('login.submit')} <ArrowRight className="h-4 w-4 ml-1" strokeWidth={1.5} /></>)}
             </Button>
           </form>
-
-          <p className="mt-6 text-center text-[11px] text-[var(--text-tertiary)]">
-            {companyName || 'Imagina Audit'} &middot; {t('nav.admin_panel')}
-          </p>
-        </div>
-      </div>
-    </main>
+    </AuthShell>
   )
 }
 
@@ -131,7 +105,6 @@ function TwoFaStep({
   onCancel: () => void
 }) {
   const { register, handleSubmit, setValue, watch } = useForm<{ code: string }>()
-  const { logoUrl, companyName } = useConfigStore((s) => s.config)
   const { t } = useTranslation()
   const code = watch('code', '')
 
@@ -154,27 +127,7 @@ function TwoFaStep({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F4F6F8] px-4">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 h-80 w-80 rounded-full bg-[var(--accent-primary)]/5 blur-3xl" />
-      </div>
-
-      <div className="animate-reveal relative w-full max-w-sm">
-        <div className="rounded-2xl border border-[var(--border-default)] bg-white p-8 shadow-xl shadow-black/[0.03]">
-          <div className="mb-6 flex flex-col items-center gap-3">
-            {logoUrl ? (
-              <img src={logoUrl} alt={companyName || 'Logo'} className="h-12 max-w-[200px] object-contain opacity-80" />
-            ) : (
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-lg shadow-emerald-500/25">
-                <Key className="h-6 w-6 text-white" strokeWidth={2} />
-              </div>
-            )}
-            <div className="text-center">
-              <h1 className="text-xl font-bold text-[var(--text-primary)]">{t('login.twofa_title')}</h1>
-              <p className="text-sm text-[var(--text-tertiary)] mt-0.5">{t('login.twofa_subtitle')}</p>
-            </div>
-          </div>
-
+    <AuthShell title={t('login.twofa_title')} subtitle={t('login.twofa_subtitle')} footer={t('login.twofa_recovery_hint')}>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" autoComplete="off">
             <Input
               {...register('code', { required: true })}
@@ -194,12 +147,6 @@ function TwoFaStep({
               {t('login.twofa_back')}
             </Button>
           </form>
-
-          <p className="mt-5 text-center text-[11px] text-[var(--text-tertiary)]">
-            {t('login.twofa_recovery_hint')}
-          </p>
-        </div>
-      </div>
-    </main>
+    </AuthShell>
   )
 }

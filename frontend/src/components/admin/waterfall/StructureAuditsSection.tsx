@@ -44,7 +44,7 @@ export function StructureAuditsSection({ audits }: { audits: LighthouseAudit[] }
                 onClick={() => setExpandedAudit(isOpen ? null : a.id)}
               >
                 <div className="px-3 py-2.5">
-                  <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${style.bg} ${style.text}`}>{t(`settings.wf_impact_${a.impact in IMPACT_COLORS ? a.impact : 'none'}`, style.label)}</span>
+                  <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold ${style.bg} ${style.text}`}>{t(`settings.wf_impact_${a.impact in IMPACT_COLORS ? a.impact : 'none'}`, style.label)}</span>
                 </div>
                 <div className="px-3 py-2.5 text-gray-700">{a.title}</div>
                 <div className="px-3 py-2.5 text-right text-gray-600">{a.displayValue}</div>
@@ -73,7 +73,7 @@ export function StructureAuditsSection({ audits }: { audits: LighthouseAudit[] }
           return (
             <div key={a.id} className="grid grid-cols-[76px_1fr_auto] gap-0 border-b border-gray-100 text-xs">
               <div className="px-3 py-2">
-                <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${style.bg} ${style.text}`}>{t(`settings.wf_impact_${a.impact in IMPACT_COLORS ? a.impact : 'none'}`, style.label)}</span>
+                <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold ${style.bg} ${style.text}`}>{t(`settings.wf_impact_${a.impact in IMPACT_COLORS ? a.impact : 'none'}`, style.label)}</span>
               </div>
               <div className="px-3 py-2 text-gray-600">{a.title}</div>
               <div className="px-3 py-2 text-right text-gray-600">{a.displayValue}</div>

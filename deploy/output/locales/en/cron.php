@@ -14,6 +14,7 @@ return [
 
     // Statuses / messages
     'msg.never'    => 'Has never run',
+    'msg.soon'     => 'Will run by itself on one of the next queue passes',
     'msg.ok'       => 'Running on time',
     'msg.warning'  => 'Overdue (the system cron may not be configured)',
     'msg.critical' => 'Has not run for a long time — the system cron is not working',

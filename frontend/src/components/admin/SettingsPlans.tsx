@@ -98,7 +98,7 @@ export default function SettingsPlans() {
           <div className="flex flex-wrap gap-2">
             {plans.filter((p) => p.name).map((p, i) => (
               <Badge key={i} variant="secondary" className="text-sm px-3 py-1">
-                {p.name}: ${p.price} {p.currency}
+                {p.name}: {/^\d+([.,]\d+)?$/.test(p.price.trim()) ? `${p.price.trim()} ${p.currency}` : p.price}
               </Badge>
             ))}
           </div>

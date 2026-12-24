@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Loader2, Plus, Pencil, Trash2, Gauge } from 'lucide-react'
+import { Loader2, Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -66,7 +66,7 @@ export default function AdminUserPlans() {
       await reload()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } }
-      toast.error(axiosErr.response?.data?.error ?? 'Error')
+      toast.error(axiosErr.response?.data?.error ?? t('projects.error'))
       setConfirmDelete(null)
     }
   }
@@ -75,8 +75,7 @@ export default function AdminUserPlans() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Gauge className="h-6 w-6 text-[var(--accent-strong)]" />
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             {t('admin_user_plans.title')}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('admin_user_plans.subtitle')}</p>
@@ -94,47 +93,47 @@ export default function AdminUserPlans() {
       ) : (
         <Card>
           <CardContent className="pt-5">
-            <div className="overflow-hidden rounded-lg border border-[var(--border-default)]">
+            <div className="relative overflow-x-auto rounded-xl border border-[var(--border-card)]">
               <table className="w-full text-sm">
-                <thead className="bg-[var(--bg-secondary)] text-left text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
+                <thead className="table-head">
                   <tr>
-                    <th className="px-3 py-2">{t('admin_user_plans.col_name')}</th>
-                    <th className="px-3 py-2">{t('admin_user_plans.col_limit')}</th>
-                    <th className="px-3 py-2">{t('admin_user_plans.col_projects')}</th>
-                    <th className="px-3 py-2 text-right">{t('admin_user_plans.col_users')}</th>
-                    <th className="px-3 py-2">{t('admin_user_plans.col_status')}</th>
-                    <th className="px-3 py-2 w-32"></th>
+                    <th className="px-4 py-3">{t('admin_user_plans.col_name')}</th>
+                    <th className="px-4 py-3">{t('admin_user_plans.col_limit')}</th>
+                    <th className="px-4 py-3">{t('admin_user_plans.col_projects')}</th>
+                    <th className="px-4 py-3 text-right">{t('admin_user_plans.col_users')}</th>
+                    <th className="px-4 py-3">{t('admin_user_plans.col_status')}</th>
+                    <th className="px-4 py-3"><span className="sr-only">{t('common.actions')}</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-default)]">
                   {plans.map((p) => (
-                    <tr key={p.id} className="hover:bg-[var(--bg-secondary)]">
-                      <td className="px-3 py-2">
+                    <tr key={p.id} className="hover:bg-[var(--bg-secondary)]/60">
+                      <td className="px-4 py-3">
                         <div className="font-medium text-[var(--text-primary)]">{p.name}</div>
                         {p.description && <div className="text-[11px] text-[var(--text-tertiary)] mt-0.5 line-clamp-1">{p.description}</div>}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-4 py-3">
                         {p.monthlyLimit === 0
-                          ? <Badge variant="success" className="text-[10px]">{t('admin_user_plans.limit_unlimited')}</Badge>
-                          : <span className="text-xs tabular-nums">{t('admin_user_plans.limit_per_month', { count: p.monthlyLimit })}</span>}
+                          ? <Badge variant="success" className="text-[11px]">{t('admin_user_plans.limit_unlimited')}</Badge>
+                          : <span className="tabular-nums">{t('admin_user_plans.limit_per_month', { count: p.monthlyLimit })}</span>}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-4 py-3">
                         {p.maxProjects === 0
-                          ? <Badge variant="success" className="text-[10px]">{t('admin_user_plans.limit_unlimited')}</Badge>
-                          : <span className="text-xs tabular-nums">{p.maxProjects}</span>}
+                          ? <Badge variant="success" className="text-[11px]">{t('admin_user_plans.limit_unlimited')}</Badge>
+                          : <span className="tabular-nums">{p.maxProjects}</span>}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-xs">{p.userCount}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-4 py-3 text-right tabular-nums">{p.userCount}</td>
+                      <td className="px-4 py-3">
                         {p.isActive
-                          ? <Badge variant="success" className="text-[10px]">{t('admin_user_plans.status_active')}</Badge>
-                          : <Badge variant="secondary" className="text-[10px]">{t('admin_user_plans.status_inactive')}</Badge>}
+                          ? <Badge variant="success" className="text-[11px]">{t('admin_user_plans.status_active')}</Badge>
+                          : <Badge variant="secondary" className="text-[11px]">{t('admin_user_plans.status_inactive')}</Badge>}
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
-                          <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditing(p)}>
+                          <Button size="sm" variant="ghost" className="h-7 px-2" aria-label={`${t('common.edit')}: ${p.name}`} onClick={() => setEditing(p)}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-7 px-2 text-red-700 hover:text-red-700" onClick={() => setConfirmDelete(p)}>
+                          <Button size="sm" variant="ghost" className="h-7 px-2 text-red-700 hover:text-red-700" aria-label={`${t('common.delete')}: ${p.name}`} onClick={() => setConfirmDelete(p)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
@@ -218,7 +217,7 @@ function PlanModal({
       onSaved()
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } }
-      toast.error(axiosErr.response?.data?.error ?? 'Error')
+      toast.error(axiosErr.response?.data?.error ?? t('projects.error'))
     }
   }
 
