@@ -42,7 +42,7 @@ class Auth {
     }
 
     /** Hash de la contraseña del admin: el de la base manda sobre el de .env. */
-    private static function passwordHash(): string {
+    public static function passwordHash(): string {
         $hash = Database::getInstance()->scalar("SELECT value FROM settings WHERE `key` = 'admin_password_hash'");
         return (string) $hash ?: (string) env('ADMIN_PASSWORD_HASH', '');
     }

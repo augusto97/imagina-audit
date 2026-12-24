@@ -24,9 +24,10 @@ final class Outbox {
         self::$transport = $fn === null ? null : $fn(...);
     }
 
-    public static function email(string $to, string $subject, string $body, ?string $auditId = null): ?int {
+    /** @param ?string $expiresAt Pasada esta hora ya no se envía (un enlace que caduca). */
+    public static function email(string $to, string $subject, string $body, ?string $auditId = null, ?string $expiresAt = null): ?int {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return null;
-        return self::push('email', $to, $subject, $body, $auditId);
+        return self::push('email', $to, $subject, $body, $auditId, $expiresAt);
     }
 
     public static function webhook(string $url, string $event, array $data, ?string $auditId = null): int {
@@ -38,13 +39,13 @@ final class Outbox {
         return self::push('webhook', $url, $event, (string) $payload, $auditId);
     }
 
-    private static function push(string $kind, string $target, string $subject, string $payload, ?string $auditId): int {
+    private static function push(string $kind, string $target, string $subject, string $payload, ?string $auditId, ?string $expiresAt = null): int {
         $db = Database::getInstance();
         $now = date('Y-m-d H:i:s');
         $db->execute(
-            "INSERT INTO outbox (kind, target, subject, payload, audit_id, status, attempts, next_attempt_at, created_at)
-             VALUES (?, ?, ?, ?, ?, 'pending', 0, ?, ?)",
-            [$kind, mb_substr($target, 0, 1024), mb_substr($subject, 0, 255), $payload, $auditId, $now, $now]
+            "INSERT INTO outbox (kind, target, subject, payload, audit_id, status, attempts, next_attempt_at, expires_at, created_at)
+             VALUES (?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?)",
+            [$kind, mb_substr($target, 0, 1024), mb_substr($subject, 0, 255), $payload, $auditId, $now, $expiresAt, $now]
         );
         return (int) $db->lastInsertId();
     }
@@ -97,6 +98,7 @@ final class Outbox {
             return true;
         }
         $wait = self::BACKOFF[$attempts - 1] ?? null;
+        if ($wait !== null && !empty($row['expires_at']) && time() + $wait >= strtotime((string) $row['expires_at'])) $wait = null;
         $db->execute(
             "UPDATE outbox SET status = ?, last_error = ?, next_attempt_at = ? WHERE id = ?",
             [$wait === null ? 'failed' : 'pending', mb_substr($error, 0, 500), date('Y-m-d H:i:s', time() + ($wait ?? 0)), $row['id']]
@@ -105,9 +107,18 @@ final class Outbox {
         return false;
     }
 
-    /** @return string|null Motivo del fallo, o null si salió. */
+    /**
+     * El motivo lo lee el admin: va en su idioma, no en el de quien provocó el envío.
+     *
+     * @return string|null Motivo del fallo, o null si salió.
+     */
     private static function deliver(array $row): ?string {
+        return ReportSummary::inLang(ReportSummary::adminLang(), fn() => self::attempt($row));
+    }
+
+    private static function attempt(array $row): ?string {
         try {
+            if (!empty($row['expires_at']) && strtotime((string) $row['expires_at']) <= time()) return Translator::t('admin_api.outbox.expired');
             if (self::$transport) return (self::$transport)($row);
             if ($row['kind'] === 'email') {
                 return Mailer::send((string) $row['target'], (string) $row['subject'], (string) $row['payload'])

@@ -5,11 +5,13 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../Support/BackupFixtures.php';
 require_once __DIR__ . '/../Support/FeatureCases.php';
+require_once __DIR__ . '/../Support/PasswordResetCases.php';
 
 /** Avisos, vigilancia, sitio completo y propuestas sobre SQLite. */
 final class FeaturesTest extends TestCase
 {
     use FeatureCases;
+    use PasswordResetCases;
 
     private string $work;
 

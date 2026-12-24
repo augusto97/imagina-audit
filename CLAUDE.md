@@ -3,7 +3,7 @@
 
 ---
 
-## 0. SESSION HANDOFF — Estado actual del proyecto (2026-12-24, v2.9.0)
+## 0. SESSION HANDOFF — Estado actual del proyecto (2026-12-24, v2.10.0)
 
 > Esta sección la mantiene Claude al final de cada conversación larga para
 > que la siguiente sesión retome sin reconstruir contexto. Reemplazar
@@ -11,11 +11,10 @@
 
 ### Versión y ramas
 
-- Publicada: **v2.8.0**, con un fallo en Apache/OpenLiteSpeed (los enlaces `/results/{id}` se quedan en «Cargando…» y el
-  widget no funciona desde otros dominios). La corrección, **v2.8.1**, es el commit `b6d368b` de la rama de trabajo.
-- **v2.9.0** (rediseño + seguridad + estabilidad, incluye la 2.8.1) terminada en la rama de trabajo. Comprobar con
-  `git log origin/main` qué se publicó: `main` solo se actualiza cuando el usuario lo autoriza (publicar puede
-  instalarse solo en su servidor).
+- Publicada: **v2.9.0** (rediseño + seguridad + estabilidad).
+- **v2.10.0** (recuperar y cambiar contraseñas) terminada en la rama de trabajo. Comprobar con `git log origin/main` qué
+  se publicó: `main` solo se actualiza cuando el usuario lo autoriza para esa versión (publicar puede instalarse solo en
+  su servidor).
 - Versión: fuente única en el archivo **`VERSION`** (raíz). `deploy/build.sh` la copia al paquete y genera
   `lib/BuildInfo.php`; `AppVersion::current()` la lee. Notas en **`CHANGELOG.md`** (`## vX.Y.Z`) y avisos previos a
   instalar en `deploy/release-notices.json`.
@@ -48,7 +47,7 @@
 
 - **DB cross-driver** vía `Database` + Dialects. `$db->setting($k,$v)` es SETTER; leer con `$db->scalar(...)`.
   Placeholders de migración: `{{AUTO_PK}} {{NOW}} {{INT}} {{BOOL}} {{JSON}} {{TEXT_LONG}} {{BLOB}} {{TABLE_OPTIONS}}`.
-  Blobs gzip (JsonStore) SIEMPRE en `{{BLOB}}`. Migraciones 0001–0007.
+  Blobs gzip (JsonStore) SIEMPRE en `{{BLOB}}`. Migraciones 0001–0008.
 - **Cola queue-only**: `audit.php` encola y responde 202; `QueueManager::kickDrain()` (llamada interna firmada,
   `SelfCall`) + `cron/drain-queue.php`; `scan-progress.php` re-kickea. Si la app se actualiza a mitad de un análisis,
   el proceso lo detecta (`appWasUpdated()`) y lo devuelve a la cola sin gastar intento; el instalador automático y el
@@ -86,6 +85,11 @@
   `CronHealth` no alarma por las que aún no han corrido si el de la cola está bien.
 - **Sesiones**: guardan un resumen del hash de la contraseña (`Auth::fingerprint`); cambiarla cierra las demás. Tras
   cambiarla en la propia sesión, `Auth::keepSession()`.
+- **Contraseñas** (`PasswordReset`, `api/password-forgot.php`, `api/password-reset.php`, `api/user/password.php`): enlace de
+  un solo uso (2 h) para clientes y para el panel; en la base solo su resumen (`password_resets`), atado al correo y a la
+  contraseña que había (`mark`). La respuesta es igual exista o no la cuenta y sale antes de mirarlo. La clave viaja tras
+  `#`. El del panel va a `admin_email` (Ajustes generales), nunca al correo de avisos del equipo, y no salta el 2FA.
+  `Outbox::email(..., $expiresAt)` deja de reintentar un correo cuyo enlace caducó.
 - **IP del visitante**: siempre `RateLimiter::ip()`/`ClientIp::get()` (Cloudflare y proxy local), nunca `REMOTE_ADDR`.
 - **HTML**: `HtmlParser` comparte un DOM por análisis y recorta las páginas hostiles (`tame()`, 2 MB). Si el proceso muere
   por memoria o tiempo, `QueueManager::watchFatalErrors()` marca el análisis como fallido.
@@ -112,8 +116,7 @@
 
 - Seguimiento de leads (estados, notas, recordatorios, origen de campaña): el usuario lo descartó por ahora.
 - Firma ed25519 de las versiones: descartada por ahora.
-- Ideas propuestas en 2.9.0, sin hacer hasta que el usuario elija: que los clientes cambien y recuperen su contraseña,
-  informe mensual automático en PDF, aviso de caídas, comparativa con competidores en el informe.
+- Ideas propuestas en 2.9.0, sin hacer hasta que el usuario elija: informe mensual automático en PDF, aviso de caídas, comparativa con competidores en el informe.
 - Probar PageSpeed en vivo con la clave del usuario (en el sandbox solo se probó con respuestas simuladas).
 
 ---

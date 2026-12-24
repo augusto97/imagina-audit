@@ -17,7 +17,7 @@ return [
     'progress_unreadable' => 'No se pudo leer el progreso recién guardado. Revisa los permisos de la carpeta cache.',
     'progress_wrong'      => 'El progreso se guardó mal: se esperaba 25 y se leyó {{value}}.',
     'self_blocked'        => 'El servidor responde, pero rechaza la llamada interna: un firewall o una regla bloquea /cron/.',
-    'self_redirect'       => 'El servidor redirige a otra dirección. Escribe la dirección definitiva (con https y con o sin www) en Configuración general.',
+    'self_redirect'       => 'El servidor redirige a otra dirección. Escribe la dirección definitiva (con https y con o sin www) en Avisos y correo.',
     'self_unreachable'    => 'La app no pudo llamarse a sí misma. Algunos hostings lo bloquean: configura el cron del sistema en la pantalla Cola de auditorías.',
     'logs_missing'        => 'No existe la carpeta logs.',
     'logs_none'           => 'Todavía no hay registros.',

@@ -26,7 +26,7 @@ return [
     '2fa.unknown_action'              => 'Acción desconocida',
 
     // ——— /api/setup.php ————————————————————————————————————————
-    'setup.already_done'       => 'La app ya está instalada. Para cambiar la contraseña, entra al panel y ve a Configuración general.',
+    'setup.already_done'       => 'La app ya está instalada. Para cambiar la contraseña, entra al panel y ve a Ajustes generales.',
     'setup.password_too_short' => 'La contraseña debe tener al menos 10 caracteres.',
     'setup.passwords_mismatch' => 'Las contraseñas no coinciden.',
     'setup.save_error'         => 'Error al guardar la configuración.',

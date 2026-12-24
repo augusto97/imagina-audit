@@ -90,7 +90,7 @@ final class Housekeeping {
 
     /** Borra lo caducado: límites, trabajos, informes viejos, IP, caché y registros. */
     public static function cleanup(): array {
-        $stats = ['rate_limits' => 0, 'login_attempts' => 0, 'audit_jobs' => 0, 'audits_retention' => 0, 'ips' => 0, 'orphans' => 0, 'outbox' => 0, 'cache_files' => 0, 'log_files' => 0, 'errors' => []];
+        $stats = ['rate_limits' => 0, 'login_attempts' => 0, 'audit_jobs' => 0, 'audits_retention' => 0, 'ips' => 0, 'orphans' => 0, 'outbox' => 0, 'password_resets' => 0, 'cache_files' => 0, 'log_files' => 0, 'errors' => []];
         $defaults = require dirname(__DIR__) . '/config/defaults.php';
         $db = Database::getInstance();
         // Cada paso por su cuenta: que falle uno no debe impedir los demás.
@@ -134,6 +134,7 @@ final class Housekeeping {
         $step('orphans', fn() => AuditData::sweepOrphans($db));
         $step('ips', fn() => AuditData::forgetIps($db));
         $step('outbox', fn() => Outbox::prune());
+        $step('password_resets', fn() => PasswordReset::prune());
 
         $root = dirname(__DIR__);
         $step('cache_files', function () use ($root) {

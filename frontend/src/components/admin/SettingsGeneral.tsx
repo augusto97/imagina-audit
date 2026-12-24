@@ -289,12 +289,19 @@ export default function SettingsGeneral() {
           <CardHeader><CardTitle>{t('settings.general_password_card')}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-1.5">
+              <label htmlFor="f-general-recovery-email" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_recovery_email')}</label>
+              <Input id="f-general-recovery-email" {...register('adminEmail')} type="email" autoComplete="email" aria-describedby="f-general-recovery-hint" />
+              <p id="f-general-recovery-hint" className={`text-xs ${watch('adminEmail') ? 'text-[var(--text-secondary)]' : 'text-amber-800'}`}>
+                {watch('adminEmail') ? t('settings.general_recovery_email_hint') : t('settings.general_recovery_email_missing')}
+              </p>
+            </div>
+            <div className="space-y-1.5">
               <label htmlFor="f-general-password-new" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_password_new')}</label>
-              <Input id="f-general-password-new" {...register('newPassword')} type="password" placeholder={t('settings.general_password_new_placeholder')} />
+              <Input id="f-general-password-new" {...register('newPassword')} type="password" autoComplete="new-password" placeholder={t('settings.general_password_new_placeholder')} />
             </div>
             <div className="space-y-1.5">
               <label htmlFor="f-general-password-confirm" className="text-xs font-medium text-[var(--text-secondary)]">{t('settings.general_password_confirm')}</label>
-              <Input id="f-general-password-confirm" {...register('confirmPassword')} type="password" />
+              <Input id="f-general-password-confirm" {...register('confirmPassword')} type="password" autoComplete="new-password" />
             </div>
           </CardContent>
         </Card>

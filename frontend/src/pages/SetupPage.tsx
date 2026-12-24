@@ -299,6 +299,7 @@ export default function SetupPage() {
                   type="email"
                   placeholder="admin@dominio.com"
                   icon={<Mail className="h-3.5 w-3.5" />}
+                  hint={t('setup.field_admin_email_hint')}
                 />
                 <Field
                   label={t('setup.field_admin_name')}
@@ -419,7 +420,7 @@ function DriverCard({ active, onClick, icon, title, body, recommended }: {
 }
 
 function Field({
-  label, value, onChange, type = 'text', placeholder, icon, className,
+  label, value, onChange, type = 'text', placeholder, icon, hint, className,
 }: {
   label: string
   value: string
@@ -427,6 +428,7 @@ function Field({
   type?: string
   placeholder?: string
   icon?: React.ReactNode
+  hint?: string
   className?: string
 }) {
   const id = useId()
@@ -440,6 +442,7 @@ function Field({
         placeholder={placeholder}
         className="mt-1"
       />
+      {hint && <p className="mt-1 text-xs text-[var(--text-secondary)]">{hint}</p>}
     </div>
   )
 }

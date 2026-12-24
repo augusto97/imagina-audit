@@ -66,6 +66,22 @@ return [
                                 . "If it was not you, change the password as soon as possible: panel → General settings → Password.\n\n"
                                 . "We have slowed the attempts down meanwhile. You can still sign in from browsers where you had already signed in, or with a recovery code.\n",
 
+    // ——— Forgotten or changed password ———————————————————————————
+    'password.account'       => 'your account at {{company}}',
+    'password.panel'         => 'the {{company}} panel',
+    'password_reset.subject' => 'Change your {{company}} password',
+    'password_reset.body'    => "{{greeting}}\n\n"
+                              . "We received a request to change the password for {{what}}. Open this link and choose a new one:\n\n"
+                              . "{{link}}\n\n"
+                              . "The link works only once and expires in {{hours}} hours.\n\n"
+                              . "If you didn't request this, ignore this email: your password stays the same.\n\n"
+                              . "{{company}}\n",
+    'password_changed.subject' => 'Your {{company}} password was changed',
+    'password_changed.body'    => "{{greeting}}\n\n"
+                                . "The password for {{what}} was changed on {{date}}. Sessions open on other devices were closed.\n\n"
+                                . "If it was you, there is nothing to do. If not, request a new link from the sign-in screen and let us know as soon as possible.\n\n"
+                                . "{{company}}\n",
+
     // ——— Commercial proposal draft —————————————————————————————————
     'proposal.title' => 'Proposal for {{domain}}',
     'proposal.intro' => "We reviewed {{domain}} and it scored {{score}}/100. We found {{count}} points to improve.\n\nThis proposal explains what we would fix first and how we would keep the site in good shape.",

@@ -22,6 +22,8 @@ const NotFoundPage = page([], () => import('./pages/NotFoundPage'))
 const AdminPage = page(['report', 'client', 'app'], () => import('./pages/AdminPage'))
 const SetupPage = page(['app'], () => import('./pages/SetupPage'))
 const UserLoginPage = page(['app'], () => import('./pages/UserLoginPage'))
+const ForgotPasswordPage = page(['app'], () => import('./pages/ForgotPasswordPage'))
+const ResetPasswordPage = page(['app'], () => import('./pages/ResetPasswordPage'))
 const UserAccountPage = page(['app'], () => import('./pages/UserAccountPage'))
 const UserProjectsPage = page(['app'], () => import('./pages/UserProjectsPage'))
 const UserProjectDetailPage = page(['report', 'app'], () => import('./pages/UserProjectDetailPage'))
@@ -49,8 +51,12 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/results/:auditId" element={<ResultsPage />} />
             <Route path="/compare" element={<ComparePage />} />
+            <Route path="/admin/forgot-password" element={<ForgotPasswordPage admin />} />
+            <Route path="/admin/reset-password" element={<ResetPasswordPage admin />} />
             <Route path="/admin/*" element={<AdminPage />} />
             <Route path="/login" element={<UserLoginPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/account" element={<UserAccountPage />} />
             <Route path="/account/projects" element={<UserProjectsPage />} />
             <Route path="/account/projects/:id" element={<UserProjectDetailPage />} />

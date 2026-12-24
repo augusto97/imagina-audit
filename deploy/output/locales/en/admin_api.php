@@ -176,14 +176,16 @@ return [
     'export.yes' => 'Yes', 'export.no' => 'No',
 
     // ——— Settings: notifications and impact ————————————————————————
+    'settings.invalid_adminEmail'     => 'The recovery email is not valid.',
     'settings.invalid_appUrl'         => 'The public address is not valid. Example: https://audit.yourdomain.com',
     'settings.invalid_leadWebhookUrl' => 'The webhook address is not valid. It must start with https://',
     'settings.invalid_currency'       => 'The currency must be a three-letter code, such as USD or EUR.',
 
     // ——— Outbox (emails and webhooks) ——————————————————————————————
+    'outbox.expired' => 'This email contained a link that has expired. A new one must be requested.',
     'outbox.mail_failed'  => 'The mail server did not accept the message. Check the SMTP settings.',
     'outbox.not_found'    => 'That message is no longer pending.',
-    'outbox.no_app_url'   => 'The public address of the app is missing in General settings.',
+    'outbox.no_app_url'   => 'The public address of the app is missing in Alerts and email.',
     'outbox.no_email'     => 'This lead has no valid email.',
     'outbox.webhook_required' => 'Enter the webhook address first.',
 

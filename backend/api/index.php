@@ -209,6 +209,18 @@ switch ($endpoint) {
         require __DIR__ . '/admin/projects.php';
         break;
 
+    case 'password-forgot':
+        require __DIR__ . '/password-forgot.php';
+        break;
+
+    case 'password-reset':
+        require __DIR__ . '/password-reset.php';
+        break;
+
+    case 'user/password':
+        require __DIR__ . '/user/password.php';
+        break;
+
     case 'user/login':
         require __DIR__ . '/user/login.php';
         break;
