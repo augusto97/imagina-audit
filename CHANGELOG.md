@@ -5,6 +5,22 @@ Cada versión se publica automáticamente como GitHub Release al fusionar a
 correspondiente de este archivo. El historial anterior a v2.6.0 está en el
 README de la rama `release`.
 
+## v2.10.0
+
+Quien olvida su contraseña ya puede recuperarla sin pedírtelo, y tú también la del panel.
+
+### Contraseñas
+- **«¿Olvidaste tu contraseña?» en el acceso de clientes:** escriben su correo y les llega un enlace para elegir otra. Sirve una sola vez y caduca en 2 horas.
+- **También en el panel.** El enlace llega al **correo de recuperación**, que se ve y se cambia en Ajustes generales → Contraseña del panel. Si tienes activada la verificación en dos pasos, se sigue pidiendo el código.
+- **Cada cliente puede cambiar su contraseña** desde su cuenta, con la actual.
+- Al cambiar una contraseña se cierran las sesiones abiertas en otros dispositivos y se avisa por correo al dueño de la cuenta.
+- La pantalla responde lo mismo exista o no la cuenta, y limita cuántos enlaces se pueden pedir por hora: nadie puede usarla para averiguar quién es cliente ni para llenar un buzón.
+- Botón para ver la contraseña mientras se escribe.
+
+### Correcciones
+- Varios avisos mandaban a buscar la dirección pública de la app en Configuración general; está en Avisos y correo.
+- El formulario para cambiar la contraseña del panel decía «mínimo 8 caracteres» y son 10.
+
 ## v2.9.0
 
 La app se ve y se siente nueva, aguanta mejor los picos de uso y cuida mejor los datos. Incluye la corrección urgente de la 2.8.1.

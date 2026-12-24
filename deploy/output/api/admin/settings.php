@@ -117,6 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             'anthropicApiKey'        => !empty($dbSettings['anthropic_api_key']) ? '••••••••' : '',
             'anthropicModel'         => $dbSettings['anthropic_model']           ?? 'claude-sonnet-4-5',
             'googleTranslateApiKey'  => !empty($dbSettings['google_translate_api_key']) ? '••••••••' : '',
+            'adminEmail' => $dbSettings['admin_email'] ?? '',
             'leadNotificationEmail' => $dbSettings['lead_notification_email'] ?? '',
             'appUrl' => $dbSettings['app_url'] ?? '',
             'leadWebhookUrl' => $dbSettings['lead_webhook_url'] ?? '',
@@ -218,6 +219,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
                     Response::error(Translator::t("admin_api.settings.invalid_$key"), 400);
                 }
                 if ($key === 'appUrl') $value = rtrim($value, '/');
+            }
+            // A este correo llega el enlace si se olvida la contraseña del panel.
+            if ($key === 'adminEmail') {
+                $value = trim((string) $value);
+                if ($value !== '' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
+                    Response::error(Translator::t('admin_api.settings.invalid_adminEmail'), 400);
+                }
             }
             // La clave la genera la app y solo se muestra.
             if ($key === 'leadWebhookSecret') continue;

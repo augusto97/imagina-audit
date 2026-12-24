@@ -176,14 +176,16 @@ return [
     'export.yes' => 'Sí', 'export.no' => 'No',
 
     // ——— Configuración: avisos e impacto ——————————————————————————
+    'settings.invalid_adminEmail'     => 'El correo de recuperación no es válido.',
     'settings.invalid_appUrl'         => 'La dirección pública no es válida. Ejemplo: https://audit.tudominio.com',
     'settings.invalid_leadWebhookUrl' => 'La dirección del webhook no es válida. Debe empezar por https://',
     'settings.invalid_currency'       => 'La moneda debe ser un código de tres letras, como COP o USD.',
 
     // ——— Bandeja de salida (correos y webhooks) ———————————————————
+    'outbox.expired' => 'Este correo llevaba un enlace que ya caducó. Hay que pedir otro.',
     'outbox.mail_failed'  => 'El servidor de correo no aceptó el envío. Revisa la configuración SMTP.',
     'outbox.not_found'    => 'Ese envío ya no está pendiente.',
-    'outbox.no_app_url'   => 'Falta la dirección pública de la app en Configuración general.',
+    'outbox.no_app_url'   => 'Falta la dirección pública de la app en Avisos y correo.',
     'outbox.no_email'     => 'Este lead no tiene un correo válido.',
     'outbox.webhook_required' => 'Escribe primero la dirección del webhook.',
 

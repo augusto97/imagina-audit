@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Lock, Loader2, ArrowRight } from 'lucide-react'
+import { Loader2, ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import AuthShell from '@/components/layout/AuthShell'
 import { useAuth } from '@/hooks/useAuth'
 import { useConfigStore } from '@/store/configStore'
@@ -72,23 +74,21 @@ function LoginForm({
             </div>
             <div className="space-y-1.5">
               <label htmlFor="admin-password" className="block text-sm font-medium text-[var(--text-primary)]">{t('login.password_label')}</label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" strokeWidth={1.5} />
-                <Input
-                  {...register('password', { required: true })}
-                  id="admin-password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder={t('login.password_placeholder')}
-                  className="h-11 pl-10"
-                  autoFocus
-                  disabled={loading}
-                />
-              </div>
+              <PasswordInput
+                {...register('password', { required: true })}
+                id="admin-password"
+                autoComplete="current-password"
+                placeholder={t('login.password_placeholder')}
+                autoFocus
+                disabled={loading}
+              />
             </div>
             <Button type="submit" className="w-full h-11" disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : (<>{t('login.submit')} <ArrowRight className="h-4 w-4 ml-1" strokeWidth={1.5} /></>)}
             </Button>
+            <p className="text-center text-sm">
+              <Link to="/admin/forgot-password" className="font-medium text-[var(--accent-strong)] hover:underline">{t('password.forgot_link')}</Link>
+            </p>
           </form>
     </AuthShell>
   )

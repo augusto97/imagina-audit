@@ -17,7 +17,7 @@ return [
     'progress_unreadable' => 'The progress just saved couldn’t be read. Check the permissions of the cache folder.',
     'progress_wrong'      => 'Progress was saved incorrectly: expected 25, read {{value}}.',
     'self_blocked'        => 'The server answers but rejects the internal call: a firewall or a rule blocks /cron/.',
-    'self_redirect'       => 'The server redirects to another address. Enter the final address (with https and with or without www) in General settings.',
+    'self_redirect'       => 'The server redirects to another address. Enter the final address (with https and with or without www) in Alerts and email.',
     'self_unreachable'    => 'The app couldn’t call itself. Some hostings block it: set up the system cron on the Audit Queue screen.',
     'logs_missing'        => 'The logs folder doesn’t exist.',
     'logs_none'           => 'There are no logs yet.',

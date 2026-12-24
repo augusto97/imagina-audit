@@ -220,6 +220,21 @@ class UserAuth {
         ];
     }
 
+    /**
+     * Cambia la contraseña de la cuenta con la sesión abierta. Las demás
+     * sesiones se cierran solas porque guardan el resumen de la anterior.
+     */
+    public static function changePassword(int $userId, string $current, string $new): bool {
+        $db = Database::getInstance();
+        $hash = (string) $db->scalar('SELECT password_hash FROM users WHERE id = ?', [$userId]);
+        if ($hash === '' || !password_verify($current, $hash)) return false;
+        $newHash = password_hash($new, PASSWORD_BCRYPT);
+        $db->execute('UPDATE users SET password_hash = ? WHERE id = ?', [$newHash, $userId]);
+        self::ensureSession();
+        $_SESSION['user_pwd'] = Auth::fingerprint($newHash);
+        return true;
+    }
+
     /** Cierra solo la sesión de user (deja intacta la de admin). */
     public static function logout(): void {
         self::ensureSession();

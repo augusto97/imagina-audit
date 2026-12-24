@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Loader2, Plus } from 'lucide-react'
+import { KeyRound, Loader2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import AccountShell from '@/components/account/AccountShell'
+import ChangePasswordDialog from '@/components/account/ChangePasswordDialog'
 import { AuditRows } from '@/components/account/ProjectParts'
 import { useUser } from '@/hooks/useUser'
 
@@ -24,6 +25,7 @@ export default function UserAccountPage() {
   const navigate = useNavigate()
   const { isLoading, isAuthenticated, user, quota, fetchAudits, deleteAudit } = useUser()
   const [confirmDelete, setConfirmDelete] = useState<UserAudit | null>(null)
+  const [changingPassword, setChangingPassword] = useState(false)
 
   const [audits, setAudits] = useState<UserAudit[]>([])
   const [page, setPage] = useState(1)
@@ -70,7 +72,12 @@ export default function UserAccountPage() {
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             {user.name ? t('account.welcome', { name: user.name.split(' ')[0] }) : t('account.welcome_no_name')}
           </h1>
-          <p className="mt-1 truncate text-sm text-[var(--text-secondary)]">{user.email}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--text-secondary)]">
+            <span className="min-w-0 truncate">{user.email}</span>
+            <button type="button" onClick={() => setChangingPassword(true)} className="inline-flex items-center gap-1.5 font-medium text-[var(--accent-strong)] hover:underline">
+              <KeyRound className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />{t('password.change_button')}
+            </button>
+          </p>
         </div>
         <Button asChild><Link to="/"><Plus className="h-4 w-4" strokeWidth={2} />{t('account.new_audit')}</Link></Button>
       </div>
@@ -124,6 +131,8 @@ export default function UserAccountPage() {
           </div>
         )}
       </section>
+
+      {changingPassword && <ChangePasswordDialog email={user.email} onClose={() => setChangingPassword(false)} />}
 
       {/* Confirm delete audit */}
       <Dialog open={confirmDelete !== null} onOpenChange={(open) => !open && setConfirmDelete(null)}>

@@ -45,6 +45,7 @@ class CrossDbMigrator
         'site_scans',
         'proposals',
         'guides',
+        'password_resets', // migración 0008
     ];
 
     private const BATCH_SIZE = 200;

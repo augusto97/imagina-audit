@@ -19,5 +19,11 @@
     "notices": [
       "La app hará una copia automática de la base de datos cada semana y conservará las 4 últimas. Puedes cambiarlo o desactivarlo en Copias de seguridad."
     ]
+  },
+  "2.10.0": {
+    "autoInstall": true,
+    "notices": [
+      "Después de instalarla, abre Ajustes generales → Contraseña del panel y comprueba que el correo de recuperación es el tuyo: ahí llegará el enlace si olvidas la contraseña. Los enlaces se envían con el correo que tengas configurado en Avisos y correo."
+    ]
   }
 }

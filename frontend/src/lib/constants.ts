@@ -2,6 +2,9 @@
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
+/** Largo mínimo de una contraseña (PasswordReset::MIN_LENGTH en el servidor). */
+export const PASSWORD_MIN = 10
+
 /** Configuración por defecto del branding */
 export const DEFAULT_CONFIG = {
   companyName: 'Imagina WP',
